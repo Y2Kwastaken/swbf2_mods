@@ -1,0 +1,46 @@
+ucft
+{
+    REQN
+    {
+        "script"
+        "user_script_11"
+    }
+    REQN
+    {
+        "texture"
+        "bfm_bf2_basicbutton_left"
+        "bfm_bf2_basicbutton_mid"
+        "bfm_bf2_basicbutton_right"
+        "bfm_bf2_buttons_botleft"
+        "bfm_bf2_buttons_botright"
+        "bfm_bf2_buttons_items_center"
+        "bfm_bf2_buttons_midleft"
+        "bfm_bf2_buttons_midright"
+        "bfm_bf2_buttons_scroll_box"
+        "bfm_bf2_buttons_scroll_tab"
+        "bfm_bf2_buttons_title_center"
+        "bfm_bf2_buttons_topleft"
+        "bfm_bf2_buttons_topright"
+        "bfm_bf2_buttons_upleft"
+        "bfm_bf2_buttons_upright"
+        "bfm_bf2_dropdown_arrow"
+        "bfm_bf2_radiobutton_off"
+        "bfm_bf2_radiobutton_on"
+        "bfm_border_3_pieces_solid"
+        "bfm_bg"
+        "bfm_border_3a_pieces"
+        "bfm_border_dropdown"
+        "bfm_border_popup"
+        "bfm_check_no"
+        "bfm_check_yes"
+        "bfm_headerbuttonleft"
+        "bfm_headerbuttonleft_highlighted"
+        "bfm_headerbuttonmid"
+        "bfm_headerbuttonmid_highlighted"
+        "bfm_headerbuttonright"
+        "bfm_headerbuttonright_highlighted"
+        "bfm_listbox_cursor"
+        "bfm_slider_fg"
+        "bfm_window_arrow_solo"
+    }
+}
