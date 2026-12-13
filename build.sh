@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # Builds the menu mod with the SWBF2 Mod Tools under Wine:
-#   custom_gc_11.lvl   shell menus (loaded by the 1.3 patch's shell)
-#   user_script_11.lvl in-game menus (loaded by the 1.3 patch in every map)
+#   modern_shell_ui.lvl         main menus
+#   modern_shell_ui_ingame.lvl  in-game menus
+#   slots/custom_gc_N.lvl, slots/user_script_N.lvl
+#                               small loaders the 1.3 patch finds by number
+#   dinput8.dll                 settings saving (needs mingw)
 #   ./build.sh            build only -> build/out/
-#   ./build.sh --install  build, then copy both .lvl files into the game
+#   ./build.sh --install  build, then install with install.sh (picks free slots)
 #   ./build.sh --dist     build, then make the release zips in dist/
 set -euo pipefail
 
@@ -18,7 +21,6 @@ echo "== build started $(date)"
 [ -f "$HERE/build.local" ] && . "$HERE/build.local"
 export BF2_MODTOOLS="${BF2_MODTOOLS:-$HOME/BF2_ModTools}"
 BIN="$BF2_MODTOOLS/ToolsFL/bin"
-GAME_LVL="${SWBF2_GAMEDATA:+$SWBF2_GAMEDATA/data/_lvl_pc}"
 if [ ! -d "$BIN" ]; then
 	echo "!! Mod Tools not found at $BF2_MODTOOLS (set BF2_MODTOOLS)"
 	exit 1
@@ -59,12 +61,6 @@ rm -rf "$HERE/build"
 mkdir -p "$HERE/build/munged" "$HERE/build/out"
 cd "$HERE/src"
 
-echo "== scriptmunge"
-wine "$BIN/ScriptMunge.exe" -inputfile 'scripts\*.lua' -platform PC \
-	-sourcedir . -outputdir '..\build\munged' 2>&1 | tr -d '\r'
-echo "   munged files: $(ls "$HERE/build/munged" | tr '\n' ' ')"
-[ -f ScriptMunge.log ] && { echo "   ScriptMunge.log:"; tr -d '\r' < ScriptMunge.log; }
-
 echo "== texturemunge"
 python3 -I "$HERE/tools/make_textures.py" | head -1
 wine "$BIN/pc_TextureMunge.exe" -inputfile 'textures\*.tga' -platform PC \
@@ -72,40 +68,89 @@ wine "$BIN/pc_TextureMunge.exe" -inputfile 'textures\*.tga' -platform PC \
 echo "   munged files: $(ls "$HERE/build/munged" | wc -l)"
 [ -f pc_TextureMunge.log ] && { echo "   pc_TextureMunge.log:"; tr -d '\r' < pc_TextureMunge.log; }
 
+# The mod's two data files have fixed names, whatever slot loads them:
+#   modern_shell_ui.lvl         main menus: script modern_shell_ui + textures
+#   modern_shell_ui_ingame.lvl  in-game menus: script modern_shell_ui_ingame
+# They are munged from copies in build/data: the scripts renamed, and the
+# accent-colour texture variants make_textures.py drew added to the shell
+# .req, their names put in the script's BFM_ACCENT_TEX table.
+# The 1.3 patch only loads custom_gc_N.lvl / user_script_N.lvl, so small
+# loader files for each slot (build/out/slots) load these (see make_stubs).
+echo "== scriptmunge (+ $(wc -l < "$HERE/build/accent_variants.txt") accent textures)"
+mkdir -p "$HERE/build/data/scripts"
+python3 -I - "$HERE" <<'PY'
+import sys, os
+here = sys.argv[1]
+b = os.path.join(here, "build")
+names = open(os.path.join(b, "accent_textures.txt")).read().split()
+variants = open(os.path.join(b, "accent_variants.txt")).read().split()
+lua = open(os.path.join(here, "src/scripts/custom_gc_11.lua")).read()
+line = "BFM_ACCENT_TEX = {}\n"
+assert lua.count(line) == 1, "BFM_ACCENT_TEX line missing"
+lua = lua.replace(line, "BFM_ACCENT_TEX = { " + " ".join(n + " = 1," for n in names) + " }\n")
+def put(path, text): open(os.path.join(b, "data", path), "w").write(text)
+put("scripts/modern_shell_ui.lua", lua.replace("custom_gc_11", "modern_shell_ui"))
+req = open(os.path.join(here, "src/custom_gc_11.req")).read()
+end = req.rindex("    }")  # end of the texture list
+req = req[:end] + "".join('        "%s"\n' % v for v in variants) + req[end:]
+put("modern_shell_ui.req", req.replace("custom_gc_11", "modern_shell_ui"))
+ig = open(os.path.join(here, "src/scripts/user_script_11.lua")).read()
+put("scripts/modern_shell_ui_ingame.lua", ig.replace("user_script_11", "modern_shell_ui_ingame"))
+req = open(os.path.join(here, "src/user_script_11.req")).read()
+put("modern_shell_ui_ingame.req", req.replace("user_script_11", "modern_shell_ui_ingame"))
+PY
+python3 -I "$HERE/tools/make_stubs.py" "$HERE/build/stubs"
+(cd "$HERE/build/data" && wine "$BIN/ScriptMunge.exe" -inputfile 'scripts\*.lua' -platform PC \
+	-sourcedir . -outputdir '..\munged' 2>&1 | tr -d '\r')
+[ -f "$HERE/build/data/ScriptMunge.log" ] && { echo "   ScriptMunge.log:"; tr -d '\r' < "$HERE/build/data/ScriptMunge.log"; }
+(cd "$HERE/build/stubs" && wine "$BIN/ScriptMunge.exe" -inputfile 'scripts\*.lua' -platform PC \
+	-sourcedir . -outputdir '..\munged' 2>&1 | tr -d '\r')
+
 echo "== levelpack"
-wine "$BIN/LevelPack.exe" -inputfile custom_gc_11.req -platform PC \
-	-sourcedir . -inputdir '..\build\munged' -outputdir '..\build\out' 2>&1 | tr -d '\r'
+mkdir -p "$HERE/build/out/slots"
+(cd "$HERE/build/data" && wine "$BIN/LevelPack.exe" -inputfile '*.req' -platform PC \
+	-sourcedir . -inputdir '..\munged' -outputdir '..\out' 2>&1 | tr -d '\r')
+(cd "$HERE/build/stubs" && wine "$BIN/LevelPack.exe" -inputfile '*.req' -platform PC \
+	-sourcedir . -inputdir '..\munged' -outputdir '..\out\slots' 2>&1 | tr -d '\r')
 
-OUT="$HERE/build/out/custom_gc_11.lvl"
-if [ ! -s "$OUT" ]; then
-	echo "!! build failed: $OUT was not created"
-	ls -la "$HERE/build/munged" "$HERE/build/out" || true
-	exit 1
-fi
-echo "== built $OUT ($(stat -c %s "$OUT") bytes)"
-strings "$OUT" | grep -q "custom_gc_11 (menu mod)" && echo "== script found inside .lvl"
-echo "== textures inside .lvl: $(strings "$OUT" | grep -c '^bfm_' || true) names (expect 57)"
+OUT="$HERE/build/out/modern_shell_ui.lvl"
+OUT2="$HERE/build/out/modern_shell_ui_ingame.lvl"
+for f in "$OUT" "$OUT2"; do
+	if [ ! -s "$f" ]; then
+		echo "!! build failed: $f was not created"
+		ls -la "$HERE/build/munged" "$HERE/build/out" || true
+		exit 1
+	fi
+	echo "== built $f ($(stat -c %s "$f") bytes)"
+done
+strings "$OUT" | grep "modern_shell_ui (menu mod)" >/dev/null && echo "== script found inside .lvl"
+echo "== textures inside .lvl: $(strings "$OUT" | grep -c '^bfm' || true) names"
+strings "$OUT2" | grep "modern_shell_ui_ingame (menu mod" >/dev/null && echo "== in-game script found inside .lvl"
+NSTUB=$(ls "$HERE/build/out/slots" | grep -c '\.lvl$' || true)
+NWANT=$(ls "$HERE/build/stubs" | grep -c '\.req$' || true)
+echo "== loader files: $NSTUB of $NWANT"
+[ "$NSTUB" = "$NWANT" ] || { echo "!! some loader files were not built"; exit 1; }
+cp "$HERE/tools/install.sh" "$HERE/tools/Install.bat" "$HERE/build/out/"
 
-echo "== levelpack (in-game)"
-wine "$BIN/LevelPack.exe" -inputfile user_script_11.req -platform PC \
-	-sourcedir . -inputdir '..\build\munged' -outputdir '..\build\out' 2>&1 | tr -d '\r'
-OUT2="$HERE/build/out/user_script_11.lvl"
-if [ ! -s "$OUT2" ]; then
-	echo "!! build failed: $OUT2 was not created"
-	exit 1
+# Optional settings helper (dinput8.dll): lets the Settings page save.
+# Needs a 32-bit Windows C compiler (Fedora: dnf install mingw32-gcc).
+CC32="${CC32:-i686-w64-mingw32-gcc}"
+DLL="$HERE/build/out/dinput8.dll"
+if command -v "$CC32" >/dev/null; then
+	"$CC32" -O2 -Wall -Wextra -shared -static-libgcc -Wl,--kill-at -s \
+		-o "$DLL" "$HERE/src/dll/bfm_dinput8.c"
+	echo "== built $DLL ($(stat -c %s "$DLL") bytes)"
+else
+	echo "!! $CC32 not found: dinput8.dll (settings saving) not built"
 fi
-echo "== built $OUT2 ($(stat -c %s "$OUT2") bytes)"
-strings "$OUT2" | grep -q "user_script_11 (menu mod" && echo "== in-game script found inside .lvl"
 
 if [ "${1:-}" = "--install" ]; then
-	if [ -z "$GAME_LVL" ] || [ ! -d "$GAME_LVL" ]; then
+	if [ -z "${SWBF2_GAMEDATA:-}" ] || [ ! -d "$SWBF2_GAMEDATA" ]; then
 		echo "!! set SWBF2_GAMEDATA to the game's GameData folder to install"
 		exit 1
 	fi
-	cp "$OUT" "$GAME_LVL/custom_gc_11.lvl"
-	cp "$OUT2" "$GAME_LVL/user_script_11.lvl"
-	echo "== installed to $GAME_LVL: custom_gc_11.lvl, user_script_11.lvl"
-	echo "   (uninstall: delete those two files)"
+	# (the same installer the release ships, run on the build folder)
+	bash "$HERE/build/out/install.sh" "$SWBF2_GAMEDATA" "$HERE/build/out"
 fi
 
 if [ "${1:-}" = "--dist" ]; then

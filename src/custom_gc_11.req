@@ -28,6 +28,8 @@ ucft
         "bfm_bf2_basicbutton_mid"
         "bfm_bf2_basicbutton_right"
         "bfm_bf2_dropdown_arrow"
+        "bfm_btn_primary"
+        "bfm_btn_primary_sel"
         "bfm_dim"
         "bfm_bg"
         "bfm_card"

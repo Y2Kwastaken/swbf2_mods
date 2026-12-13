@@ -29,6 +29,87 @@ if not AddIFScreen then
 end
 
 -------------------------------------------------------------------------------
+-- Settings
+-------------------------------------------------------------------------------
+-- Menu scripts cannot open files. The optional dinput8.dll that ships with
+-- the mod adds bfm_LoadSettings() / bfm_SaveSettings(text), which read and
+-- write GameData\Modern_Shell_UI.cfg (lines of key=value). Without the DLL
+-- the defaults are used and nothing is saved.
+bfm_SettingDefaults = bfm_SettingDefaults or {}
+bfm_SettingDefaults.version = "1"
+bfm_SettingDefaults.accent = "amber"
+bfm_SettingDefaults.start = "cards"
+bfm_SettingDefaults.background = "modern"
+bfm_SettingDefaults.remember = "on"
+bfm_Settings = bfm_Settings or {}
+
+function bfm_CanSaveSettings()
+	return type(bfm_LoadSettings) == "function" and type(bfm_SaveSettings) == "function"
+end
+
+function bfm_GetSetting(key)
+	local v = bfm_Settings[key]
+	if v == nil then v = bfm_SettingDefaults[key] end
+	return v
+end
+
+function bfm_ReadSettings()
+	bfm_Settings = {}
+	if not bfm_CanSaveSettings() then return end
+	local ok, text = pcall(bfm_LoadSettings)
+	if not ok or type(text) ~= "string" then return end
+	local line
+	for line in string.gfind(text, "[^\r\n]+") do
+		local _, _, k, v = string.find(line, "^%s*([%w_]+)%s*=%s*(.-)%s*$")
+		if k then bfm_Settings[k] = v end
+	end
+end
+
+function bfm_WriteSettings()
+	if not bfm_CanSaveSettings() then return false end
+	local keys, k, v = {}
+	for k, v in pairs(bfm_SettingDefaults) do table.insert(keys, k) end
+	for k, v in pairs(bfm_Settings) do
+		if bfm_SettingDefaults[k] == nil then table.insert(keys, k) end
+	end
+	table.sort(keys)
+	local out = "# Modern Shell UI settings (changed from the menu's Settings page)\n"
+	local _
+	for _, k in ipairs(keys) do out = out .. k .. "=" .. tostring(bfm_GetSetting(k)) .. "\n" end
+	local ok, res = pcall(bfm_SaveSettings, out)
+	return ok and res == "ok"
+end
+
+function bfm_SetSetting(key, value)
+	bfm_Settings[key] = value
+	return bfm_WriteSettings()
+end
+
+bfm_ReadSettings()
+print("custom_gc_11 (menu mod): settings " .. (bfm_CanSaveSettings() and "can be saved" or "cannot be saved (no dinput8.dll)"))
+if bfm_CanSaveSettings() and next(bfm_Settings) == nil then bfm_WriteSettings() end
+
+-- Accent colour (Options > Modern UI). Textures that carry the accent come
+-- in one set per colour: bfm_x (amber), bfmb_x, bfmg_x, bfmr_x. build.sh
+-- fills BFM_ACCENT_TEX with the names that have variants.
+BFM_ACCENT_TEX = {}
+BFM_ACCENTS = {
+	amber = { prefix = "bfm_",  text = { 242, 184, 75 } },
+	blue  = { prefix = "bfmb_", text = { 110, 180, 250 } },
+	green = { prefix = "bfmg_", text = { 120, 210, 128 } },
+	red   = { prefix = "bfmr_", text = { 240, 110, 98 } },
+}
+bfm_Accent = BFM_ACCENTS[bfm_GetSetting("accent")] or BFM_ACCENTS.amber
+
+function bfmenu_AccentTex(name)
+	if bfm_Accent.prefix ~= "bfm_" and BFM_ACCENT_TEX[name] then
+		return bfm_Accent.prefix .. string.sub(name, 5)
+	end
+	return name
+end
+
+
+-------------------------------------------------------------------------------
 -- Widescreen shell
 -------------------------------------------------------------------------------
 -- By default the game draws the shell in a 4:3 box: scripts lay out an
@@ -102,7 +183,9 @@ if S > 1 then
 	bfmenu_WideArgs("ScriptCB_IFFlashyText_SetBackgroundSize", { 1, 2, 3, 4 }, S)
 	bfmenu_WideResults("ScriptCB_IFText_GetTextExtent", { 1, 2 })
 	bfmenu_WideResults("ScriptCB_IFText_GetDisplayRect", { 1, 2, 3, 4 })
-	bfmenu_WideResults("ScriptCB_IFObj_MouseOver", { 2, 3 })            -- hit x, y
+	-- (not ScriptCB_IFObj_MouseOver: its hit x, y are fractions 0..1 across
+	-- the object, which scrollbars and sliders use as-is. Scaling them
+	-- capped every scrollbar and slider at about half its length.)
 
 	-- Compatibility mode. Many screens (the 1.3 patch's especially) mix
 	-- left-anchored parts with sizes worked out from the screen width, and
@@ -115,6 +198,7 @@ if S > 1 then
 	local rawW = ScriptCB_GetScreenInfo()
 	local CW = 800 / (rawW / S)    -- 4:3 width as a fraction of the screen
 	bfmenu_WideLeft = (1 - CW) / 2 -- its left edge, as a fraction
+	bfmenu_WideMargin = (rawW / S - 800) / 2 -- room left and right of it, in menu units
 	local function info(orig)
 		return function(...)
 			local r, b, v, w = orig(unpack(arg))
@@ -150,7 +234,9 @@ if S > 1 then
 	ScriptCB_DoFile = function(...)
 		local name = arg[1]
 		if bfmenu_WideEnsure then bfmenu_WideEnsure() end
-		local was = bfmenu_FileCompat
+		if bfmenu_EnsurePCButtonHook then bfmenu_EnsurePCButtonHook() end
+		local was, wasFile = bfmenu_FileCompat, bfmenu_CurFile
+		if type(name) == "string" then bfmenu_CurFile = string.lower(name) end
 		if type(name) == "string" and string.find(string.lower(name), "^ifs_") then
 			bfmenu_FileCompat = not bfmenu_WIDE_NATIVE[string.lower(name)]
 		end
@@ -158,7 +244,7 @@ if S > 1 then
 		bfmenu_Compat = bfmenu_FileCompat
 		-- pass the arguments through exactly (no padding nils)
 		local r = { doFile(unpack(arg)) }
-		bfmenu_FileCompat = was
+		bfmenu_FileCompat, bfmenu_CurFile = was, wasFile
 		bfmenu_Compat = wasC
 		return unpack(r)
 	end
@@ -281,11 +367,11 @@ local TEXTURES = {
 -- selected or deselected, so changing them here affects every screen)
 -------------------------------------------------------------------------------
 
-gSelectedTextColor = { 242, 184, 75 }     -- amber
+gSelectedTextColor = { bfm_Accent.text[1], bfm_Accent.text[2], bfm_Accent.text[3] } -- amber by default
 gSelectedTextAlpha = 1.0
 gUnselectedTextColor = { 243, 237, 228 }  -- soft white
 gUnselectedTextAlpha = 0.85
-gTitleTextColor = { 242, 184, 75 }
+gTitleTextColor = { bfm_Accent.text[1], bfm_Accent.text[2], bfm_Accent.text[3] }
 gTitleTextAlpha = 1.0
 gButton_MinHilightAlpha = 0.75           -- subtler pulse on the selected button
 gButton_MaxHilightAlpha = 1.0
@@ -297,9 +383,7 @@ gButton_MaxHilightAlpha = 1.0
 local function bfmenu_Remap(name)
 	if type(name) == "string" then
 		local ours = TEXTURES[string.lower(name)]
-		if ours then
-			return ours
-		end
+		return bfmenu_AccentTex(ours or name)
 	end
 	return name
 end
@@ -317,7 +401,7 @@ local SUB_GAP = 6
 -- English label width + 12 padding each side, so the gaps look even.
 local SUB_WIDTHS = {
 	_tab_campaign = 108, _tab_gc = 193, _tab_instant = 157, _tab_career = 88,
-	_tab_general = 68, _tab_video = 72, _tab_sound = 73, _tab_controls = 107, _tab_mp = 81,
+	_tab_general = 68, _tab_video = 72, _tab_sound = 73, _tab_controls = 107, _tab_mp = 81, _tab_bfm = 118,
 	_tab_join = 65, _tab_create = 86, _tab_gamespy = 96, _tab_friends = 96, _tab_leaderboard = 137,
 }
 
@@ -361,7 +445,7 @@ local function bfmenu_ArrangeMain(aLayout)
 	end
 end
 
-local OPTIONS_ORDER = { "_tab_video", "_tab_controls", "_tab_general", "_tab_sound", "_tab_mp" }
+local OPTIONS_ORDER = { "_tab_video", "_tab_controls", "_tab_general", "_tab_sound", "_tab_mp", "_tab_bfm" }
 
 local function bfmenu_ReorderTabs(aLayout, order)
 	local byTag, list, i = {}, {}, nil
@@ -399,9 +483,15 @@ local function bfmenu_ArrangeSub(aLayout)
 	end
 end
 
+BFM_TAB_HOT_DX, BFM_TAB_HOT_DY = 2.5, 0
 if ifelem_tabmanager_DoCreateTabs and ifelem_tabmanager_DoCreateTabs ~= bfmenu_DoCreateTabs_hook then
 	bfmenu_DoCreateTabs_orig = ifelem_tabmanager_DoCreateTabs
 	bfmenu_DoCreateTabs_hook = function(aLayout)
+		if aLayout and aLayout == gPCOptionsTabsLayout and not aLayout.bfm_hasTab then
+			aLayout.bfm_hasTab = 1
+			table.insert(aLayout, { tag = "_tab_bfm", string = "ifs.options.tabs.game",
+				screen = "ifs_bfm_settings", yPos = SUB_Y, width = 118 })
+		end
 		if aLayout and not aLayout.bfmenu_arranged then
 			if aLayout == gPCMainTabsLayout or aLayout == gPCMinimizeQuitTabsLayout then
 				bfmenu_ArrangeMain(aLayout)
@@ -417,9 +507,37 @@ if ifelem_tabmanager_DoCreateTabs and ifelem_tabmanager_DoCreateTabs ~= bfmenu_D
 			or bfmenu_IsSubLayout(aLayout)
 		local wasC = bfmenu_Compat
 		if wide then bfmenu_Compat = nil end
+		local restore = nil
+		if aLayout == gPCMultiPlayerSettingsTabsLayout and bfmenu_DesignCFile and bfmenu_DesignCFile() then
+			restore = bfmenu_SettingTabsRow(aLayout) -- (design C: a row, not a column)
+		end
 		local tabs = bfmenu_DoCreateTabs_orig(aLayout)
+		if restore then restore() end
 		bfmenu_Compat = wasC
 		if wide and type(tabs) == "table" then tabs.bfm_wide = 1 end
+		-- (Instant Action's settings tabs; see bfmenu_DesignC)
+		if type(tabs) == "table" and aLayout == gPCMultiPlayerSettingsTabsLayout then
+			tabs.bfm_settingtabs = 1
+		end
+		-- Tab hotspots: the engine's own placement sat left of the drawn tab
+		-- (12 px on big tabs, 45 px on minimize / quit at 1920x1080). Give
+		-- each one an explicit box from the label's top left instead, plus
+		-- the offset measured in game (BFM_TAB_HOT_DX / DY, script units).
+		if type(tabs) == "table" then
+			local i
+			for i = 1, table.getn(aLayout) do
+				local t = tabs[aLayout[i].tag]
+				local l = t and t.label
+				if l and l.bHotspot and l.fHotspotW and l.fHotspotH then
+					l.fHotspotX = BFM_TAB_HOT_DX
+					l.fHotspotY = BFM_TAB_HOT_DY
+				end
+			end
+		end
+		if type(tabs) == "table" and tabs._tab_bfm and tabs._tab_bfm.label then
+			tabs._tab_bfm.label.string = nil
+			tabs._tab_bfm.label.ustring = ScriptCB_tounicode("MODERN UI")
+		end
 		-- page row starts out unselected-looking until the screen picks one
 		if tabs and bfmenu_IsSubLayout(aLayout) then
 			local i
@@ -680,7 +798,7 @@ function bfmenu_BuildCardHome(cfg)
 			flashy = 0, nocreatebackground = 1,
 			ZPos = 190,
 			ustring = ScriptCB_tounicode("LAST PLAYED"),
-			ColorR = 242, ColorG = 184, ColorB = 75, -- plain text colour (textcolor* is for flashy text)
+			ColorR = bfm_Accent.text[1], ColorG = bfm_Accent.text[2], ColorB = bfm_Accent.text[3], -- (textcolor* is for flashy text)
 		}
 		local b = bfmenu_NewButton(this.buttons, c.tag, c.string, x, 0, CARD_W, CARD_H, 1)
 		-- hotspot offsets count from the button's own top-left corner, which
@@ -746,6 +864,12 @@ function bfmenu_BuildCardHome(cfg)
 
 	this.Update = function(this, fDt)
 		gIFShellScreenTemplate_fnUpdate(this, fDt)
+		-- Settings > Start screen = Instant Action: go on through, once
+		if cfg.section == "sp" and bfmenu_AutoInstant then
+			bfmenu_AutoInstant = nil
+			pick(this, "bfm_instant")
+			return
+		end
 		if this.bfm_hot ~= this.CurButton then
 			this.bfm_hot = this.CurButton
 			local k, v
@@ -834,6 +958,7 @@ function bfmenu_BuildSPHome()
 				and not ScriptCB_GetInTrainingMission()
 				and not ScriptCB_IsCampaignStateSaved() then
 				nextScreen = ifs_bfm_sp_home
+				if bfm_GetSetting("start") == "instant" then bfmenu_AutoInstant = 1 end
 			end
 			return bfmenu_PushScreen_orig(nextScreen)
 		end
@@ -860,6 +985,175 @@ function bfmenu_BuildMPHome()
 	fnPCMainTabs_Multi = bfmenu_GoMPHome
 end
 
+-------------------------------------------------------------------------------
+-- Options > Modern UI: the mod's own settings
+-------------------------------------------------------------------------------
+BFM_SETTING_ROWS = {
+	{ key = "accent", label = "Accent colour", restart = 1,
+	  values = { "amber", "blue", "green", "red" }, names = { "Amber", "Blue", "Green", "Red" } },
+	{ key = "start", label = "Start screen",
+	  values = { "cards", "instant" }, names = { "Mode cards", "Instant Action" } },
+	{ key = "background", label = "Background", restart = 1,
+	  values = { "modern", "original" }, names = { "Modern", "Original" } },
+	{ key = "remember", label = "Remember map picks",
+	  values = { "on", "off" }, names = { "On", "Off" } },
+}
+
+local function bfmenu_SettingName(row)
+	local v, i = bfm_GetSetting(row.key)
+	for i = 1, table.getn(row.values) do
+		if row.values[i] == v then return row.names[i], i end
+	end
+	return row.names[1], 1
+end
+
+function bfmenu_BuildSettings()
+	local ROW_Y0, ROW_DY, VAL_X, VAL_W = -150, 54, 110, 260
+	local this = NewIFShellScreen {
+		bg_texture = "iface_bg_1",
+		music = "shell_soundtrack",
+		bNohelptext_backPC = 1,
+		buttons = NewIFContainer { ScreenRelativeX = 0.5, ScreenRelativeY = 0.5 },
+	}
+	this.bfm_native = 1
+	local rows = BFM_SETTING_ROWS
+	local n = table.getn(rows)
+	local i
+	this.buttons.title = NewIFText {
+		x = -330, y = ROW_Y0 - 70, textw = 660, texth = 30,
+		halign = "left", valign = "vcenter", font = "gamefont_medium",
+		flashy = 0, nocreatebackground = 1, inert = 1,
+		ustring = ScriptCB_tounicode("Modern Shell UI"),
+	}
+	for i = 1, n do
+		local r = rows[i]
+		local y = ROW_Y0 + (i - 1) * ROW_DY
+		local tag = "bfm_set_" .. r.key
+		this.buttons[tag .. "_lbl"] = NewIFText {
+			x = -330, y = y - 15, textw = 300, texth = 30,
+			halign = "left", valign = "vcenter", font = "gamefont_small",
+			flashy = 0, nocreatebackground = 1, inert = 1,
+			ustring = ScriptCB_tounicode(r.label),
+		}
+		this.buttons[tag .. "_card"] = NewIFImage {
+			x = VAL_X, y = y,
+			localpos_l = -VAL_W / 2, localpos_t = -17, localpos_r = VAL_W / 2, localpos_b = 17,
+			texture = "bfm_btn", ZPos = 230, inert = 1,
+		}
+		this.buttons[tag .. "_card"].bfm_owner = tag
+		this.buttons[tag .. "_card"].bfm_tex = "bfm_btn"
+		local b = bfmenu_NewButton(this.buttons, tag, "common.none", VAL_X, y, VAL_W, 34, 1)
+		b.label.string = nil
+		b.label.ustring = ScriptCB_tounicode((bfmenu_SettingName(r)))
+		b.bfm_row = r
+		if i > 1 then b.link_up = "bfm_set_" .. rows[i - 1].key end
+		if i < n then b.link_down = "bfm_set_" .. rows[i + 1].key end
+	end
+	this.buttons.note = NewIFText {
+		x = -330, y = ROW_Y0 + n * ROW_DY - 6, textw = 660, texth = 60,
+		halign = "left", valign = "top", font = "gamefont_tiny",
+		flashy = 0, nocreatebackground = 1, inert = 1,
+		ustring = ScriptCB_tounicode(""),
+	}
+	this.CurButton = "bfm_set_" .. rows[1].key
+
+	local function refresh(this, msg)
+		local k
+		for k = 1, n do
+			local b = this.buttons["bfm_set_" .. rows[k].key]
+			if b then RoundIFButtonLabel_fnSetUString(b, ScriptCB_tounicode((bfmenu_SettingName(rows[k])))) end
+		end
+		if not msg then
+			if bfm_CanSaveSettings() then
+				msg = "Click a setting, or use Left / Right, to change it. Saved to GameData\\Modern_Shell_UI.cfg."
+			else
+				msg = "Settings can't be saved: dinput8.dll from Modern Shell UI is missing from GameData. Changes last until the game closes."
+			end
+		end
+		IFText_fnSetUString(this.buttons.note, ScriptCB_tounicode(msg))
+	end
+
+	local function step(this, dir)
+		local b = this.buttons[this.CurButton or ""]
+		local r = b and b.bfm_row
+		if not r then return end
+		local _, idx = bfmenu_SettingName(r)
+		local cnt = table.getn(r.values)
+		idx = math.mod(idx - 1 + dir + cnt, cnt) + 1
+		local saved = bfm_SetSetting(r.key, r.values[idx])
+		ifelm_shellscreen_fnPlaySound(this.acceptSound)
+		local msg = nil
+		if not bfm_CanSaveSettings() then
+			msg = "Changed for now, not saved: dinput8.dll from Modern Shell UI is missing from GameData."
+		elseif not saved then
+			msg = "Couldn't write GameData\\Modern_Shell_UI.cfg."
+		elseif r.restart then
+			msg = "Saved. " .. r.label .. " changes the next time the game starts."
+		else
+			msg = "Saved."
+		end
+		refresh(this, msg)
+	end
+
+	this.Enter = function(this, bFwd)
+		UpdatePCTitleText(this)
+		gCurEditbox = nil
+		ifelem_tabmanager_SetSelected(this, gPCMainTabsLayout, "_tab_options")
+		ifelem_tabmanager_SetSelected(this, gPCOptionsTabsLayout, "_tab_bfm", 1)
+		gIFShellScreenTemplate_fnEnter(this, bFwd)
+		refresh(this)
+		this.bfm_hot = nil
+		SetCurButton(this.CurButton)
+	end
+
+	this.Exit = function(this, bFwd)
+		gIFShellScreenTemplate_fnLeave(this, bFwd)
+	end
+
+	this.Update = function(this, fDt)
+		gIFShellScreenTemplate_fnUpdate(this, fDt)
+		if this.bfm_hot ~= this.CurButton then
+			this.bfm_hot = this.CurButton
+			local k, v
+			for k, v in pairs(this.buttons) do
+				if type(v) == "table" and v.bfm_owner then
+					IFImage_fnSetTexture(v, v.bfm_owner == this.CurButton and (v.bfm_tex .. "_sel") or v.bfm_tex)
+				end
+			end
+		end
+	end
+
+	this.Input_Accept = function(this)
+		if ifelem_tabmanager_HandleInputAccept(this, gPCMainTabsLayout)
+			or ifelem_tabmanager_HandleInputAccept(this, gPCOptionsTabsLayout, 1) then
+			return
+		end
+		if gShellScreen_fnDefaultInputAccept(this) then
+			return
+		end
+		step(this, 1)
+	end
+
+	this.Input_GeneralLeft = function(this)
+		local b = this.buttons[this.CurButton or ""]
+		if b and b.bfm_row then step(this, -1) end
+	end
+	this.Input_GeneralRight = function(this)
+		local b = this.buttons[this.CurButton or ""]
+		if b and b.bfm_row then step(this, 1) end
+	end
+
+	this.Input_Back = function(this)
+	end
+
+	AddPCTitleText(this)
+	ifelem_tabmanager_Create(this, gPCMainTabsLayout, gPCOptionsTabsLayout)
+	ifs_bfm_settings = this
+	AddIFScreen(this, "ifs_bfm_settings")
+	print("custom_gc_11 (menu mod): built ifs_bfm_settings")
+	return this
+end
+
 -- Every button background goes through this engine function: when a
 -- button is created (AddIFText) and whenever a screen re-sets it at run
 -- time (tab selection on each screen visit, button lists recomputing their
@@ -872,7 +1166,7 @@ if ScriptCB_IFFlashyText_SetBackground ~= bfmenu_SetBackground_hook then
 		for i = 1, arg.n do
 			local sub = bfmenu_SubRow and type(arg[i]) == "string" and SUBTAB_TEXTURES[string.lower(arg[i])]
 			if sub then
-				arg[i] = sub
+				arg[i] = bfmenu_AccentTex(sub)
 			else
 				arg[i] = bfmenu_Remap(arg[i])
 			end
@@ -1005,6 +1299,959 @@ local function bfmenu_WrapBack(screen, name)
 	end
 end
 
+-------------------------------------------------------------------------------
+-- Instant Action: every map at once (widescreen)
+-------------------------------------------------------------------------------
+-- The map list is a normal list-manager list: it only knows "item i of
+-- showcount", and the 1.3 patch's multi-select, colours and era/mode logic
+-- all work on those indices. A grid layout (Layout.bfm_cols) keeps all of
+-- that and only places item i in a cell: row-major, so the scrollbar still
+-- scrolls by rows. The list manager functions below behave exactly as
+-- before for every other list.
+
+local function bfmenu_GridCell(Layout, offset) -- offset from FirstShownIdx, 0-based
+	local cols = Layout.bfm_cols
+	local row = math.floor(offset / cols)
+	return offset - row * cols, row
+end
+
+-- First shown index: start of a row, the selection in view, no empty rows
+-- left at the bottom when the list is longer than the grid.
+local function bfmenu_GridFirst(Layout, F, count)
+	local cols = Layout.bfm_cols
+	F = math.floor((math.max(F, 1) - 1) / cols) * cols + 1
+	local sel = Layout.SelectedIdx
+	if sel and sel > F + Layout.showcount - 1 then F = F + cols end
+	local rowsAll = math.ceil(count / cols)
+	local maxF = math.max(1, (rowsAll - Layout.bfm_rows) * cols + 1)
+	return math.min(F, maxF)
+end
+
+local function bfmenu_GridAutoscroll(Dest, Source, Layout, bNoRedraw)
+	local count = table.getn(Source)
+	local F = Layout.FirstShownIdx or 1
+	local sel = Layout.SelectedIdx
+	if sel then
+		if count > 0 and sel > count then
+			sel = count
+			Layout.SelectedIdx = count
+			Layout.CursorIdx = count
+		end
+		if F > sel then F = sel end
+		if F + Layout.showcount <= sel then F = sel + 1 - Layout.showcount end
+	end
+	Layout.FirstShownIdx = bfmenu_GridFirst(Layout, F, count)
+	if not bNoRedraw then
+		ListManager_fnFillContents(Dest, Source, Layout)
+	end
+	ListManager_fnMoveCursor(Dest, Layout)
+end
+
+local function bfmenu_GridFill(Dest, Source, Layout)
+	local count = table.getn(Source)
+	bfmenu_GridAutoscroll(Dest, Source, Layout, 1)
+	local F = Layout.FirstShownIdx
+	Dest.Contents = Source
+	Dest.Layout = Layout
+	local i
+	for i = 1, Layout.showcount do
+		local idx = F + i - 1
+		if idx > count then
+			Layout.PopulateFn(Dest[i], nil)
+		elseif idx == Layout.SelectedIdx then
+			Layout.PopulateFn(Dest[i], Source[idx], true, gSelectedTextColor[1], gSelectedTextColor[2],
+				gSelectedTextColor[3], gSelectedTextAlpha)
+		else
+			Layout.PopulateFn(Dest[i], Source[idx], false, gUnselectedTextColor[1], gUnselectedTextColor[2],
+				gUnselectedTextColor[3], gUnselectedTextAlpha)
+		end
+	end
+	ListManager_fnMoveCursor(Dest, Layout)
+	-- scrollbar thumb, in rows
+	if Dest.sliderfg then
+		local cols = Layout.bfm_cols
+		local rowsAll = math.max(1, math.ceil(count / cols))
+		local first = (F - 1) / cols
+		local shown = math.min(Layout.bfm_rows, rowsAll)
+		local H = Layout.slider_bot - Layout.slider_top
+		local top = Layout.slider_top + H * (first / rowsAll)
+		local bot = math.max(Layout.slider_top + H * ((first + shown) / rowsAll), top + 6)
+		Dest.fSliderYTop = (top - Layout.slider_top) / H
+		Dest.fSliderYBot = (bot - Layout.slider_top) / H
+		IFImage_fnSetTexturePos(Dest.sliderfg, 0, top, gListboxSliderWidth, bot)
+	end
+	if Layout.CursorIdx then
+		gCurListboxLayout = Layout
+	end
+end
+
+-- Cursor (selected) and hilight (under the mouse) go to the item's cell.
+local function bfmenu_GridCursor(Dest, Layout)
+	local pitch = Layout.yHeight + Layout.ySpacing
+	local function place(obj, idx, dy)
+		local o = idx - Layout.FirstShownIdx
+		if o < 0 or o >= Layout.showcount then
+			IFObj_fnSetVis(obj, nil)
+			return
+		end
+		local col, row = bfmenu_GridCell(Layout, o)
+		IFObj_fnSetVis(obj, 1)
+		IFObj_fnSetPos(obj, obj.x2 + col * Layout.bfm_colW, Layout.yTop + row * pitch + dy)
+	end
+	if Dest.hilight then
+		if Layout.CursorIdx and Layout.CursorIdx ~= Layout.SelectedIdx then
+			place(Dest.hilight, Layout.CursorIdx, (Layout.hilight_offset_y or 0) + 4)
+		else
+			IFObj_fnSetVis(Dest.hilight, nil)
+		end
+	end
+	if Layout.SelectedIdx then
+		place(Dest.cursor, Layout.SelectedIdx, 4)
+	end
+end
+
+local function bfmenu_GridHook(name, gridFn)
+	local orig = _G[name]
+	if not orig or orig == _G["bfmenu_" .. name .. "_hook"] then return end
+	local hook = function(Dest, Source, Layout, a, b)
+		local L = Layout or (Dest and Dest.Layout)
+		if L and L.bfm_cols then
+			return gridFn(Dest, Source or Dest.Contents, L, a, b, orig)
+		end
+		return orig(Dest, Source, Layout, a, b)
+	end
+	_G["bfmenu_" .. name .. "_hook"] = hook
+	_G[name] = hook
+end
+bfmenu_GridHook("ListManager_fnAutoscroll", bfmenu_GridAutoscroll)
+bfmenu_GridHook("ListManager_fnFillContents", bfmenu_GridFill)
+-- up / down arrows move a whole row
+local function bfmenu_GridNav(dir)
+	return function(Dest, Source, Layout)
+		local n = table.getn(Source)
+		local sel = (Layout.SelectedIdx or 1) + dir * Layout.bfm_cols
+		if sel >= 1 and sel <= n then
+			ifelm_shellscreen_fnPlaySound("shell_select_change")
+			Layout.SelectedIdx = sel
+			ListManager_fnAutoscroll(Dest, Source, Layout)
+		end
+	end
+end
+bfmenu_GridHook("ListManager_fnNavUp", bfmenu_GridNav(-1))
+bfmenu_GridHook("ListManager_fnNavDown", bfmenu_GridNav(1))
+if ListManager_fnMoveCursor and ListManager_fnMoveCursor ~= bfmenu_MoveCursor_hook then
+	bfmenu_MoveCursor_orig = ListManager_fnMoveCursor
+	bfmenu_MoveCursor_hook = function(Dest, Layout)
+		if Layout and Layout.bfm_cols then
+			return bfmenu_GridCursor(Dest, Layout)
+		end
+		return bfmenu_MoveCursor_orig(Dest, Layout)
+	end
+	ListManager_fnMoveCursor = bfmenu_MoveCursor_hook
+end
+
+-- Turn an already built list (ListManager_fnInitList done, screen not yet
+-- added) into a grid filling a window W x H: as many rows as fit, as many
+-- columns of at least minColW as fit. Returns the column count (nil: left
+-- alone). Worked out afresh each time: both Instant Action screens build
+-- their map list from the one shared ifs_mspc_MapList_layout.
+function bfmenu_MakeGrid(Dest, Layout, W, H, minColW)
+	if Dest.bfm_grid then return nil end
+	local A = W - 24 -- item area (the list keeps 24 for its scrollbar)
+	local cols = math.floor(A / minColW)
+	if cols < 2 then return nil end
+	local pitch = Layout.yHeight + Layout.ySpacing
+	local rows = math.floor((H - 26) / pitch)
+	local colW = A / cols
+	Layout.width = colW
+	Layout.showcount = rows * cols
+	Layout.scrollby = cols * math.max(1, math.floor(rows * 0.5))
+	Layout.yTop = (rows * pitch) * -0.5 + Layout.yHeight * 0.5
+	ListManager_fnInitList(Dest, Layout)
+	Layout.bfm_cols, Layout.bfm_rows, Layout.bfm_colW = cols, rows, colW
+
+	gButtonWindow_fnSetSize(Dest, W, H)
+	local t = Dest.titleBarElement
+	if t then -- as NewButtonWindow places it
+		t.x = W * -0.5 - 2
+		t.textw = W
+		t.bg_width = W - 26
+	end
+
+	local x0 = (Layout.x or 0) - gListboxSliderWidth * 0.5 -- where InitList centred things
+	local left = x0 - cols * colW * 0.5
+	local i
+	for i = 1, Layout.showcount do
+		local col, row = bfmenu_GridCell(Layout, i - 1)
+		local item = Dest[i]
+		item.x = (item.x or 0) + left + (col + 0.5) * colW - x0
+		item.y = (item.y or 0) + (row - (i - 1)) * pitch
+	end
+	Dest.cursor.x2 = left + 0.5 * colW
+	if Dest.hilight then Dest.hilight.x2 = Dest.cursor.x2 end
+	if Dest.sliderbg then
+		Layout.slider_bot = Layout.slider_top + rows * pitch
+		local sx = x0 + cols * colW * 0.5
+		Dest.sliderbg.x = sx
+		Dest.sliderbg.localpos_b = Layout.slider_bot
+		Dest.sliderbg.fHotspotH = Layout.slider_bot - Layout.slider_top
+		if Dest.sliderfg then Dest.sliderfg.x = sx end
+	end
+	Dest.bfm_grid = 1
+	return cols
+end
+
+-- Narrow an already built (not yet added) edit box: its frame, hotspot,
+-- and the text and cursor inside, which keep their left inset.
+function bfmenu_ResizeEditbox(b, w)
+	local old = b.width or w
+	gButtonWindow_fnSetSize(b, w, b.height)
+	b.w = w
+	b.fHotspotX, b.fHotspotW = w * -0.5, w
+	local shift = (old - w) * 0.5
+	local k
+	for _, k in ipairs({ "showtext", "cursor" }) do
+		local t = b[k]
+		if t then
+			t.x = (t.x or 0) + shift
+			t.textw = w + (b.text_offset_width or -26)
+		end
+	end
+	if b.cursor then b.cursor.xLeft = b.cursor.x end
+	if b.MaxLen then b.MaxLen = b.MaxLen - (old - w) end
+end
+
+-- Rebuild an already built (not yet added) list window at a new size.
+function bfmenu_ResizeList(Dest, Layout, W, H)
+	local pitch = Layout.yHeight + Layout.ySpacing
+	local rows = math.floor((H - 26) / pitch)
+	local oldH = Dest.height or H
+	Layout.width = W - 24
+	Layout.showcount = rows
+	Layout.yTop = (rows * pitch) * -0.5 + Layout.yHeight * 0.5
+	gButtonWindow_fnSetSize(Dest, W, H)
+	local t = Dest.titleBarElement
+	if t then
+		t.x = W * -0.5 - 2
+		t.y = (t.y or 0) + (oldH - H) * 0.5
+		t.textw = W
+		t.bg_width = W - 26
+	end
+	ListManager_fnInitList(Dest, Layout)
+end
+
+-------------------------------------------------------------------------------
+-- Instant Action / Create game, widescreen ("design C")
+-------------------------------------------------------------------------------
+-- Instant Action (ifs_missionselect; the 1.3 patch builds it from the same
+-- functions) and Create game (ifs_missionselect_pcMulti) are 4:3 screens in
+-- compatibility mode. On a wide screen they get a layout of their own:
+--   rows across the top: Mode and Era checkboxes, then the settings tabs
+--   the map list as a grid over most of the width
+--   down the right: playlist, its buttons, the description, a big Launch
+-- Numbers are menu units across the whole screen from its top left (600
+-- tall). Parts anchored at the 4:3 area's left edge (compat) also sit in
+-- the safe zone: 4% of the width in, 30 down. Tab rows do not.
+local DC = {
+	L = 20, ROW_X = 88,                     -- left margin; first item of a row
+	MODE_Y = 54, ERA_Y = 82, SET_Y = 112,   -- row centres (one line each)
+	ROWS_T = 40, ROWS_B = 92,               -- where Mode / Era lines go when they need more
+	TAB_W = 84, TAB_GAP = 6,
+	GRID_T = 135, GRID_B = 553, BTN_Y = 568, GRID_MIN_COL = 170,
+	PANEL_W = 280, GAP = 17,
+	PL_T = 158, PL_B = 408, REM_Y = 427, SETUP_Y = 459, INFO_T = 478, INFO_B = 527,
+	LAUNCH_Y = 557, LAUNCH_H = 40,
+	CHEAT_H = 26,
+}
+
+-- (a script of one of the two screens is running, and it gets design C)
+-------------------------------------------------------------------------------
+-- Instant Action / Create: remembered picks and a saved setup
+-------------------------------------------------------------------------------
+-- A "picks" string holds the ticked modes and eras and the playlist:
+--   m=<mode keys>;e=<era keys>;p=<entry>/<entry>/...
+-- entry = Map:mapluafile:SideChar:Team1:Team2, each part %XX-escaped.
+-- Kept in the settings file as sp_last / mp_last (Remember map picks) and
+-- setup (Save / Load setup, shared by both screens).
+local function bfmenu_Esc(v)
+	return (string.gsub(tostring(v or ""), "([^%w%._%-])",
+		function(c) return string.format("%%%02X", string.byte(c)) end))
+end
+local function bfmenu_Unesc(v)
+	return (string.gsub(v or "", "%%(%x%x)", function(h) return string.char(tonumber(h, 16)) end))
+end
+local function bfmenu_Split(str, sep)
+	local out, piece = {}
+	for piece in string.gfind((str or "") .. sep, "([^" .. sep .. "]*)" .. sep) do
+		table.insert(out, piece)
+	end
+	return out
+end
+
+local function bfmenu_EraList(this)
+	if not custom_BuildEraList then return {} end
+	local ok, list = pcall(custom_BuildEraList, this)
+	return (ok and type(list) == "table") and list or {}
+end
+
+function bfmenu_PicksGet(this)
+	local modes, eras, maps = {}, {}, {}
+	local i, e, _
+	for i = 1, table.getn(this.mode_checkbox or {}) do
+		local m = this.mode_checkbox[i]
+		if m.bChecked and m.key then table.insert(modes, bfmenu_Esc(m.key)) end
+	end
+	for _, e in ipairs(bfmenu_EraList(this)) do
+		if e.bool and e.key then table.insert(eras, bfmenu_Esc(e.key)) end
+	end
+	for _, e in ipairs(gPickedMapList or {}) do
+		if type(e) == "table" and type(e.Map) == "string" and not e.bIsRemoveAll then
+			table.insert(maps, bfmenu_Esc(e.Map) .. ":" .. bfmenu_Esc(e.mapluafile) .. ":"
+				.. bfmenu_Esc(e.SideChar) .. ":"
+				.. (type(e.Team1) == "string" and bfmenu_Esc(e.Team1) or "") .. ":"
+				.. (type(e.Team2) == "string" and bfmenu_Esc(e.Team2) or ""))
+		end
+	end
+	return "m=" .. table.concat(modes, ",") .. ";e=" .. table.concat(eras, ",")
+		.. ";p=" .. table.concat(maps, "/")
+end
+
+-- Put picks back. Maps no longer in this screen's list are skipped.
+-- Returns how many playlist entries were restored and skipped.
+function bfmenu_PicksSet(this, str)
+	if type(str) ~= "string" or str == "" then return 0, 0 end
+	local parts, _, kv = {}
+	for _, kv in ipairs(bfmenu_Split(str, ";")) do
+		local _, _, k, v = string.find(kv, "^(%a)=(.*)$")
+		if k then parts[k] = v end
+	end
+	local want, k = {}
+	for _, k in ipairs(bfmenu_Split(parts.m or "", ",")) do if k ~= "" then want[bfmenu_Unesc(k)] = 1 end end
+	local i
+	for i = 1, table.getn(this.mode_checkbox or {}) do
+		local m = this.mode_checkbox[i]
+		m.bChecked = want[m.key]
+		if m.checkbox then IFImage_fnSetTexture(m.checkbox, m.bChecked and "check_yes" or "check_no") end
+	end
+	want = {}
+	for _, k in ipairs(bfmenu_Split(parts.e or "", ",")) do if k ~= "" then want[bfmenu_Unesc(k)] = 1 end end
+	local e
+	for _, e in ipairs(bfmenu_EraList(this)) do
+		if e.SetBool then e.SetBool(want[e.key]) end
+		if e.box and e.box.Check_Era then IFImage_fnSetTexture(e.box.Check_Era, want[e.key] and "check_yes" or "check_no") end
+	end
+	-- playlist: copy dnldable / change from the map's own list entry
+	local byLua = {}
+	for _, e in ipairs(missionselect_listbox_contents or {}) do
+		if type(e) == "table" and e.mapluafile then byLua[e.mapluafile] = e end
+	end
+	local list, skipped, entry = {}, 0
+	for _, entry in ipairs(bfmenu_Split(parts.p or "", "/")) do
+		if entry ~= "" then
+			local f = bfmenu_Split(entry, ":")
+			local src = byLua[bfmenu_Unesc(f[2])]
+			if src and f[1] ~= "" then
+				table.insert(list, {
+					Map = bfmenu_Unesc(f[1]), mapluafile = src.mapluafile,
+					dnldable = src.dnldable, change = src.change, Side = 1,
+					SideChar = (f[3] or "") ~= "" and bfmenu_Unesc(f[3]) or nil,
+					Team1 = (f[4] or "") ~= "" and bfmenu_Unesc(f[4]) or nil,
+					Team2 = (f[5] or "") ~= "" and bfmenu_Unesc(f[5]) or nil,
+				})
+			else
+				skipped = skipped + 1
+			end
+		end
+	end
+	local max = this.iMaxMissions or 50
+	while table.getn(list) > max do table.remove(list); skipped = skipped + 1 end
+	gPickedMapList = list
+	if ifs_mspc_PlayList_layout then
+		local n = table.getn(list)
+		ifs_mspc_PlayList_layout.FirstShownIdx = 1
+		ifs_mspc_PlayList_layout.SelectedIdx = n > 0 and n or nil
+		ifs_mspc_PlayList_layout.CursorIdx = nil
+		if this.PlayListbox then ListManager_fnFillContents(this.PlayListbox, gPickedMapList, ifs_mspc_PlayList_layout) end
+	end
+	return table.getn(list), skipped
+end
+
+-- A PC button's hotspot, as the game sets it, is btnw wide starting 6 left
+-- of its left edge, and sits half a button high above it (the label's
+-- origin is the button's top left, and the offsets count from there).
+-- The drawn button is btnw + 16 wide, centred. Match the hotspot to that.
+-- (Measured in game with bfmenu_DebugHotspots, 1920x1080.)
+function bfmenu_FitHotspot(b)
+	local l = b and b.label
+	if not (l and b.btnw and b.btnh) then return end
+	l.fHotspotX, l.fHotspotW = -8, b.btnw + 16
+	l.fHotspotY, l.fHotspotH = 0, b.btnh
+end
+
+-- Debug: sweep the screen and log where each button's hotspot hits
+-- (in the units the engine's mouse uses; unknown, so try two spaces)
+function bfmenu_DebugHotspots(this)
+	local mb = this.map_buttons or {}
+	local list = { "add_btn", "select_btn", "remove_btn", "remove_all_btn", "up_btn", "down_btn",
+		"launch_btn", "bfm_setup_save", "bfm_setup_load" }
+	local spaces = { { "px", 1920, 1080, 4 } }
+	local objs = {}
+	local _, name, sp, k, v
+	for _, name in ipairs(list) do
+		local b = mb[name]
+		if b and b.label then table.insert(objs, { name, b.label.cp }) end
+	end
+	local function tabs(t, pre)
+		if type(t) ~= "table" then return end
+		for k, v in pairs(t) do
+			if type(v) == "table" and v.label and v.label.cp then table.insert(objs, { pre .. k, v.label.cp }) end
+		end
+	end
+	tabs(this._Tabs, "tab:"); tabs(this._Tabs2, "set:")
+	for k = 1, table.getn(this.mode_checkbox or {}) do
+		for name, v in pairs(this.mode_checkbox[k]) do
+			if type(v) == "table" and v.cp then table.insert(objs, { "mode" .. k .. "." .. name, v.cp }) end
+		end
+	end
+	for k, v in ipairs(bfmenu_EraList(this)) do
+		if v.box then
+			for name, sp in pairs(v.box) do
+				if type(sp) == "table" and sp.cp then table.insert(objs, { "era" .. k .. "." .. name, sp.cp }) end
+			end
+		end
+	end
+	if this.source_button and this.source_button.label then table.insert(objs, { "source", this.source_button.label.cp }) end
+	for _, v in ipairs(objs) do
+		local name, cp = v[1], v[2]
+		if cp then
+			for _, sp in ipairs(spaces) do
+				local x0, x1, y0, y1, n = 1e9, -1e9, 1e9, -1e9, 0
+				local x, y = 0
+				while x <= sp[2] do
+					y = 0
+					while y <= sp[3] do
+						if ScriptCB_IFObj_MouseOver(cp, x, y) then
+							n = n + 1
+							if x < x0 then x0 = x end
+							if x > x1 then x1 = x end
+							if y < y0 then y0 = y end
+							if y > y1 then y1 = y end
+						end
+						y = y + sp[4]
+					end
+					x = x + sp[4]
+				end
+				if n > 0 then
+					print("bfm hotspot " .. name .. " [" .. sp[1] .. "] x " .. x0 .. ".." .. x1 .. " y " .. y0 .. ".." .. y1 .. " (" .. n .. ")")
+				end
+			end
+		end
+	end
+	print("bfm hotspot sweep done")
+end
+
+-- Show a short result on a setup button for two seconds
+function bfmenu_SetupFlash(this, tag, msg)
+	local mb = this.map_buttons
+	local b = mb and mb[tag]
+	if not b then return end
+	RoundIFButtonLabel_fnSetUString(b, ScriptCB_tounicode(msg))
+	b.bfm_flash = 2.0
+end
+
+-- Remember map picks: store on the way out and on Launch, restore on the
+-- way in (fresh visits only: not when coming back from a settings page,
+-- and not over a playlist that is already there).
+function bfmenu_PicksHook(screen, section)
+	if screen.bfm_picks then return end
+	screen.bfm_picks = section
+	local key = section .. "_last"
+	local enter, exit, accept = screen.Enter, screen.Exit, screen.Input_Accept
+	local function store(this)
+		if bfm_GetSetting("remember") == "on" then
+			local ok, str = pcall(bfmenu_PicksGet, this)
+			if ok and str ~= bfm_Settings[key] then bfm_SetSetting(key, str) end
+		end
+	end
+	screen.Enter = function(this, bFwd, a2)
+		local r = enter and enter(this, bFwd, a2)
+		if bFwd and bfm_GetSetting("remember") == "on" and table.getn(gPickedMapList or {}) == 0 then
+			pcall(bfmenu_PicksSet, this, bfm_Settings[key])
+		end
+		return r
+	end
+	screen.Exit = function(this, bFwd, a2)
+		store(this)
+		if exit then return exit(this, bFwd, a2) end
+	end
+	screen.Input_Accept = function(this, a1, a2)
+		local tag = this.CurButton
+		if tag == "Launch" then store(this) end
+		if (tag == "bfm_setup_save" or tag == "bfm_setup_load") and not (gCurPopup or gCurEditbox) then
+			ifelm_shellscreen_fnPlaySound(this.acceptSound)
+			local msg
+			if tag == "bfm_setup_save" then
+				bfm_SetSetting("setup", bfmenu_PicksGet(this))
+				msg = bfm_CanSaveSettings() and ("Saved " .. table.getn(gPickedMapList or {}) .. " maps") or "Saved until exit"
+			elseif not bfm_Settings.setup then
+				msg = "Nothing saved yet"
+			else
+				local ok, n, skipped = pcall(bfmenu_PicksSet, this, bfm_Settings.setup)
+				if not ok then n, skipped = 0, 0 end
+				msg = "Loaded " .. n .. " maps" .. (skipped > 0 and (", " .. skipped .. " missing") or "")
+			end
+			bfmenu_SetupFlash(this, tag, msg)
+			return
+		end
+		if accept then return accept(this, a1, a2) end
+	end
+end
+
+function bfmenu_DesignCFile()
+	local f = bfmenu_CurFile
+	return bfmenu_FileCompat and (bfmenu_WideMargin or 0) >= 40
+		and (f == "ifs_missionselect_pcmulti" or f == "ifs_missionselect")
+end
+
+-- Buttons made while those scripts run: narrower Remove / Remove all, and
+-- a big Launch (drawn on its own amber panel, see bfmenu_DesignC).
+local DC_BUTTONS = {
+	_map_remove = 84,
+	_map_remove_all = 96,
+}
+function bfmenu_EnsurePCButtonHook()
+	if not NewPCIFButton or NewPCIFButton == bfmenu_NewPCIFButton_hook then return end
+	bfmenu_NewPCIFButton_orig = NewPCIFButton
+	bfmenu_NewPCIFButton_hook = function(T)
+		if type(T) == "table" and T.tag and bfmenu_DesignCFile() then
+			if DC_BUTTONS[T.tag] then
+				T.btnw = DC_BUTTONS[T.tag]
+			elseif T.tag == "Launch" then
+				-- hotspot: offsets from the top left, which sits at -w/2, -h/2
+				T.btnw, T.btnh = DC.PANEL_W, DC.LAUNCH_H
+				T.font = "gamefont_medium"
+				T.halign = "hcenter"
+				T.nocreatebackground = 1
+				-- (hotspot offsets count from the label's top left; see bfmenu_FitHotspot)
+				T.hotspot_x, T.hotspot_y = DC.PANEL_W * 0.5, DC.LAUNCH_H * 0.5
+				T.hotspot_width, T.hotspot_height = DC.PANEL_W, DC.LAUNCH_H
+				T.ZPos = 200
+			end
+		end
+		local fit = type(T) == "table" and not (T.hotspot_x or T.hotspot_y or T.hotspot_width or T.hotspot_height)
+		local b = bfmenu_NewPCIFButton_orig(T)
+		if fit then bfmenu_FitHotspot(b) end -- (default hotspot: match the drawn button)
+		return b
+	end
+	NewPCIFButton = bfmenu_NewPCIFButton_hook
+end
+
+-- Settings tabs, as a row: placed when they are made (the options screen
+-- shares their layout table, so it is put back afterwards), and again
+-- whenever the screen re-stacks them (Host tab shown / hidden).
+function bfmenu_SettingTabsRow(aLayout)
+	local saved, x, i = {}, DC.ROW_X, nil
+	for i = 1, table.getn(aLayout) do
+		local t = aLayout[i]
+		saved[i] = { t.xPos, t.yPos, t.width }
+		t.width = DC.TAB_W
+		t.xPos = x + DC.TAB_W * 0.5
+		t.yPos = DC.SET_Y
+		if t.tag ~= "_opt_host" then x = x + DC.TAB_W + DC.TAB_GAP end
+	end
+	return function()
+		for i = 1, table.getn(aLayout) do
+			aLayout[i].xPos, aLayout[i].yPos, aLayout[i].width = saved[i][1], saved[i][2], saved[i][3]
+		end
+	end
+end
+
+function bfmenu_RowTabs(this)
+	local tabs, L = this._Tabs2, gPCMultiPlayerSettingsTabsLayout
+	if not this.bfm_dc or not tabs or not L then return end
+	local x, i = DC.ROW_X, nil
+	for i = 1, table.getn(L) do
+		local t = tabs[L[i].tag]
+		if t and (L[i].tag ~= "_opt_host" or IFObj_fnGetVis(t)) then
+			IFObj_fnSetPos(t, x + DC.TAB_W * 0.5, DC.SET_Y)
+			x = x + DC.TAB_W + DC.TAB_GAP
+		end
+	end
+end
+
+-- Width of a text as drawn (menu units), or fallback.
+local function bfmenu_TextW(t, fallback)
+	if t and t.cp and ScriptCB_IFText_GetTextExtent then
+		local ok, w = pcall(ScriptCB_IFText_GetTextExtent, t.cp)
+		if ok and type(w) == "number" and w > 0 then return w end
+	end
+	return fallback
+end
+
+-- Checkbox items (box at x 10, text from x 50) packed into lines at most
+-- `avail` wide: gaps shrink first, and only then does a line wrap.
+-- Returns lines of { item, x }.
+local function bfmenu_PackRow(items, avail, textOf)
+	local n = table.getn(items)
+	local lines, ws, sum, i = {}, {}, 0, nil
+	if n == 0 then return lines end
+	for i = 1, n do
+		ws[i] = 50 + math.min(bfmenu_TextW(textOf(items[i]), 90), 170)
+		sum = sum + ws[i]
+	end
+	local gap = 22
+	if n > 1 then gap = math.min(22, (avail - sum) / (n - 1)) end
+	local wrap = gap < 8
+	if wrap then gap = 14 end
+	local line, x = {}, 0
+	for i = 1, n do
+		if wrap and x > 0 and x + ws[i] > avail then
+			table.insert(lines, line)
+			line, x = {}, 0
+		end
+		table.insert(line, { items[i], x })
+		x = x + ws[i] + gap
+	end
+	table.insert(lines, line)
+	return lines
+end
+
+-- Mode and Era rows and their labels, above the settings row. One line
+-- each normally; with many shown (several maps picked) a row takes more
+-- lines and they close up between ROWS_T and ROWS_B.
+function bfmenu_LayoutRows(this)
+	local dc, mc = this.bfm_dc, this.mode_checkbox
+	if not dc then return end
+	local modes, eras, i = {}, {}, nil
+	if mc then
+		for i = 1, table.getn(mc) do
+			if mc[i] and IFObj_fnGetVis(mc[i]) then table.insert(modes, mc[i]) end
+		end
+	end
+	local el = custom_BuildEraList and custom_BuildEraList(this) or {}
+	for i = 1, table.getn(el) do
+		local b = el[i].box
+		if b and IFObj_fnGetVis(b) then table.insert(eras, b) end
+	end
+	local ml = bfmenu_PackRow(modes, dc.rowMax, function(o) return o.text end)
+	local erl = bfmenu_PackRow(eras, dc.rowMax, function(o) return o.Text_Era end)
+	local nm, ne = math.max(1, table.getn(ml)), math.max(1, table.getn(erl))
+	local ys = { DC.MODE_Y, DC.ERA_Y }
+	if nm + ne > 2 then
+		local p = (DC.ROWS_B - DC.ROWS_T) / (nm + ne - 1)
+		for i = 1, nm + ne do ys[i] = DC.ROWS_T + (i - 1) * p end
+	end
+	local function place(lines, first, fn)
+		local l, e
+		for l = 1, table.getn(lines) do
+			for e = 1, table.getn(lines[l]) do
+				fn(lines[l][e][1], lines[l][e][2], ys[first + l - 1])
+			end
+		end
+	end
+	-- (the mode checkboxes' container sits at y 0, so theirs is the line's)
+	place(ml, 1, function(o, x, y) IFObj_fnSetPos(o, x, y) end)
+	place(erl, nm + 1, function(o, x, y) IFObj_fnSetPos(o, dc.x0 + x, y - dc.zy - 30) end)
+	if this.bfm_lbl_mode then IFObj_fnSetPos(this.bfm_lbl_mode, dc.lblX, ys[1] - dc.zy - 9) end
+	if this.bfm_lbl_era then IFObj_fnSetPos(this.bfm_lbl_era, dc.lblX, ys[nm + 1] - dc.zy - 9) end
+end
+
+-- Run fn(this) after the global function `name` whenever its first
+-- argument is one of our screens.
+local function bfmenu_After(name, fn)
+	local cur = _G[name]
+	if type(cur) ~= "function" or cur == _G["bfmenu_after_" .. name] then return end
+	local hook = function(...)
+		local r1, r2 = cur(unpack(arg))
+		if type(arg[1]) == "table" and arg[1].bfm_dc then pcall(fn, arg[1]) end
+		return r1, r2
+	end
+	_G["bfmenu_after_" .. name] = hook
+	_G[name] = hook
+end
+
+function bfmenu_DesignC(screen)
+	local M = bfmenu_WideMargin or 0
+	if M < 40 or not screen.MapListbox or not ifs_mspc_MapList_layout then return end
+	local SW = 800 + 2 * M
+	local ZX, ZY = SW * 0.04, 30
+	local function X(su) return su - M - ZX end
+	local function Y(su) return su - ZY end
+	local R = SW - DC.L
+	local PL = R - DC.PANEL_W          -- right panel's left edge
+	local PC = PL + DC.PANEL_W * 0.5   -- and centre
+	local GR = PL - DC.GAP             -- grid's right edge
+	local k, v, i
+
+	local map = screen.MapListbox
+	local gw, gh = GR - DC.L, DC.GRID_B - DC.GRID_T
+	map.x, map.y = X(DC.L + gw * 0.5), Y(DC.GRID_T + gh * 0.5)
+	if not bfmenu_MakeGrid(map, ifs_mspc_MapList_layout, gw, gh, DC.GRID_MIN_COL) then return end
+	if map.titleBarElement then map.titleBarElement.y = -5000 end -- (no "Map" header over the grid)
+	screen.bfm_dc = { x0 = X(DC.ROW_X) - 11, zy = ZY, lblX = X(DC.L), rowMax = R - DC.ROW_X }
+
+	-- anything not placed below moves as before: left-hand parts into the
+	-- left margin, right-hand ones into the right
+	local placed = { MapListbox = 1, ModeListbox = 1, EraListbox = 1, PlayListbox = 1, map_buttons = 1,
+		mode_checkbox = 1, InfoboxBot = 1, cheatBorder = 1, cheatBox = 1, cheatOutput = 1,
+		option_buttons = 1, _Tabs2 = 1, Map = 1, ProfileNameText = 1, SourceText = 1,
+		EditContainer = 1, EditPwdContainer = 1, source_button = 1, source_listbox = 1,
+		LoginAsText1 = 1, LoginAsText2 = 1, Gamespy_IconL = 1, Gamespy_IconR = 1 }
+	local eras = custom_BuildEraList and custom_BuildEraList(screen) or {}
+	for i = 1, table.getn(eras) do
+		if eras[i].box then eras[i].box.bfm_era = 1 end
+	end
+	for k, v in screen do
+		if type(v) == "table" and not placed[k] and not v.bfm_wide and not v.bfm_era then
+			local left = (v.ScreenRelativeX == 0 or v.ScreenRelativeX == nil) and type(v.x) == "number" and v.x < 150
+			if left or v.bfm_settingtabs then
+				v.x = (v.x or 0) - M
+			elseif v.ScreenRelativeX == 0 and type(v.x) == "number" and v.x >= 300 then
+				v.x = v.x + M
+			end
+		end
+	end
+
+	-- Mode / Era: their boxes go (parked off screen), the checkboxes become rows
+	if screen.ModeListbox then screen.ModeListbox.x = -3000 end
+	-- (and the small map preview, which would sit on the grid)
+	if screen.Map then screen.Map.x = -3000 end
+	if screen.EraListbox then screen.EraListbox.x = -3000 end
+	local function label(key, str, cy)
+		screen[key] = NewIFText { ScreenRelativeX = 0, ScreenRelativeY = 0,
+			x = X(DC.L), y = Y(cy) - 9, textw = 66, texth = 18,
+			halign = "left", valign = "vcenter", font = "gamefont_tiny", nocreatebackground = 1,
+			string = str }
+	end
+	local mc = screen.mode_checkbox
+	if mc then
+		label("bfm_lbl_mode", "ifs.missionselect.selectmode", DC.MODE_Y)
+		mc.x, mc.y = screen.bfm_dc.x0, Y(0) - 27 -- (its checkboxes' y: their line's)
+		for i = 1, table.getn(mc) do mc[i].x, mc[i].y = (i - 1) * 110, DC.MODE_Y end
+	end
+	if eras[1] then
+		label("bfm_lbl_era", "ifs.missionselect.selectera", DC.ERA_Y)
+		for i = 1, table.getn(eras) do
+			local b = eras[i].box
+			if b then b.x, b.y = screen.bfm_dc.x0 + (i - 1) * 150, Y(DC.ERA_Y) - 30 end
+		end
+	end
+
+	-- Settings: label at the start of the row, tabs placed when made
+	local ob = screen.option_buttons
+	if ob then
+		local fh = (ob.setting and ob.setting.texth) or 19
+		ob.x, ob.y = X(DC.L) + 80, Y(DC.SET_Y) - 20 - fh * 0.5
+	end
+	if screen._Tabs2 then screen._Tabs2.x = -M end
+
+	-- right panel: playlist, its buttons, description, Launch
+	local pl = screen.PlayListbox
+	if pl and ifs_mspc_PlayList_layout then
+		local ph = DC.PL_B - DC.PL_T
+		pl.x, pl.y = X(PC), Y(DC.PL_T + ph * 0.5)
+		bfmenu_ResizeList(pl, ifs_mspc_PlayList_layout, DC.PANEL_W, ph)
+	end
+	local mb = screen.map_buttons
+	if mb then
+		local function put(b, sx, sy)
+			if b then b.x, b.y = X(sx) - mb.x, Y(sy) - mb.y end
+		end
+		-- (a button's background is drawn 16 wider than btnw, centred on the
+		-- button's x: measured in game at 1920x1080)
+		local function vw(b, d) return ((b and b.btnw) or d) + 16 end
+		local function putv(b, cx, cy) put(b, cx, cy) end
+		local aw, sw = vw(mb.add_btn, 150), vw(mb.select_btn, 150)
+		putv(mb.add_btn, GR - aw * 0.5, DC.BTN_Y)
+		putv(mb.select_btn, GR - aw - 10 - sw * 0.5, DC.BTN_Y)
+		screen.bfm_dc.btnLeft = GR - aw - 10 - sw
+		local rw, raw = vw(mb.remove_btn, 90), vw(mb.remove_all_btn, 104)
+		putv(mb.remove_btn, PL + rw * 0.5, DC.REM_Y)
+		putv(mb.remove_all_btn, PL + rw + 6 + raw * 0.5, DC.REM_Y)
+		put(mb.up_btn, PL + DC.PANEL_W - 45, DC.REM_Y - 10) -- (arrows: x is their left edge)
+		put(mb.down_btn, PL + DC.PANEL_W - 20, DC.REM_Y - 10)
+		-- Save / Load setup, side by side between Remove and the description
+		local half = (DC.PANEL_W - 6) * 0.5
+		local sbw = half - 16
+		local function setupBtn(tag, cx)
+			mb[tag] = NewPCIFButton {
+				btnw = sbw, btnh = (mb.remove_all_btn and mb.remove_all_btn.btnh) or 25,
+				font = "gamefont_small", string = "common.none", tag = tag,
+			}
+			mb[tag].label.halign = "hcenter"
+			mb[tag].bfm_text = tag == "bfm_setup_save" and "Save setup" or "Load setup"
+			putv(mb[tag], cx, DC.SETUP_Y)
+		end
+		setupBtn("bfm_setup_save", PL + half * 0.5)
+		setupBtn("bfm_setup_load", PL + half + 6 + half * 0.5)
+		local _, k
+		for _, k in ipairs({ "add_btn", "select_btn", "remove_btn", "remove_all_btn", "bfm_setup_save", "bfm_setup_load" }) do
+			bfmenu_FitHotspot(mb[k])
+		end
+		local lb = mb.launch_btn
+		if lb and lb.btnw == DC.PANEL_W then
+			put(lb, PC, DC.LAUNCH_Y)
+			if lb.label then lb.label.bManagedColor = 1 end -- dark text, coloured on Enter
+			mb.bfm_launch_bg = NewIFImage {
+				x = lb.x, y = lb.y,
+				localpos_l = DC.PANEL_W * -0.5, localpos_t = DC.LAUNCH_H * -0.5,
+				localpos_r = DC.PANEL_W * 0.5, localpos_b = DC.LAUNCH_H * 0.5,
+				texture = "bfm_btn_primary", ZPos = 250, inert = 1,
+			}
+		end
+	end
+	local info = screen.InfoboxBot
+	if info then
+		info.x, info.y = X(PL + 5), Y(DC.INFO_T + 6) -- (its texts sit at x 3, y 0 / 15 / 30)
+		local ib = info.InfoListbox
+		if ib then
+			local ih = DC.INFO_B - DC.INFO_T
+			ib.x, ib.y = X(PC) - info.x, Y(DC.INFO_T + ih * 0.5) - info.y
+			gButtonWindow_fnSetSize(ib, DC.PANEL_W, ih)
+		end
+		for i = 1, 3 do
+			local t = info["Text" .. i]
+			if t and t.textw then t.textw = DC.PANEL_W - 16 end
+		end
+	end
+
+	-- Create game only: session name / password and Internet / LAN at the
+	-- top of the right panel (so the rows stop short of it), and who is
+	-- logged in, with the GameSpy logo, at the start of the bottom strip
+	local ec, ep = screen.EditContainer, screen.EditPwdContainer
+	if ec or ep then screen.bfm_dc.rowMax = GR - DC.ROW_X end
+	local bw = DC.PANEL_W - 106
+	local function edit(c, box, lbl, cy)
+		if not c then return end
+		-- (label: right-aligned in a box whose x is its left edge, centre
+		-- 19.5 below the container like the edit box's)
+		c.ScreenRelativeX, c.ScreenRelativeY = 0, 0
+		c.x, c.y = X(PL + 106 + bw * 0.5), Y(cy) - 19.5
+		if c[box] then bfmenu_ResizeEditbox(c[box], bw) end
+		if c[lbl] then c[lbl].textw, c[lbl].x = 110, bw * -0.5 - 6 - 110 end
+	end
+	edit(ec, "EditGameName", "EditGameText", DC.MODE_Y)
+	edit(ep, "EditPass", "EditPassText", DC.ERA_Y)
+	local sb = screen.source_button
+	if sb then
+		local ox, oy = sb.x, sb.y
+		sb.x, sb.y = X(R - ((sb.btnw or 190) + 16) * 0.5), Y(DC.SET_Y)
+		local sl = screen.source_listbox -- (its drop-down list goes with it)
+		if sl then sl.x, sl.y = sl.x + sb.x - ox, sl.y + sb.y - oy end
+	end
+	local stripL = DC.L
+	local la1, la2 = screen.LoginAsText1, screen.LoginAsText2
+	if la1 then
+		la1.x, la1.y = X(DC.L), Y(DC.BTN_Y) - 13
+		if la2 then la2.x, la2.y = la1.x, la1.y + 12 end
+		stripL = DC.L + 150
+		for _, k in ipairs({ "Gamespy_IconL", "Gamespy_IconR" }) do
+			local g = screen[k] -- (two halves either side of x, bottom at y)
+			if g then g.ScreenRelativeX, g.x, g.y = 0, X(stripL + 64), Y(DC.BTN_Y + 16) end
+		end
+		stripL = stripL + 128 + 12
+	end
+
+	-- the 1.3 patch's cheat box: the rest of the strip under the grid, left
+	-- of its buttons
+	local cb = screen.cheatBorder
+	if cb then
+		local right = screen.bfm_dc.btnLeft or (GR - 330)
+		local cw, cx, cy = right - 12 - stripL, (stripL + right - 12) * 0.5, DC.BTN_Y
+		local dx, dy = X(cx) - cb.x, Y(cy) - cb.y
+		cb.x, cb.y = cb.x + dx, cb.y + dy
+		gButtonWindow_fnSetSize(cb, cw, DC.CHEAT_H)
+		if screen.cheatBox then
+			screen.cheatBox.x, screen.cheatBox.y = screen.cheatBox.x + dx, screen.cheatBox.y + dy
+		end
+		local co = screen.cheatOutput
+		if co then
+			co.textw, co.texth = cw - 20, 20
+			co.x, co.y = X(stripL + 10), Y(cy) - 10
+		end
+	end
+
+	-- runtime: rows re-laid whenever the screen re-stacks them
+	bfmenu_After("custom_ShowHideGameModes", bfmenu_LayoutRows)
+	bfmenu_After("custom_ShowHideGameModesMulti", bfmenu_LayoutRows)
+	bfmenu_After("custom_ShowHideEra", bfmenu_LayoutRows)
+	bfmenu_After("ifs_missionselect_pcMulti_fnShowHostOptionButton", bfmenu_RowTabs)
+	if bfm_Settings.debug == "1" and not screen.bfm_dbgMouse then
+		screen.bfm_dbgMouse = 1
+		local hm = screen.HandleMouse
+		screen.HandleMouse = function(this, mx, my)
+			this.bfm_dbgM = (this.bfm_dbgM or 0) + 1
+			if math.mod(this.bfm_dbgM, 60) == 1 then print("bfm mouse " .. tostring(mx) .. " " .. tostring(my)) end
+			if hm then return hm(this, mx, my) end
+			return gIFShellScreenTemplate_fnHandleMouse(this, mx, my)
+		end
+	end
+	local enter, update = screen.Enter, screen.Update
+	screen.Enter = function(this, a1, a2)
+		local r = enter and enter(this, a1, a2)
+		pcall(bfmenu_LayoutRows, this)
+		pcall(bfmenu_RowTabs, this)
+		local k, _
+		for _, k in ipairs({ "bfm_setup_save", "bfm_setup_load" }) do
+			local b = this.map_buttons and this.map_buttons[k]
+			if b then
+				b.bfm_flash = nil
+				RoundIFButtonLabel_fnSetUString(b, ScriptCB_tounicode(b.bfm_text))
+			end
+		end
+		local lb = this.map_buttons and this.map_buttons.launch_btn
+		if lb and lb.label and lb.label.bManagedColor then
+			pcall(IFFlashyText_fnSetTextColor, lb.label, 30, 22, 10)
+			pcall(IFObj_fnSetColor, lb.label, 30, 22, 10)
+		end
+		this.bfm_launchHot = nil
+		return r
+	end
+	screen.Update = function(this, fDt)
+		local r = update and update(this, fDt)
+		-- (debug=1 in the settings file: log which button the mouse is over,
+		-- and once, where each button's hotspot really is)
+		if bfm_Settings.debug == "1" then
+			if this.CurButton ~= this.bfm_dbgHot then
+				this.bfm_dbgHot = this.CurButton
+				print("bfm hot: " .. tostring(this.CurButton))
+			end
+			this.bfm_dbgFrames = (this.bfm_dbgFrames or 0) + 1
+			if this.bfm_dbgFrames == 30 then pcall(bfmenu_DebugHotspots, this) end
+		end
+		local k, _
+		for _, k in ipairs({ "bfm_setup_save", "bfm_setup_load" }) do
+			local b = this.map_buttons and this.map_buttons[k]
+			if b and b.bfm_flash then
+				b.bfm_flash = b.bfm_flash - (fDt or 0)
+				if b.bfm_flash <= 0 then
+					b.bfm_flash = nil
+					RoundIFButtonLabel_fnSetUString(b, ScriptCB_tounicode(b.bfm_text))
+				end
+			end
+		end
+		local bg = this.map_buttons and this.map_buttons.bfm_launch_bg
+		local hot = this.CurButton == "Launch"
+		if bg and hot ~= this.bfm_launchHot then
+			this.bfm_launchHot = hot
+			IFImage_fnSetTexture(bg, hot and "bfm_btn_primary_sel" or "bfm_btn_primary")
+		end
+		return r
+	end
+end
+
+-- Instant Action / Create in design C: no map preview movie. The 1.3 patch
+-- plays it in a fixed 150x150 spot that lands on the map grid (an "Official
+-- Star Wars Battlefront II Map" stamp for stock maps).
+if ifelem_shellscreen_fnStartMovie and ifelem_shellscreen_fnStartMovie ~= bfmenu_StartMovie_hook then
+	bfmenu_StartMovie_orig = ifelem_shellscreen_fnStartMovie
+	bfmenu_StartMovie_hook = function(movieName, loop, nextMovieName, fullscreen, a, b, c, d)
+		if not fullscreen and gCurScreenTable and gCurScreenTable.bfm_dc then return end
+		return bfmenu_StartMovie_orig(movieName, loop, nextMovieName, fullscreen, a, b, c, d)
+	end
+	ifelem_shellscreen_fnStartMovie = bfmenu_StartMovie_hook
+end
+
 -- Every shell screen's full-screen background comes through this one
 -- function (at build time, and from the load screens at runtime): use our
 -- plain dark background for all of them.
@@ -1012,6 +2259,9 @@ if ifelem_shellscreen_fnAddBackground and ifelem_shellscreen_fnAddBackground ~= 
 	bfmenu_AddBackground_orig = ifelem_shellscreen_fnAddBackground
 	local addBg = bfmenu_WideCall(function(this) return bfmenu_AddBackground_orig(this, "bfm_bg") end)
 	bfmenu_AddBackground_hook = function(this, TextureName)
+		if bfm_GetSetting("background") == "original" and TextureName then
+			return bfmenu_AddBackground_orig(this, TextureName)
+		end
 		return addBg(this)
 	end
 	ifelem_shellscreen_fnAddBackground = bfmenu_AddBackground_hook
@@ -1113,6 +2363,32 @@ if AddIFScreen ~= bfmenu_AddIFScreen_hook then
 				end
 			end
 			bfmenu_Compat = screen.bfm_compat
+			if (name == "ifs_missionselect_pcMulti" or name == "ifs_missionselect") and screen.bfm_compat then
+				bfmenu_DesignC(screen)
+			end
+		end
+		if type(screen) == "table" and (name == "ifs_missionselect" or name == "ifs_missionselect_pcMulti") then
+			bfmenu_PicksHook(screen, name == "ifs_missionselect" and "sp" or "mp")
+		end
+		-- GameSpy login: Enter logs in, as clicking "Login to GameSpy ID" does
+		-- (the screen's own Enter only stores what was typed in the box).
+		if name == "ifs_mpgs_login" and type(screen) == "table" and not screen.bfm_enterLogin then
+			screen.bfm_enterLogin = 1
+			local keyDown = screen.Input_KeyDown
+			screen.Input_KeyDown = function(this, iKey, a, b)
+				local btn = this.Helptext_Accept
+				if (iKey == 13 or iKey == 10) and not gCurPopup and btn and IFObj_fnGetVis(btn) and this.Input_Accept then
+					if keyDown then keyDown(this, iKey, a, b) end -- (stores the boxes' text)
+					if gCurEditbox then
+						IFEditbox_fnHilight(gCurEditbox, nil)
+						gCurEditbox = nil
+					end
+					this.CurButton = "login"
+					this.Input_Accept(this)
+					return
+				end
+				if keyDown then return keyDown(this, iKey, a, b) end
+			end
 		end
 		-- In compatibility mode, parts of the screen with no anchor of their
 		-- own (positioned from the screen's top left) start from the left
@@ -1133,6 +2409,9 @@ if AddIFScreen ~= bfmenu_AddIFScreen_hook then
 		bfmenu_FileCompat, bfmenu_Compat = nil, nil
 		if name == "ifs_sp_campaign" and not ifs_bfm_sp_home then
 			bfmenu_BuildSPHome()
+		end
+		if name == "ifs_opt_general" and not ifs_bfm_settings and gPCOptionsTabsLayout then
+			bfmenu_BuildSettings()
 		end
 		if name == "ifs_mp_sessionlist" and not ifs_bfm_mp_home and gPCMultiPlayerTabsLayout then
 			bfmenu_BuildMPHome()

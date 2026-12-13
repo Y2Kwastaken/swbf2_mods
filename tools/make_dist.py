@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Makes the release zips in dist/ from a finished build:
-   Modern_Shell_UI_v<ver>.zip         the two .lvl files + readme, ready to install
+   Modern_Shell_UI_v<ver>.zip         installers + files/ (data .lvl files, slot loaders, dinput8.dll)
    Modern_Shell_UI_v<ver>_source.zip  scripts, req files, tools, build script
 Usage: make_dist.py <mod folder>"""
 import sys
 import zipfile
 from pathlib import Path
 
-VERSION = "1.1"
+VERSION = "1.2"
 NAME = "Modern_Shell_UI"
 TOP = "Modern Shell UI"
 
@@ -16,10 +16,14 @@ out = root / "build" / "out"
 dist = root / "dist"
 dist.mkdir(exist_ok=True)
 
-lvls = [out / "custom_gc_11.lvl", out / "user_script_11.lvl"]
-for f in lvls:
+lvls = [out / "modern_shell_ui.lvl", out / "modern_shell_ui_ingame.lvl"]
+dll = out / "dinput8.dll"
+slots = sorted((out / "slots").glob("*.lvl"))
+for f in lvls + [dll, out / "install.sh", out / "Install.bat"]:
     if not f.is_file():
         sys.exit(f"!! missing {f}: run ./build.sh first")
+if len(slots) != 20:
+    sys.exit(f"!! expected 20 slot loaders in {out / 'slots'}, found {len(slots)}")
 
 README_TXT = f"""Modern Shell UI v{VERSION}
 A cleaner, flatter look for the Star Wars Battlefront II (2005) Classic PC menus.
@@ -27,13 +31,53 @@ A cleaner, flatter look for the Star Wars Battlefront II (2005) Classic PC menus
 Requires: SWBF2 Classic (PC) and the Unofficial v1.3 patch r129 or newer.
 
 INSTALL
-  Copy the two files in GameData/data/_lvl_pc/ into the game's
-  GameData/data/_lvl_pc/ folder:
-    custom_gc_11.lvl    main menus
-    user_script_11.lvl  in-game menus (optional)
+  Windows: drag the game's GameData folder (the one with BattlefrontII.exe)
+    onto Install.bat. Or double-click it: it finds the default Steam folder,
+    or asks for the path.
+  Linux / Steam Deck:  bash install.sh "<game folder>/GameData"
+
+  The installer picks free slot numbers by itself, so it works next to
+  other mods (see SLOTS). It copies, into GameData/data/_lvl_pc/:
+    modern_shell_ui.lvl, modern_shell_ui_ingame.lvl   the mod
+    custom_gc_<N>.lvl, user_script_<N>.lvl            small loaders
+  and dinput8.dll into GameData/ (lets Options > Modern UI save settings).
+  It won't replace another mod's dinput8.dll.
+
+  Linux / Steam Deck (Proton): dinput8.dll normally loads by itself. If the
+  Modern UI page says settings can't be saved, add this to the game's
+  Steam launch options:  WINEDLLOVERRIDES="dinput8=n,b" %command%
+
+  Updating from v1.1 or v1.2-beta: just run the installer; it turns the old
+  custom_gc / user_script file into a loader.
+
+INSTALL BY HAND
+  Copy files/modern_shell_ui.lvl and files/modern_shell_ui_ingame.lvl to
+  GameData/data/_lvl_pc/. Then, from files/slots/, copy custom_gc_<N>.lvl
+  and user_script_<N>.lvl, where N is the first number from 11 up that the
+  folder doesn't have yet (it may be different for the two). Copy
+  files/dinput8.dll to GameData/.
+
+SLOTS
+  The 1.3 patch loads custom_gc_11.lvl, custom_gc_12.lvl, ... (and the same
+  for user_script_) in order, and stops at the first missing number. Mods
+  that each need their own number therefore have to fill 11, 12, 13, ...
+  with no gaps. This mod's loaders exist for every number from 11 to 20.
+  (10 is the 1.3 patch itself.) If you later uninstall a mod that sits
+  below this one, the numbers above it stop loading: re-run the installer.
 
 UNINSTALL
-  Delete custom_gc_11.lvl and user_script_11.lvl from GameData/data/_lvl_pc/.
+  Windows: Install.bat /uninstall "<game folder>\\GameData"
+  Linux:   bash install.sh --uninstall "<game folder>/GameData"
+  If another mod's file comes after the loader, the loader is kept (it then
+  does nothing), so that mod still loads. Settings stay in
+  GameData/Modern_Shell_UI.cfg; delete it too if you like.
+
+ABOUT dinput8.dll
+  The menu scripts can't write files, so this small DLL adds two script
+  functions that read and write one file, GameData/Modern_Shell_UI.cfg. It
+  passes DirectInput straight to Windows' own dinput8.dll and changes
+  nothing else. Without it the mod works the same, but settings and saved
+  setups reset when the game closes. Source: src/dll/bfm_dinput8.c.
 
 WHAT IT CHANGES
   - Flat dark-and-amber buttons, frames and widgets; one compact top bar.
@@ -42,10 +86,16 @@ WHAT IT CHANGES
   - "Last played" tag, tidier lists, Options order, compact Profile screen,
     new warm charcoal background.
   - Pause menu, in-game options, class select and end-of-match stats restyled.
+  - Options > Modern UI: accent colour (amber, blue, green, red), start
+    screen (mode cards or Instant Action), background (modern or the game's
+    own), remember map picks.
+  - Instant Action and Create Game remember your ticked modes, eras and
+    playlist, and Save setup / Load setup share one setup between them.
+  - Enter logs in on the GameSpy login page.
 
 COMPATIBILITY
-  Uses the v1.3 patch's custom_gc_11 and user_script_11 slots: another mod
-  with the same file name can't be installed alongside it.
+  Works next to mods that use other custom_gc / user_script numbers (see
+  SLOTS). Mods that replace the same menus may still clash.
 
 WIDESCREEN (optional)
   Add /resolution 1920 1080 (your screen size) to the game's Steam launch
@@ -56,15 +106,26 @@ WIDESCREEN (optional)
 release = dist / f"{NAME}_v{VERSION}.zip"
 with zipfile.ZipFile(release, "w", zipfile.ZIP_DEFLATED) as z:
     z.writestr(f"{TOP}/README.txt", README_TXT.replace("\n", "\r\n"))
-    for f in lvls:
-        z.write(f, f"{TOP}/GameData/data/_lvl_pc/{f.name}")
+    for f in lvls + [dll]:
+        z.write(f, f"{TOP}/files/{f.name}")
+    for f in slots:
+        z.write(f, f"{TOP}/files/slots/{f.name}")
+    bat = (out / "Install.bat").read_text().replace("\r\n", "\n").replace("\n", "\r\n")
+    z.writestr(f"{TOP}/Install.bat", bat)
+    info = zipfile.ZipInfo(f"{TOP}/install.sh")
+    info.external_attr = 0o100755 << 16
+    info.compress_type = zipfile.ZIP_DEFLATED
+    z.writestr(info, (out / "install.sh").read_bytes())
 
 source = dist / f"{NAME}_v{VERSION}_source.zip"
 files = [root / "README.md", root / "LICENSE", root / "build.sh", root / ".gitignore"]
 files += sorted((root / "tools").glob("*.py"))
+files += [root / "tools" / "install.sh", root / "tools" / "Install.bat"]
 files += sorted((root / "src").glob("*.req"))
 files += sorted((root / "src" / "scripts").glob("*.lua"))
+files += sorted((root / "src" / "dll").glob("*.c"))
 files += sorted((root / "docs" / "screenshots").glob("*.jpg"))
+files += sorted((root / "docs").glob("*.md"))
 with zipfile.ZipFile(source, "w", zipfile.ZIP_DEFLATED) as z:
     for f in files:
         z.write(f, f"{TOP} source/{f.relative_to(root)}")

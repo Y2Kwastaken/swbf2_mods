@@ -29,6 +29,28 @@ PANEL = (24, 20, 16, 225)       # normal button / tab fill
 PANEL_EDGE = (84, 70, 54, 255)  # subtle warm border
 SEL = (60, 45, 20, 240)         # selected tab / title fill
 SEL_EDGE = (242, 184, 75, 255)  # amber accent
+PRIMARY_SEL = (255, 212, 128, 255)  # Launch button, hovered
+THUMB = (200, 170, 110, 255)    # scrollbar thumb
+
+# Accent colours for Options > Modern UI. Amber is drawn with the plain
+# bfm_ names; the others write only the textures that come out different,
+# with their own prefix (the Lua side swaps "bfm_" for it).
+ACCENTS = [
+    # name,   prefix,  edge,            fill (selected),  hover (primary)
+    ("amber", "bfm_",  (242, 184, 75),  (60, 45, 20),     (255, 212, 128)),
+    ("blue",  "bfmb_", (96, 170, 245),  (22, 40, 64),     (165, 205, 255)),
+    ("green", "bfmg_", (112, 204, 120), (24, 54, 30),     (172, 234, 176)),
+    ("red",   "bfmr_", (236, 96, 84),   (66, 24, 20),     (250, 164, 152)),
+]
+PREFIX = "bfm_"
+
+
+def set_accent(edge, fill, hover):
+    global SEL, SEL_EDGE, PRIMARY_SEL, THUMB
+    SEL = fill + (240,)
+    SEL_EDGE = edge + (255,)
+    PRIMARY_SEL = hover + (255,)
+    THUMB = tuple(int(c * 0.8 + 25) for c in edge) + (255,)
 
 
 def panel_strip(fill, edge):
@@ -65,14 +87,48 @@ def underline(part):
 
 
 def save_tga(im, name):
+    if PREFIX != "bfm_" and name.startswith("bfm_"):
+        name = PREFIX + name[4:]
     path = os.path.join(OUT, name + ".tga")
     im.save(path, format="TGA", compression=None)
     return path
 
 
 def main():
+    global PREFIX
     os.makedirs(OUT, exist_ok=True)
     os.makedirs(REF, exist_ok=True)
+    for f in os.listdir(OUT):  # old accent variants
+        if f.endswith(".tga") and f[:5] in ("bfmb_", "bfmg_", "bfmr_"):
+            os.remove(os.path.join(OUT, f))
+    written = []
+    variants = []
+    for name, prefix, edge, fill, hover in ACCENTS:
+        PREFIX = prefix
+        set_accent(edge, fill, hover)
+        files = draw_all()
+        if prefix == "bfm_":
+            written += files
+            continue
+        for path in files:
+            base = os.path.join(OUT, "bfm_" + os.path.basename(path)[len(prefix):])
+            if Image.open(path).tobytes() == Image.open(base).tobytes():
+                os.remove(path)  # same as amber: the Lua side keeps the bfm_ one
+            else:
+                variants.append(path)
+    PREFIX = "bfm_"
+    set_accent(*ACCENTS[0][2:])
+    # names that have variants, for build.sh (req list + Lua table)
+    names = sorted({"bfm_" + os.path.basename(p)[5:-4] for p in variants})
+    with open(os.path.join(REF, "accent_textures.txt"), "w") as f:
+        f.write("\n".join(names) + "\n")
+    with open(os.path.join(REF, "accent_variants.txt"), "w") as f:
+        f.write("\n".join(sorted(os.path.basename(p)[:-4] for p in variants)) + "\n")
+    print(f"wrote {len(written)} textures + {len(variants)} accent variants to {OUT}")
+    return 0
+
+
+def draw_all():
     normal = panel_strip(PANEL, PANEL_EDGE)
     selected = panel_strip(SEL, SEL_EDGE)
 
@@ -119,7 +175,9 @@ def main():
         written.append(save_tga(big.resize((C, C), Image.LANCZOS), name))
 
     # Plain button panel (single image, ~236x34 in game)
-    for name, fill, edge in (("bfm_btn", PANEL, PANEL_EDGE), ("bfm_btn_sel", SEL, SEL_EDGE)):
+    for name, fill, edge in (("bfm_btn", PANEL, PANEL_EDGE), ("bfm_btn_sel", SEL, SEL_EDGE),
+                             # primary action (Instant Action's Launch): solid amber, lighter on hover
+                             ("bfm_btn_primary", SEL_EDGE, SEL_EDGE), ("bfm_btn_primary_sel", PRIMARY_SEL, PRIMARY_SEL)):
         W, H = 256, 32
         big = Image.new("RGBA", (W * SS, H * SS), (0, 0, 0, 0))
         d = ImageDraw.Draw(big)
@@ -131,7 +189,7 @@ def main():
     # 9-slice frames, 128x128 (game uses 32px corners). Same layout as the
     # originals: one box drawn edge to edge.
     for name, fill in (("bfm_border_3_pieces", (16, 14, 11, 150)),
-                       ("bfm_border_3a_pieces", (60, 45, 20, 200)),   # active/typing: amber
+                       ("bfm_border_3a_pieces", SEL[:3] + (200,)),   # active/typing: amber
                        ("bfm_border_dropdown", (24, 20, 16, 245)),
                        ("bfm_border_popup", (18, 15, 12, 250)),
                        # in-game panels sit over the 3D view: nearly solid
@@ -171,7 +229,7 @@ def main():
     d.rounded_rectangle([4 * SS, 1 * SS, 12 * SS, 15 * SS], radius=3 * SS, fill=SEL_EDGE)
     done(im, 16, 16, "bfm_slider_fg")
     im, d = canvas(32, 32)                                   # scrollbar thumb
-    d.rounded_rectangle([10 * SS, 0, 22 * SS, 32 * SS - 1], radius=5 * SS, fill=(200, 170, 110, 255))
+    d.rounded_rectangle([10 * SS, 0, 22 * SS, 32 * SS - 1], radius=5 * SS, fill=THUMB)
     done(im, 32, 32, "bfm_bf2_buttons_scroll_tab")
     im, d = canvas(32, 32)                                   # scrollbar track
     d.rounded_rectangle([12 * SS, 0, 20 * SS, 32 * SS - 1], radius=4 * SS, fill=(60, 52, 42, 200))
@@ -267,6 +325,8 @@ def main():
     # noise hides gradient banding.
     import random
     rnd = random.Random(7)
+    top = max(SEL_EDGE[:3])
+    GW = [c / top for c in SEL_EDGE[:3]] if PREFIX != "bfm_" else [1.0, 0.72, 0.35]
     BW = 512
     bg = Image.new("RGBA", (BW, BW))
     px = bg.load()
@@ -280,12 +340,14 @@ def main():
             vx, vy = fx - 0.5, fy - 0.5
             vig = 1.0 - 0.45 * min(1.0, (vx * vx + vy * vy) * 2.2)
             n = rnd.uniform(-1.2, 1.2)
-            r = (base + glow * 1.0 + n) * vig
-            g = (base * 0.88 + glow * 0.72 + n) * vig
-            b = (base * 0.72 + glow * 0.35 + n) * vig
+            r = (base + glow * GW[0] + n) * vig
+            g = (base * 0.88 + glow * GW[1] + n) * vig
+            b = (base * 0.72 + glow * GW[2] + n) * vig
             px[x, y] = (int(max(0, r)), int(max(0, g)), int(max(0, b)), 255)
     written.append(save_tga(bg, "bfm_bg"))
 
+    if PREFIX != "bfm_":
+        return written
     # Preview: textures stretched to roughly in-game proportions
     prev = Image.new("RGBA", (560, 150), (10, 9, 7, 255))
     def bar(pieces, x, y, w, h):
@@ -301,10 +363,7 @@ def main():
     bar(selected, 300, 64, 240, 22)
     prev.convert("RGB").save(os.path.join(REF, "texture_preview.png"))
 
-    print(f"wrote {len(written)} textures to {OUT}")
-    for p in written:
-        print("  ", os.path.basename(p))
-    return 0
+    return written
 
 
 if __name__ == "__main__":
