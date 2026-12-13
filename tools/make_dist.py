@@ -7,7 +7,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-VERSION = "1.0"
+VERSION = "1.1"
 NAME = "Modern_Shell_UI"
 TOP = "Modern Shell UI"
 
@@ -45,8 +45,12 @@ WHAT IT CHANGES
 
 COMPATIBILITY
   Uses the v1.3 patch's custom_gc_11 and user_script_11 slots: another mod
-  with the same file name can't be installed alongside it. Menus stay 4:3
-  (engine limit).
+  with the same file name can't be installed alongside it.
+
+WIDESCREEN (optional)
+  Add /resolution 1920 1080 (your screen size) to the game's Steam launch
+  options and the main menus fill the screen at full size instead of a 4:3
+  box. With gamescope, put it after %command%.
 """
 
 release = dist / f"{NAME}_v{VERSION}.zip"

@@ -12,6 +12,8 @@
 --  * one merged top bar; Singleplayer / Multiplayer open on mode cards
 --    (keys 1-3, Tab, Esc back to the cards, "last played" tag)
 --  * tidier lists, Options order, Profile layout; plain dark background
+--  * started with "/resolution 1920 1080" (or any 16:9 size), the menus fill
+--    the screen at full size instead of a 4:3 box (see "Widescreen shell")
 --
 -- Uninstall: delete GameData\data\_lvl_pc\custom_gc_11.lvl (and user_script_11.lvl)
 -- Game Lua is 5.0: no '#' length operator, use table.getn.
@@ -24,6 +26,197 @@ print("custom_gc_11 (menu mod): Entered")
 if not AddIFScreen then
 	print("custom_gc_11 (menu mod): Warning: AddIFScreen missing, nothing to hook")
 	return
+end
+
+-------------------------------------------------------------------------------
+-- Widescreen shell
+-------------------------------------------------------------------------------
+-- By default the game draws the shell in a 4:3 box: scripts lay out an
+-- 800x600 screen and the engine scales it up. Started with
+-- "/resolution 1920 1080" it fills the screen instead, but then scripts get
+-- real pixels (1920x1080) and nothing is scaled, so every menu comes out
+-- tiny and half-placed.
+--
+-- In that case, give every script a virtual screen 600 units tall (and as
+-- wide as the display's aspect: 1067 at 16:9) and scale by S = height/600
+-- wherever positions and sizes cross into the engine, and back on the way
+-- out. Text is drawn S times larger. Mouse coordinates go engine -> script
+-- -> engine unchanged, so they need nothing.
+-- In the normal 4:3 mode the engine reports 600 tall, S = 1, and none of
+-- this is installed.
+
+bfmenu_WIDE_S = 1
+do
+	local r, b = ScriptCB_GetScreenInfo()
+	if b and b > 630 and not bfmenu_WideInstalled then
+		bfmenu_WIDE_S = b / 600
+	end
+end
+local S = bfmenu_WIDE_S
+
+-- Wrap engine function `name`: scale (or unscale, f) the numeric arguments
+-- at the given positions. `cpFirst`: the call may start with an object
+-- pointer (run-time form), which shifts the positions by one.
+local function bfmenu_WideArgs(name, positions, f)
+	local orig = _G[name]
+	if not orig then return end
+	_G[name] = function(...)
+		local shift = 0
+		if arg[1] ~= nil and type(arg[1]) ~= "number" then shift = 1 end
+		local i
+		for i = 1, table.getn(positions) do
+			local k = positions[i] + shift
+			if type(arg[k]) == "number" then arg[k] = arg[k] * f end
+		end
+		return orig(unpack(arg))
+	end
+end
+
+-- Wrap a getter: divide the numeric results at the given positions by S.
+local function bfmenu_WideResults(name, positions)
+	local orig = _G[name]
+	if not orig then return end
+	_G[name] = function(...)
+		local r = { orig(unpack(arg)) }
+		local i
+		for i = 1, table.getn(positions) do
+			local k = positions[i]
+			if type(r[k]) == "number" then r[k] = r[k] / S end
+		end
+		return unpack(r)
+	end
+end
+
+if S > 1 then
+	bfmenu_WideInstalled = 1
+	local ALL6 = { 1, 2, 3, 4, 5, 6 }
+	bfmenu_TextScale_raw = ScriptCB_IFText_SetTextScale
+	bfmenu_WideArgs("ScriptCB_IFObj_SetPos", { 1, 2 }, S)                -- x, y (not z)
+	bfmenu_WideArgs("ScriptCB_IFObj_CreateHotSpot", { 1, 2, 3, 4 }, S)   -- after the cp
+	bfmenu_WideArgs("ScriptCB_IFText_SetTextBox", { 1, 2 }, S)
+	bfmenu_WideArgs("ScriptCB_IFText_SetTextScale", { 1, 2 }, S)
+	bfmenu_WideArgs("ScriptCB_IFText_SetLeading", { 1 }, S)
+	bfmenu_WideArgs("ScriptCB_IFImage_SetRect", { 1, 2, 3, 4 }, S)
+	bfmenu_WideArgs("ScriptCB_IFBorder_SetRect", ALL6, S)
+	bfmenu_WideArgs("ScriptCB_IFFlashyText_Setup", { 3, 5 }, S)          -- width, tail
+	bfmenu_WideArgs("ScriptCB_IFFlashyText_SetBackgroundSize", { 1, 2, 3, 4 }, S)
+	bfmenu_WideResults("ScriptCB_IFText_GetTextExtent", { 1, 2 })
+	bfmenu_WideResults("ScriptCB_IFText_GetDisplayRect", { 1, 2, 3, 4 })
+	bfmenu_WideResults("ScriptCB_IFObj_MouseOver", { 2, 3 })            -- hit x, y
+
+	-- Compatibility mode. Many screens (the 1.3 patch's especially) mix
+	-- left-anchored parts with sizes worked out from the screen width, and
+	-- come apart on a wider screen. Unless a screen is listed in
+	-- bfmenu_WIDE_NATIVE, it is built as if the screen were 800 wide (its
+	-- 4:3 layout, exactly), and its screen anchors are pulled in to that
+	-- centred 4:3 area. The background, top bar and title texts stay full
+	-- width (bfmenu_WideCall). bfmenu_Compat is on while such a screen is
+	-- built, and from each of its Enters (runtime layout code).
+	local rawW = ScriptCB_GetScreenInfo()
+	local CW = 800 / (rawW / S)    -- 4:3 width as a fraction of the screen
+	bfmenu_WideLeft = (1 - CW) / 2 -- its left edge, as a fraction
+	local function info(orig)
+		return function(...)
+			local r, b, v, w = orig(unpack(arg))
+			if type(r) == "number" then
+				r = r / S
+				if bfmenu_Compat then r = r * CW end
+			end
+			if type(b) == "number" then b = b / S end
+			return r, b, v, w
+		end
+	end
+	ScriptCB_GetScreenInfo = info(ScriptCB_GetScreenInfo)
+	ScriptCB_GetSafeScreenInfo = info(ScriptCB_GetSafeScreenInfo)
+
+	local addBase = AddIFObjectBase
+	AddIFObjectBase = function(obj)
+		local rx = obj.ScreenRelativeX
+		-- (a strip anchored at the left edge and at least 4:3-wide, like
+		-- Galactic Conquest's top and bottom bars, is meant to span the
+		-- whole screen: leave it alone)
+		local strip = rx == 0 and (obj.type == "image" or obj.type == "border")
+			and ((obj.localpos_r or 0) - (obj.localpos_l or 0)) >= 790
+		if bfmenu_Compat and rx and not obj.bfm_wide and not strip then
+			obj.ScreenRelativeX = 0.5 + (rx - 0.5) * CW
+			local r = addBase(obj)
+			if obj.ScreenRelativeX then obj.ScreenRelativeX = rx end
+			return r
+		end
+		return addBase(obj)
+	end
+
+	local doFile = ScriptCB_DoFile
+	ScriptCB_DoFile = function(...)
+		local name = arg[1]
+		if bfmenu_WideEnsure then bfmenu_WideEnsure() end
+		local was = bfmenu_FileCompat
+		if type(name) == "string" and string.find(string.lower(name), "^ifs_") then
+			bfmenu_FileCompat = not bfmenu_WIDE_NATIVE[string.lower(name)]
+		end
+		local wasC = bfmenu_Compat
+		bfmenu_Compat = bfmenu_FileCompat
+		-- pass the arguments through exactly (no padding nils)
+		local r = { doFile(unpack(arg)) }
+		bfmenu_FileCompat = was
+		bfmenu_Compat = wasC
+		return unpack(r)
+	end
+end
+
+-- Screens whose own layout works at full width (lower-case script names).
+bfmenu_WIDE_NATIVE = {
+	ifs_login = 1,   -- Profile
+}
+
+-- Run fn(this, ...) as a full-width part of the screen: no compatibility
+-- mode while it builds, and every part it adds to `this` keeps its anchors.
+function bfmenu_WideCall(fn)
+	return function(this, ...)
+		if S <= 1 or type(this) ~= "table" then
+			return fn(this, unpack(arg))
+		end
+		local before = {}
+		local k, v
+		for k, v in this do before[k] = v end
+		local was = bfmenu_Compat
+		bfmenu_Compat = nil
+		local r1, r2 = fn(this, unpack(arg))
+		bfmenu_Compat = was
+		for k, v in this do
+			if type(v) == "table" and before[k] ~= v then v.bfm_wide = 1 end
+		end
+		return r1, r2
+	end
+end
+-- (AddPCTitleText may be defined after this script runs, so this is also
+-- checked before every screen script.)
+function bfmenu_WideEnsure()
+	local names = { "AddPCTitleText" }
+	local i
+	for i = 1, table.getn(names) do
+		local f = _G[names[i]]
+		if f and f ~= bfmenu_WideDone[names[i]] then
+			bfmenu_WideDone[names[i]] = bfmenu_WideCall(f)
+			_G[names[i]] = bfmenu_WideDone[names[i]]
+		end
+	end
+end
+bfmenu_WideDone = bfmenu_WideDone or {}
+if S > 1 then
+	bfmenu_WideEnsure()
+
+	-- Text is created at scale 1 unless a script asks otherwise: start every
+	-- new text at S. (SetFont is always the first call on a new text.)
+	local setFont = ScriptCB_IFText_SetFont
+	ScriptCB_IFText_SetFont = function(...)
+		local r = setFont(unpack(arg))
+		if arg[1] == nil or type(arg[1]) == "string" then  -- creation form
+			bfmenu_TextScale_raw(S, S)
+		end
+		return r
+	end
+	print("custom_gc_11 (menu mod): widescreen shell, scale " .. S)
 end
 
 -------------------------------------------------------------------------------
@@ -217,7 +410,16 @@ if ifelem_tabmanager_DoCreateTabs and ifelem_tabmanager_DoCreateTabs ~= bfmenu_D
 			end
 			aLayout.bfmenu_arranged = 1
 		end
+		-- The top bar and page rows span the full width even on screens in
+		-- compatibility mode (other tab rows, like 1.3's Instant Action side
+		-- column, are part of the screen's own layout).
+		local wide = aLayout == gPCMainTabsLayout or aLayout == gPCMinimizeQuitTabsLayout
+			or bfmenu_IsSubLayout(aLayout)
+		local wasC = bfmenu_Compat
+		if wide then bfmenu_Compat = nil end
 		local tabs = bfmenu_DoCreateTabs_orig(aLayout)
+		bfmenu_Compat = wasC
+		if wide and type(tabs) == "table" then tabs.bfm_wide = 1 end
 		-- page row starts out unselected-looking until the screen picks one
 		if tabs and bfmenu_IsSubLayout(aLayout) then
 			local i
@@ -808,8 +1010,9 @@ end
 -- plain dark background for all of them.
 if ifelem_shellscreen_fnAddBackground and ifelem_shellscreen_fnAddBackground ~= bfmenu_AddBackground_hook then
 	bfmenu_AddBackground_orig = ifelem_shellscreen_fnAddBackground
+	local addBg = bfmenu_WideCall(function(this) return bfmenu_AddBackground_orig(this, "bfm_bg") end)
 	bfmenu_AddBackground_hook = function(this, TextureName)
-		return bfmenu_AddBackground_orig(this, "bfm_bg")
+		return addBg(this)
 	end
 	ifelem_shellscreen_fnAddBackground = bfmenu_AddBackground_hook
 end
@@ -896,13 +1099,45 @@ if AddIFScreen ~= bfmenu_AddIFScreen_hook then
 				end
 			end
 		end
+		local wasC = bfmenu_Compat
+		if type(screen) == "table" and bfmenu_WIDE_S > 1 then
+			if bfmenu_FileCompat and not screen.bfm_native then
+				screen.bfm_compat = 1
+			end
+			if not screen.bfm_enterWrapped then
+				screen.bfm_enterWrapped = 1
+				local enter = screen.Enter
+				screen.Enter = function(...)
+					bfmenu_Compat = arg[1] and arg[1].bfm_compat
+					if enter then return enter(unpack(arg)) end
+				end
+			end
+			bfmenu_Compat = screen.bfm_compat
+		end
+		-- In compatibility mode, parts of the screen with no anchor of their
+		-- own (positioned from the screen's top left) start from the left
+		-- edge of the centred 4:3 area instead.
+		if bfmenu_Compat and bfmenu_WideLeft then
+			local k, v
+			for k, v in screen do
+				if type(v) == "table" and not v.ScreenRelativeX and not v.bfm_wide and v.type ~= "screen" then
+					v.ScreenRelativeX = bfmenu_WideLeft
+					v.ScreenRelativeY = v.ScreenRelativeY or 0
+					v.bfm_wide = 1 -- already placed: no second remap
+				end
+			end
+		end
 		local r = bfmenu_AddIFScreen_orig(screen, name)
+		bfmenu_Compat = wasC
+		local wasF = bfmenu_FileCompat
+		bfmenu_FileCompat, bfmenu_Compat = nil, nil
 		if name == "ifs_sp_campaign" and not ifs_bfm_sp_home then
 			bfmenu_BuildSPHome()
 		end
 		if name == "ifs_mp_sessionlist" and not ifs_bfm_mp_home and gPCMultiPlayerTabsLayout then
 			bfmenu_BuildMPHome()
 		end
+		bfmenu_FileCompat, bfmenu_Compat = wasF, wasC
 		return r
 	end
 	AddIFScreen = bfmenu_AddIFScreen_hook

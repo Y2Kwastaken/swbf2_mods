@@ -5,7 +5,8 @@ Runs on top of the <b>Unofficial v1.3 patch</b>. No game or patch files are repl
 
 ![Singleplayer mode cards](docs/screenshots/singleplayer.jpg)
 
-> **Status: v1.0.** Every part listed below works and was checked in game.
+> **Status: v1.1.** Every part listed below works and was checked in game. Multiplayer Create and
+> Leaderboard have not yet been checked in widescreen.
 > It's built and tested on Linux (Proton). It's plain game data, so it should behave the same on Windows.
 
 ## Features
@@ -29,6 +30,8 @@ Runs on top of the <b>Unofficial v1.3 patch</b>. No game or patch files are repl
   - Options open on Video and are ordered Video, Controls, Game, Audio, Online. The Game and
     Online pages are moved up under the top bar.
   - The Profile screen is more compact, with its buttons in one row.
+- **Full-screen menus (optional).** Add `/resolution 1920 1080` to the game's launch options and
+  the main menus fill a 16:9 screen at full size instead of a 4:3 box. See [Widescreen](#widescreen).
 - **New background.** Warm charcoal with a soft amber glow replaces the blueprint and starfield art.
 - **In-game menus too.**
   - The pause menu, in-game options, class select and end-of-match stats share the same style.
@@ -61,9 +64,33 @@ The release zip from `./build.sh --dist` already has them under `GameData/data/_
 - The mod uses the v1.3 patch's **custom_gc_11** and **user_script_11** slots. If another mod already
   ships a file with one of those names, only one of the two can be installed.
 - Other mods that restyle the menus may look mixed with this one.
-- The game draws its menus at 4:3, even on a widescreen display. That's an engine limit this mod
-  can't change.
+- Without the `/resolution` launch option the game draws its main menus in a 4:3 box. See
+  [Widescreen](#widescreen).
 - The in-game scoreboard is drawn by the engine, so it keeps its stock look.
+
+## Widescreen
+
+By default the game draws its main menus in a 4:3 box. Started with a resolution on the command line,
+it fills the screen instead, but then draws every menu at a fraction of its size. With this mod
+installed, the menus are scaled back up to full size.
+
+In Steam: right-click the game, **Properties**, **Launch Options**, and enter (use your own screen size):
+
+```
+%command% /resolution 1920 1080
+```
+
+With gamescope, put it after `%command%`:
+
+```
+gamescope -W 1920 -H 1080 -f -- %command% /resolution 1920 1080
+```
+
+- The background, top bar and mode cards use the full width.
+- Pages built for 4:3 keep their own layout, centred at full size. That covers most of the game's and
+  the v1.3 patch's pages, such as Instant Action and Options.
+- The in-game menus already fill the screen and are unchanged.
+- Without the launch option the mod behaves exactly as before.
 
 ## How it works
 
@@ -76,6 +103,10 @@ The scripts never edit game files. Instead they wrap a few shared engine and int
   as it's set.
 - **Layout:** tab and button-list creation, and screen registration, for layout changes and the
   card screens.
+- **Widescreen:** when the screen is taller than 600 units, the engine calls that place, size and
+  measure menu parts are scaled, so scripts keep working in 600-tall units. Screens not listed in
+  `bfmenu_WIDE_NATIVE` are built as if the screen were 800 wide, and their anchors are pulled into
+  the centred 4:3 area.
 
 A wrapper is put back whenever the game restores its own function.
 
@@ -107,7 +138,7 @@ value.
    ```sh
    ./build.sh            # -> build/out/custom_gc_11.lvl and user_script_11.lvl
    ./build.sh --install  # build, then copy both into the game
-   ./build.sh --dist     # build, then make dist/Modern_Shell_UI_v1.0.zip (+ _source.zip)
+   ./build.sh --dist     # build, then make dist/Modern_Shell_UI_v1.1.zip (+ _source.zip)
    ```
 
    The first run creates a separate Wine prefix (`~/.wine-bf2modtools`). That can take a few
