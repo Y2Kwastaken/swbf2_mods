@@ -5,7 +5,7 @@ Runs on top of the <b>Unofficial v1.3 patch</b>. No game or patch files are repl
 
 ![Singleplayer mode cards](docs/screenshots/singleplayer.jpg)
 
-> **Status: v1.1.** Every part listed below works and was checked in game. Multiplayer Create and
+> **Status: v1.3.** Every part listed below works and was checked in game. Multiplayer Create and
 > Leaderboard have not yet been checked in widescreen.
 > It's built and tested on Linux (Proton). It's plain game data, so it should behave the same on Windows.
 
@@ -39,11 +39,20 @@ Runs on top of the <b>Unofficial v1.3 patch</b>. No game or patch files are repl
   - Start screen: the mode cards, or straight into Instant Action.
   - Background: the modern one, or the game's own art.
   - Remember map picks: Instant Action and Create Game keep your ticked modes, eras and playlist.
+  - HUD size (in game): 70% (the default), 85% or 100%. The corner panels (weapons and health,
+    minimap and objectives, team scores) shrink toward their corners; text keeps its full size and
+    the crosshair stays as it is. Applies from the next map. Needs `dinput8.dll`, which also makes
+    the kill feed 30% larger and the team scores lighter blue and red, at every size.
+  - HUD blue panels (in game): off by default, which takes out the blue panels behind the weapons
+    and the score banner at the top. Needs `dinput8.dll`.
 
   Settings are saved by the optional `dinput8.dll` (see [Install](#install)).
-- **Saved setups.** Save setup / Load setup on Instant Action and Create Game share one saved
-  setup, so a playlist built offline can be loaded to host online, and the other way round. Maps
-  that aren't installed any more are skipped.
+- **Saved setups.** Three named slots on Instant Action and Create Game. Save setup and Load setup
+  each open a list of the slots; saving asks for a name, loading fills in the modes, eras and playlist. Both screens share the slots,
+  so a playlist built offline can be loaded to host online. Maps that aren't installed any more are
+  skipped.
+- **Cleaner era list.** With several maps picked, eras none of them has (such as KotOR) are hidden,
+  and each era shows its mod's own name (Dark Times instead of "123 Clone Wars").
 - **In-game menus too.**
   - The pause menu, in-game options, class select and end-of-match stats share the same style.
   - Class select gets solid panels, larger weapon text, and no stray empty slot.
@@ -113,8 +122,12 @@ The game's menu scripts can't open files. The DLL adds two script functions:
 The game loads the DLL because it uses DirectInput. The DLL passes every DirectInput call
 straight to Windows' own `dinput8.dll`. It adds the two functions by redirecting one jump in the
 game's script setup. It finds that jump by byte pattern and checks it first; if anything doesn't
-match, it changes nothing and says why in `Modern_Shell_UI_dll.log`. Source:
-`src/dll/bfm_dinput8.c`.
+match, it changes nothing and says why in `Modern_Shell_UI_dll.log`.
+
+It also does the in-game HUD options. When a map loads the game's one-player HUD, the DLL gives
+the game its own copy instead, made by `tools/make_hud.py` from the 1.3 patch's HUD: resized,
+with or without the blue panels, a larger kill feed and lighter team scores. The game files are
+not changed. Source: `src/dll/bfm_dinput8.c`.
 
 ## Compatibility
 
@@ -210,7 +223,7 @@ value.
    ```sh
    ./build.sh            # -> build/out/: modern_shell_ui*.lvl, slots/, dinput8.dll, installers
    ./build.sh --install  # build, then run install.sh on SWBF2_GAMEDATA
-   ./build.sh --dist     # build, then make dist/Modern_Shell_UI_v1.2.zip (+ _source.zip)
+   ./build.sh --dist     # build, then make dist/Modern_Shell_UI_v1.3.zip (+ _source.zip)
    ```
 
    The first run creates a separate Wine prefix (`~/.wine-bf2modtools`). That can take a few

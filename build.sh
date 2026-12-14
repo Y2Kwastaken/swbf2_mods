@@ -132,12 +132,16 @@ echo "== loader files: $NSTUB of $NWANT"
 [ "$NSTUB" = "$NWANT" ] || { echo "!! some loader files were not built"; exit 1; }
 cp "$HERE/tools/install.sh" "$HERE/tools/Install.bat" "$HERE/build/out/"
 
+# Smaller in-game HUDs (Options > Modern UI > HUD size), made from the 1.3
+# patch's own one-player HUD (src/hud, taken from its ingame.lvl)
+python3 -I "$HERE/tools/make_hud.py" "$HERE/src/hud/1playerhud_v13.lvl" "$HERE/build/out" 100 85 70
+
 # Optional settings helper (dinput8.dll): lets the Settings page save.
 # Needs a 32-bit Windows C compiler (Fedora: dnf install mingw32-gcc).
 CC32="${CC32:-i686-w64-mingw32-gcc}"
 DLL="$HERE/build/out/dinput8.dll"
 if command -v "$CC32" >/dev/null; then
-	"$CC32" -O2 -Wall -Wextra -shared -static-libgcc -Wl,--kill-at -s \
+	"$CC32" -O2 -Wall -Wextra -mincoming-stack-boundary=2 -shared -static-libgcc -Wl,--kill-at -s \
 		-o "$DLL" "$HERE/src/dll/bfm_dinput8.c"
 	echo "== built $DLL ($(stat -c %s "$DLL") bytes)"
 else

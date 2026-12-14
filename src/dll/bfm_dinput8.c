@@ -175,6 +175,127 @@ __attribute__((naked)) static void tail_stub(void)
 		"jmp *bfm_orig_tail\n\t");
 }
 
+/* ------------------------------------------------------------ HUD size -- */
+/* Options > Modern UI > HUD size. When the game reads the one-player HUD
+ * ("1playerhud", a hud_ chunk of ingame.lvl), it is given a smaller copy
+ * instead: data\_lvl_pc\modern_shell_ui_hud<N>.lvl, made by
+ * tools/make_hud.py. The game reads chunks through a stream object that can
+ * also read from memory, so the copy is handed over as a memory stream.
+ * Loading a second HUD from Lua does not work: both get drawn.
+ *
+ *   chunk reader: +0 tag, +4 size, +8 end, +0xC position, +0x10 stream
+ *   stream:       +0 data, +4 size, +8 position, +0x10 "in memory" flag */
+
+typedef void (__fastcall *hud_load_fn)(void *reader, int unused);
+static hud_load_fn g_hudLoad;
+static void (__fastcall *s_seek)(void *stream, int unused, DWORD pos, int mode);
+static void (__fastcall *s_read)(void *stream, int unused, void *dst, DWORD n);
+static DWORD (__fastcall *s_tell)(void *stream, int unused);
+
+static DWORD read_file(const char *name, char *buf, DWORD max)
+{
+	char path[MAX_PATH];
+	DWORD got = 0;
+	HANDLE h;
+	path_next_to_exe(path, name);
+	if (!path[0]) return 0;
+	h = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+	if (h == INVALID_HANDLE_VALUE) return 0;
+	if (!ReadFile(h, buf, max, &got, NULL)) got = 0;
+	CloseHandle(h);
+	return got;
+}
+
+/* the value of key= in the settings file (a line "key=value"), or NULL */
+static const char *setting(const char *text, const char *key)
+{
+	DWORD i, n = (DWORD)lstrlenA(key);
+	for (i = 0; text[i]; i++)
+		if (text[i] == '\n' && !memcmp(text + i + 1, key, n) && text[i + 1 + n] == '=')
+			return text + i + 2 + n;
+	return NULL;
+}
+
+/* hud= 100, 85 or 70 (the default); hudbg= on or off (the default) */
+static void hud_settings(int *size, int *bg)
+{
+	static char buf[MAX_SETTINGS + 2];
+	DWORD n = read_file("Modern_Shell_UI.cfg", buf + 1, MAX_SETTINGS);
+	const char *v;
+	buf[0] = '\n';
+	buf[n + 1] = 0;
+	v = setting(buf, "hud");
+	*size = !v ? 70 : !memcmp(v, "100", 3) ? 100 : !memcmp(v, "85", 2) ? 85 : !memcmp(v, "70", 2) ? 70 : 100;
+	v = setting(buf, "hudbg");
+	*bg = v && !memcmp(v, "on", 2);
+}
+
+/* the HUD copy's chunk body (each read once, kept) */
+static BYTE *hud_body(int size, int bg, DWORD *len)
+{
+	static BYTE *cache[6];
+	static DWORD clen[6];
+	int k = (size == 100 ? 0 : size == 85 ? 2 : 4) + (bg ? 0 : 1);
+	if (!cache[k]) {
+		char name[64];
+		DWORD max = 1024 * 1024, n, body;
+		BYTE *buf = HeapAlloc(GetProcessHeap(), 0, max);
+		if (!buf) return NULL;
+		wsprintfA(name, "data\\_lvl_pc\\modern_shell_ui_hud%d%s.lvl", size, bg ? "" : "_nobg");
+		n = read_file(name, (char *)buf, max);
+		body = n >= 16 ? *(DWORD *)(buf + 12) : 0;
+		if (n < 16 || memcmp(buf, "ucfb", 4) || memcmp(buf + 8, "hud_", 4) || body + 16 > n) {
+			HeapFree(GetProcessHeap(), 0, buf);
+			return NULL;
+		}
+		cache[k] = buf + 16;
+		clen[k] = body;
+	}
+	*len = clen[k];
+	return cache[k];
+}
+
+static void __fastcall hud_hook(void *reader, int unused)
+{
+	DWORD *r = reader;
+	(void)unused;
+	if (r[0] == 0x5f647568 /* hud_ */ && r[1] >= 64) {
+		int size, bg;
+		hud_settings(&size, &bg);
+		{ /* (every size: each copy also has the easier-to-read text) */
+			void *st = (void *)r[4];
+			char head[64];
+			DWORD here = s_tell(st, 0), i, len;
+			BYTE *body;
+			int is1p = 0;
+			s_seek(st, 0, r[3], 1);
+			s_read(st, 0, head, sizeof head);
+			s_seek(st, 0, here, 1);
+			for (i = 0; i + 11 <= sizeof head; i++)
+				if (!memcmp(head + i, "1playerhud", 11)) is1p = 1;
+			if (is1p && (body = hud_body(size, bg, &len)) != NULL) {
+				BYTE mem[0x40];
+				DWORD sub[8];
+				static int logged;
+				memset(mem, 0, sizeof mem);
+				memset(sub, 0, sizeof sub);
+				*(BYTE **)mem = body;
+				*(DWORD *)(mem + 4) = len;
+				mem[0x10] = 1;
+				sub[0] = r[0];
+				sub[1] = len;
+				sub[2] = len;
+				sub[3] = 0;
+				sub[4] = (DWORD)mem;
+				if (!logged) { logged = 1; log_line("HUD: using Modern Shell UI's one-player HUD"); }
+				g_hudLoad(sub, 0);
+				return;
+			}
+		}
+	}
+	g_hudLoad(reader, 0);
+}
+
 /* ------------------------------------------------------- finding code -- */
 
 static BYTE *g_text;
@@ -290,6 +411,44 @@ static const char *install(void)
 	return NULL;
 }
 
+/* HUD size: the call that loads a hud_ chunk, and the stream calls */
+static const char *install_hud(void)
+{
+	static const BYTE call[] = { 0x3D,0x68,0x75,0x64,0x5F, 0x0F,0x85,0,0,0,0, 0x8D,0x4C,0x24,0x0C, 0xE8 };
+	static const BYTE load[] = { 0x55,0x8B,0xEC,0x81,0xEC,0x9C,0x02,0x00,0x00,0x53,0x56,0x57,0x51 };
+	static const BYTE seek[] = { 0x55,0x8B,0xEC,0x8B,0x45,0x0C,0x56,0x8B,0xF1,0x80,0x7E,0x10,0x00,0x74 };
+	static const BYTE tell[] = { 0x80,0x79,0x10,0x00,0x74,0x04,0x8B,0x41,0x08,0xC3 };
+	static const BYTE rd32[] = { 0x55,0x8B,0xEC,0x51,0x6A,0x04,0x8D,0x45,0xFC,0x50,0xE8 };
+	const char *mcall = "xxxxxxx????xxxxx";
+	BYTE *site, *target, *p, *rd = NULL;
+	DWORD old;
+	site = find(call, mcall, NULL);
+	if (!site || find(call, mcall, site + 1)) return "HUD: chunk load call not found (or found twice)";
+	site += 15;
+	target = rel_target(site, 0xE8);
+	if (!target || memcmp(target, load, sizeof load)) return "HUD: chunk loader does not look as expected";
+	p = find(seek, "xxxxxxxxxxxxxx", NULL);
+	if (!p || find(seek, "xxxxxxxxxxxxxx", p + 1)) return "HUD: stream seek not found";
+	s_seek = (void *)p;
+	p = find(tell, "xxxxxxxxxx", NULL);
+	if (!p || find(tell, "xxxxxxxxxx", p + 1)) return "HUD: stream position not found";
+	s_tell = (void *)p;
+	/* stream read: what the 4-byte readers call (all must agree) */
+	for (p = find(rd32, "xxxxxxxxxxx", NULL); p; p = find(rd32, "xxxxxxxxxxx", p + 1)) {
+		BYTE *t = rel_target(p + 10, 0xE8);
+		if (!t || (rd && t != rd)) return "HUD: stream read not found";
+		rd = t;
+	}
+	if (!rd) return "HUD: stream read not found";
+	s_read = (void *)rd;
+	g_hudLoad = (hud_load_fn)(void *)target;
+	if (!VirtualProtect(site, 5, PAGE_EXECUTE_READWRITE, &old)) return "HUD: VirtualProtect failed";
+	*(INT32 *)(site + 1) = (INT32)((BYTE *)hud_hook - (site + 5));
+	VirtualProtect(site, 5, old, &old);
+	FlushInstructionCache(GetCurrentProcess(), site, 5);
+	return NULL;
+}
+
 /* ------------------------------------------------------------ dinput8 -- */
 
 typedef HRESULT (WINAPI *DI8Create)(HINSTANCE, DWORD, const IID *, void **, void *);
@@ -324,6 +483,10 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved)
 		}
 		err = install();
 		log_line(err ? err : "ok: bfm_LoadSettings / bfm_SaveSettings will be registered");
+		if (!err) {
+			err = install_hud();
+			log_line(err ? err : "ok: HUD size hook in place");
+		}
 	}
 	return TRUE;
 }

@@ -12,6 +12,9 @@
 
 print("user_script_11 (menu mod, in-game): Entered")
 
+-- (HUD size, Options > Modern UI, is done by dinput8.dll as the HUD loads:
+-- a second HUD loaded from here would be drawn as well as the first.)
+
 local TEXTURES = {
 	headerbuttonleft = "bfm_headerbuttonleft",
 	headerbuttonmid = "bfm_headerbuttonmid",

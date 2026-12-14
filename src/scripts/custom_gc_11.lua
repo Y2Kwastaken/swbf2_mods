@@ -41,6 +41,8 @@ bfm_SettingDefaults.accent = "amber"
 bfm_SettingDefaults.start = "cards"
 bfm_SettingDefaults.background = "modern"
 bfm_SettingDefaults.remember = "on"
+bfm_SettingDefaults.hud = "70"
+bfm_SettingDefaults.hudbg = "off"
 bfm_Settings = bfm_Settings or {}
 
 function bfm_CanSaveSettings()
@@ -246,6 +248,12 @@ if S > 1 then
 		local r = { doFile(unpack(arg)) }
 		bfmenu_FileCompat, bfmenu_CurFile = was, wasFile
 		bfmenu_Compat = wasC
+		if name == "popup_prompt" and bfmenu_MakeSlotPopup then
+			local ok, err = pcall(bfmenu_MakeSlotPopup)
+			if not ok then print("bfm: slot list not made: " .. tostring(err)) end
+			ok, err = pcall(bfmenu_MakeNamePopup)
+			if not ok then print("bfm: name window not made: " .. tostring(err)) end
+		end
 		return unpack(r)
 	end
 end
@@ -997,6 +1005,10 @@ BFM_SETTING_ROWS = {
 	  values = { "modern", "original" }, names = { "Modern", "Original" } },
 	{ key = "remember", label = "Remember map picks",
 	  values = { "on", "off" }, names = { "On", "Off" } },
+	{ key = "hud", label = "HUD size (in game)",
+	  values = { "100", "85", "70" }, names = { "100%", "85%", "70%" } },
+	{ key = "hudbg", label = "HUD blue panels (in game)",
+	  values = { "off", "on" }, names = { "Off", "On" } },
 }
 
 local function bfmenu_SettingName(row)
@@ -1750,6 +1762,198 @@ function bfmenu_DebugHotspots(this)
 	print("bfm hotspot sweep done")
 end
 
+-- Saved setups: BFM_SETUP_SLOTS slots, each with a name, kept in the
+-- settings file as setupN (a picks string) and setupN_name (escaped);
+-- setup_slot is the one picked. (v1.2's single "setup" becomes slot 1.)
+BFM_SETUP_SLOTS = 3
+BFM_SETUP_BTNS = { "bfm_setup_save", "bfm_setup_load" }
+BFM_SETUP_TEXT = { bfm_setup_save = "Save setup", bfm_setup_load = "Load setup" }
+if bfm_Settings.setup and not bfm_Settings.setup1 then
+	bfm_Settings.setup1 = bfm_Settings.setup
+	bfm_Settings.setup = nil
+	bfm_WriteSettings()
+end
+
+-- the slot last saved or loaded (the list starts on it)
+function bfmenu_SetupSlot()
+	local n = tonumber(bfm_Settings.setup_slot or "") or 1
+	if n < 1 or n > BFM_SETUP_SLOTS then n = 1 end
+	return math.floor(n)
+end
+
+function bfmenu_SetupName(slot)
+	return bfmenu_Unesc(bfm_Settings["setup" .. slot .. "_name"] or "")
+end
+
+function bfmenu_SetupLabel(this, tag)
+	local b = this.map_buttons and this.map_buttons[tag]
+	if b then RoundIFButtonLabel_fnSetUString(b, ScriptCB_tounicode(BFM_SETUP_TEXT[tag] or "")) end
+end
+
+-- The slot list: a popup made like the game's own (popup_ab), once the
+-- game's popups exist. fnDone(slot) with 1..3, or nil on Cancel / Esc.
+BFM_SLOT_LAYOUT = nil
+function bfmenu_MakeSlotPopup()
+	if bfm_SlotPopup or not (NewPopup and AddVerticalButtons and CreatePopupInC and NewIFContainer) then return end
+	local list, i = {}
+	for i = 1, BFM_SETUP_SLOTS do table.insert(list, { tag = "s" .. i, string = "common.none" }) end
+	table.insert(list, { tag = "no", string = "common.cancel" })
+	BFM_SLOT_LAYOUT = { yTop = 0, width = 300, font = gPopupButtonFont, buttonlist = list, nocreatebackground = 1 }
+	local P = NewPopup {
+		ScreenRelativeX = 0.5, ScreenRelativeY = 0.5, width = 400, height = 280, ZPos = 50,
+		title = NewIFText { font = gPopupTextFont, textw = 370, texth = 40, y2 = -125, flashy = 0 },
+		buttons = NewIFContainer { y = 15 },
+		fnActivate = function(this, bOn)
+			this:fnDefaultActivate(bOn)
+			if not bOn then return end
+			-- (the window is sized from these when the title is set, after this)
+			local bh, bw = ShowHideVerticalButtons(this.buttons, BFM_SLOT_LAYOUT)
+			if type(bh) ~= "number" or bh < 60 then bh = 4 * 36 end
+			if type(bw) ~= "number" or bw < 100 then bw = 300 end
+			this.fMinWidth = bw + 40
+			this.ButtonHeightHint = bh + 20
+			this.title.y2 = -(bh + 90) * 0.5
+			local i, tag, _
+			for i = 1, BFM_SETUP_SLOTS do
+				local name = bfmenu_SetupName(i)
+				if name == "" then name = bfm_Settings["setup" .. i] and "(no name)" or "Empty" end
+				RoundIFButtonLabel_fnSetUString(this.buttons["s" .. i], ScriptCB_tounicode(i .. ": " .. name))
+			end
+			RoundIFButtonLabel_fnSetUString(this.buttons.no, ScriptCB_tounicode("Cancel"))
+			this.CurButton = "s" .. bfmenu_SetupSlot()
+			for _, tag in ipairs(BFM_SLOT_LAYOUT.buttonlist) do IFButton_fnSelect(this.buttons[tag.tag], nil) end
+			IFButton_fnSelect(this.buttons[this.CurButton], 1)
+			gCurHiliteButton = this.buttons[this.CurButton]
+		end,
+		Input_Accept = function(this)
+			local tag = this.CurButton
+			this.fnActivate(this, nil)
+			ifelm_shellscreen_fnPlaySound("shell_menu_accept")
+			local fn = this.fnDone
+			this.fnDone = nil
+			local _, _, n = string.find(tag or "", "^s(%d)$")
+			print("bfm setup: slot list picked " .. tostring(tag))
+			if fn then fn(tonumber(n or "")) end
+		end,
+		Input_Back = function(this)
+			this.CurButton = "no"
+			this.Input_Accept(this)
+		end,
+	}
+	AddVerticalButtons(P.buttons, BFM_SLOT_LAYOUT)
+	P.buttons.x2 = P.buttons.x
+	bfm_SlotPopup = P
+	CreatePopupInC(P, "bfm_SlotPopup")
+	bfm_SlotPopup = DoPostDelete(P)
+end
+
+-- Open the slot list. Without it (popup not made), slot 1 is used.
+function bfmenu_PickSlot(title, fnDone)
+	local P = bfm_SlotPopup
+	local ok = P and pcall(function()
+		P.fnDone = fnDone
+		P.fnActivate(P, 1)
+		if gPopup_fnSetTitleUStr then gPopup_fnSetTitleUStr(P, ScriptCB_tounicode(title)) end
+	end)
+	if not ok then fnDone(1) end
+end
+
+-- The name window: title, a one-line edit box, Save / Cancel. Made like
+-- the game's Popup_Prompt (which does the typing the same way: keys go to
+-- the popup's Input_KeyDown), but sized to fit, with the box inside.
+BFM_NAME_LAYOUT = nil
+function bfmenu_MakeNamePopup()
+	if bfm_NamePopup or not (NewPopup and AddVerticalButtons and CreatePopupInC and NewEditbox) then return end
+	BFM_NAME_LAYOUT = { yTop = 0, width = 200, font = gPopupButtonFont, nocreatebackground = 1,
+		buttonlist = { { tag = "yes", string = "common.ok" }, { tag = "no", string = "common.cancel" } } }
+	local function accept(this)
+		local tag = this.CurButton
+		this.fnActivate(this, nil)
+		if gCurEditbox == this.box.input then
+			IFEditbox_fnHilight(gCurEditbox, nil)
+			gCurEditbox = nil
+		end
+		ifelm_shellscreen_fnPlaySound("shell_menu_accept")
+		local fn = this.fnDone
+		this.fnDone = nil
+		if not fn then return end
+		if tag ~= "yes" then return fn(nil) end
+		fn(IFEditbox_fnGetString(this.box.input))
+	end
+	local P = NewPopup {
+		ScreenRelativeX = 0.5, ScreenRelativeY = 0.5, width = 400, height = 220, ZPos = 50,
+		title = NewIFText { font = gPopupTextFont, textw = 370, texth = 30, y2 = -90, flashy = 0 },
+		box = NewIFContainer {
+			y = -40,
+			input = NewEditbox { width = 320, height = 30, font = "gamefont_small", string = "",
+				MaxLen = 290, MaxChars = 24, bKeepsFocus = 1 },
+		},
+		buttons = NewIFContainer { y = 15 },
+		fnActivate = function(this, bOn)
+			this:fnDefaultActivate(bOn)
+			if not bOn then return end
+			local bh, bw = ShowHideVerticalButtons(this.buttons, BFM_NAME_LAYOUT)
+			if type(bh) ~= "number" or bh < 30 then bh = 2 * 36 end
+			this.fMinWidth = 360
+			this.TitleHeightHint = 62 -- (room for the edit box under the title)
+			this.ButtonHeightHint = bh + 70
+			this.title.y2 = -(bh + 140) * 0.5
+			RoundIFButtonLabel_fnSetUString(this.buttons.yes, ScriptCB_tounicode("Save"))
+			RoundIFButtonLabel_fnSetUString(this.buttons.no, ScriptCB_tounicode("Cancel"))
+			this.CurButton = "yes"
+			IFButton_fnSelect(this.buttons.no, nil)
+			IFButton_fnSelect(this.buttons.yes, 1)
+			gCurHiliteButton = this.buttons.yes
+		end,
+		Input_Accept = accept,
+		Input_Back = function(this)
+			this.CurButton = "no"
+			accept(this)
+		end,
+		Input_KeyDown = function(this, key)
+			if key == 10 or key == 13 then
+				this.CurButton = "yes"
+				return accept(this)
+			elseif key == 27 then
+				this.CurButton = "no"
+				return accept(this)
+			end
+			IFEditbox_fnAddChar(this.box.input, key)
+		end,
+	}
+	AddVerticalButtons(P.buttons, BFM_NAME_LAYOUT)
+	P.buttons.x2 = P.buttons.x
+	bfm_NamePopup = P
+	CreatePopupInC(P, "bfm_NamePopup")
+	bfm_NamePopup = DoPostDelete(P)
+end
+
+-- Ask for a setup name. fnDone(name) on Save, fnDone(nil) on Cancel.
+-- Returns nil if the window is not there (the caller then saves as is).
+function bfmenu_AskName(default, fnDone)
+	local P = bfm_NamePopup
+	if not (P and P.box and P.box.input and IFEditbox_fnSetString) then return nil end
+	return pcall(function()
+		P.fnDone = function(str)
+			if str == nil then return fnDone(nil) end
+			if type(str) ~= "string" and ScriptCB_ununicode then str = ScriptCB_ununicode(str) end
+			str = string.gsub(tostring(str or ""), "[%c]", "")
+			str = string.gsub(str, "^%s+", "")
+			str = string.gsub(str, "%s+$", "")
+			if string.len(str) > 24 then str = string.sub(str, 1, 24) end
+			if str == "" then str = default end
+			fnDone(str)
+		end
+		P.fnActivate(P, 1)
+		if gPopup_fnSetTitleUStr then gPopup_fnSetTitleUStr(P, ScriptCB_tounicode("Name this setup")) end
+		IFEditbox_fnSetString(P.box.input, default)
+		-- the box goes just under the title, whatever height the title took
+		local l, t, r, btm = IFText_fnGetDisplayRect(P.title)
+		local th = (type(t) == "number" and type(btm) == "number") and (btm - t) or 24
+		IFObj_fnSetPos(P.box, 0, P.title.y2 + th + 28)
+	end)
+end
+
 -- Show a short result on a setup button for two seconds
 function bfmenu_SetupFlash(this, tag, msg)
 	local mb = this.map_buttons
@@ -1787,20 +1991,44 @@ function bfmenu_PicksHook(screen, section)
 	screen.Input_Accept = function(this, a1, a2)
 		local tag = this.CurButton
 		if tag == "Launch" then store(this) end
-		if (tag == "bfm_setup_save" or tag == "bfm_setup_load") and not (gCurPopup or gCurEditbox) then
+		if BFM_SETUP_TEXT[tag] and (gCurPopup or gCurEditbox) then
+			print("bfm setup: " .. tag .. " ignored, popup " .. tostring(gCurPopup ~= nil) .. " editbox " .. tostring(gCurEditbox ~= nil))
+		end
+		if BFM_SETUP_TEXT[tag] and not (gCurPopup or gCurEditbox) then
 			ifelm_shellscreen_fnPlaySound(this.acceptSound)
-			local msg
 			if tag == "bfm_setup_save" then
-				bfm_SetSetting("setup", bfmenu_PicksGet(this))
-				msg = bfm_CanSaveSettings() and ("Saved " .. table.getn(gPickedMapList or {}) .. " maps") or "Saved until exit"
-			elseif not bfm_Settings.setup then
-				msg = "Nothing saved yet"
+				local picks = bfmenu_PicksGet(this)
+				local n = table.getn(gPickedMapList or {})
+				bfmenu_PickSlot("Save this setup to which slot?", function(slot)
+					if not slot then return end
+					local key = "setup" .. slot
+					local function save(name)
+						if not name then return end -- (cancelled)
+						bfm_Settings[key .. "_name"] = bfmenu_Esc(name)
+						bfm_Settings.setup_slot = tostring(slot)
+						bfm_SetSetting(key, picks)
+						bfmenu_SetupFlash(this, tag, "Saved to " .. slot)
+					end
+					local cur = bfmenu_SetupName(slot)
+					if cur == "" then cur = n .. " maps" end
+					if not bfmenu_AskName(cur, save) then save(cur) end
+				end)
 			else
-				local ok, n, skipped = pcall(bfmenu_PicksSet, this, bfm_Settings.setup)
-				if not ok then n, skipped = 0, 0 end
-				msg = "Loaded " .. n .. " maps" .. (skipped > 0 and (", " .. skipped .. " missing") or "")
+				bfmenu_PickSlot("Load which setup?", function(slot)
+					if not slot then return end
+					local key = "setup" .. slot
+					if not bfm_Settings[key] then
+						bfmenu_SetupFlash(this, tag, "Slot " .. slot .. " is empty")
+						return
+					end
+					local ok, n, skipped = pcall(bfmenu_PicksSet, this, bfm_Settings[key])
+					print("bfm setup: load slot " .. slot .. ": " .. tostring(ok) .. " " .. tostring(n) .. " " .. tostring(skipped))
+					if not ok then n, skipped = 0, 0 end
+					if tostring(slot) ~= bfm_Settings.setup_slot then bfm_SetSetting("setup_slot", tostring(slot)) end
+					bfmenu_SetupFlash(this, tag,
+						"Loaded " .. n .. (skipped > 0 and (" (" .. skipped .. " missing)") or " maps"))
+				end)
 			end
-			bfmenu_SetupFlash(this, tag, msg)
 			return
 		end
 		if accept then return accept(this, a1, a2) end
@@ -1956,6 +2184,62 @@ function bfmenu_LayoutRows(this)
 	if this.bfm_lbl_era then IFObj_fnSetPos(this.bfm_lbl_era, dc.lblX, ys[nm + 1] - dc.zy - 9) end
 end
 
+-- Eras with several maps picked: the patch shows every era it knows
+-- (custom_ShowHideEra skips its per-map check then), so eras no picked
+-- map has (KotOR, ...) showed up, and each era kept the patch's default
+-- name (Dark Times II's era as "123 Clone Wars"). Hide those, untick
+-- them, and name the rest from the first picked map that has them, as
+-- the one-map view does.
+function bfmenu_FilterEras(this)
+	if not (missionselect_listbox_contents and missionlist_ExpandEralist) then return end
+	local sel, _, m = {}
+	for _, m in ipairs(missionselect_listbox_contents) do
+		if type(m) == "table" and m.bSelected and m.mapluafile then table.insert(sel, m) end
+	end
+	if table.getn(sel) < 2 then return end
+	local has = {} -- era key -> first picked map with it
+	for _, m in ipairs(sel) do
+		local ok, list = pcall(missionlist_ExpandEralist, m.mapluafile)
+		local e
+		for _, e in ipairs((ok and type(list) == "table") and list or {}) do
+			if type(e) == "table" and e.key and not e.bIsWildcard and not has[e.key] then has[e.key] = m end
+		end
+	end
+	if next(has) == nil then return end -- (nothing known: leave the patch's list)
+	local y, er = 0
+	for _, er in ipairs(bfmenu_EraList(this)) do
+		local b = er.box
+		if b and er.key and IFObj_fnGetVis(b) then
+			if has[er.key] then
+				if custom_UpdateEraFields then pcall(custom_UpdateEraFields, b, has[er.key], er.key, false) end
+				if not this.bfm_dc and custom_location_era_y and b.x then
+					IFObj_fnSetPos(b, b.x, 16 * y + custom_location_era_y)
+				end
+				y = y + 1
+			else
+				IFObj_fnSetVis(b, nil)
+				if er.SetBool then pcall(er.SetBool, nil) end
+				er.bool = nil
+				if b.Check_Era then IFImage_fnSetTexture(b.Check_Era, "check_no") end
+			end
+		end
+	end
+end
+
+function bfmenu_EraHook()
+	local cur = custom_ShowHideEra
+	if type(cur) ~= "function" or cur == bfmenu_EraHook_fn then return end
+	bfmenu_EraHook_fn = function(this, a2, a3)
+		local r1, r2 = cur(this, a2, a3)
+		if type(this) == "table" then
+			pcall(bfmenu_FilterEras, this)
+			if this.bfm_dc then pcall(bfmenu_LayoutRows, this) end
+		end
+		return r1, r2
+	end
+	custom_ShowHideEra = bfmenu_EraHook_fn
+end
+
 -- Run fn(this) after the global function `name` whenever its first
 -- argument is one of our screens.
 local function bfmenu_After(name, fn)
@@ -2071,19 +2355,19 @@ function bfmenu_DesignC(screen)
 		put(mb.up_btn, PL + DC.PANEL_W - 45, DC.REM_Y - 10) -- (arrows: x is their left edge)
 		put(mb.down_btn, PL + DC.PANEL_W - 20, DC.REM_Y - 10)
 		-- Save / Load setup, side by side between Remove and the description
+		-- (each opens a list of the saved slots)
 		local half = (DC.PANEL_W - 6) * 0.5
-		local sbw = half - 16
-		local function setupBtn(tag, cx)
+		local function setupBtn(tag, w, cx)
 			mb[tag] = NewPCIFButton {
-				btnw = sbw, btnh = (mb.remove_all_btn and mb.remove_all_btn.btnh) or 25,
+				btnw = w - 16, btnh = (mb.remove_all_btn and mb.remove_all_btn.btnh) or 25,
 				font = "gamefont_small", string = "common.none", tag = tag,
 			}
 			mb[tag].label.halign = "hcenter"
-			mb[tag].bfm_text = tag == "bfm_setup_save" and "Save setup" or "Load setup"
+			mb[tag].bfm_text = BFM_SETUP_TEXT[tag]
 			putv(mb[tag], cx, DC.SETUP_Y)
 		end
-		setupBtn("bfm_setup_save", PL + half * 0.5)
-		setupBtn("bfm_setup_load", PL + half + 6 + half * 0.5)
+		setupBtn("bfm_setup_save", half, PL + half * 0.5)
+		setupBtn("bfm_setup_load", half, PL + half + 6 + half * 0.5)
 		local _, k
 		for _, k in ipairs({ "add_btn", "select_btn", "remove_btn", "remove_all_btn", "bfm_setup_save", "bfm_setup_load" }) do
 			bfmenu_FitHotspot(mb[k])
@@ -2174,7 +2458,6 @@ function bfmenu_DesignC(screen)
 	-- runtime: rows re-laid whenever the screen re-stacks them
 	bfmenu_After("custom_ShowHideGameModes", bfmenu_LayoutRows)
 	bfmenu_After("custom_ShowHideGameModesMulti", bfmenu_LayoutRows)
-	bfmenu_After("custom_ShowHideEra", bfmenu_LayoutRows)
 	bfmenu_After("ifs_missionselect_pcMulti_fnShowHostOptionButton", bfmenu_RowTabs)
 	if bfm_Settings.debug == "1" and not screen.bfm_dbgMouse then
 		screen.bfm_dbgMouse = 1
@@ -2192,11 +2475,11 @@ function bfmenu_DesignC(screen)
 		pcall(bfmenu_LayoutRows, this)
 		pcall(bfmenu_RowTabs, this)
 		local k, _
-		for _, k in ipairs({ "bfm_setup_save", "bfm_setup_load" }) do
+		for _, k in ipairs(BFM_SETUP_BTNS) do
 			local b = this.map_buttons and this.map_buttons[k]
 			if b then
 				b.bfm_flash = nil
-				RoundIFButtonLabel_fnSetUString(b, ScriptCB_tounicode(b.bfm_text))
+				bfmenu_SetupLabel(this, k)
 			end
 		end
 		local lb = this.map_buttons and this.map_buttons.launch_btn
@@ -2220,13 +2503,13 @@ function bfmenu_DesignC(screen)
 			if this.bfm_dbgFrames == 30 then pcall(bfmenu_DebugHotspots, this) end
 		end
 		local k, _
-		for _, k in ipairs({ "bfm_setup_save", "bfm_setup_load" }) do
+		for _, k in ipairs(BFM_SETUP_BTNS) do
 			local b = this.map_buttons and this.map_buttons[k]
 			if b and b.bfm_flash then
 				b.bfm_flash = b.bfm_flash - (fDt or 0)
 				if b.bfm_flash <= 0 then
 					b.bfm_flash = nil
-					RoundIFButtonLabel_fnSetUString(b, ScriptCB_tounicode(b.bfm_text))
+					bfmenu_SetupLabel(this, k)
 				end
 			end
 		end
@@ -2369,6 +2652,7 @@ if AddIFScreen ~= bfmenu_AddIFScreen_hook then
 		end
 		if type(screen) == "table" and (name == "ifs_missionselect" or name == "ifs_missionselect_pcMulti") then
 			bfmenu_PicksHook(screen, name == "ifs_missionselect" and "sp" or "mp")
+			bfmenu_EraHook()
 		end
 		-- GameSpy login: Enter logs in, as clicking "Login to GameSpy ID" does
 		-- (the screen's own Enter only stores what was typed in the box).

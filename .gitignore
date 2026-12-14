@@ -3,3 +3,4 @@ dist/
 build.local
 *.log
 src/textures/
+__pycache__/

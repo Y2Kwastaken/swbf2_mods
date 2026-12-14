@@ -54,7 +54,7 @@ if [ -n "$UNINSTALL" ]; then
 			fi
 		done
 	done
-	rm -f "$L/modern_shell_ui.lvl" "$L/modern_shell_ui_ingame.lvl" && echo "removed modern_shell_ui*.lvl"
+	rm -f "$L/modern_shell_ui.lvl" "$L/modern_shell_ui_ingame.lvl" "$L"/modern_shell_ui_hud*.lvl && echo "removed modern_shell_ui*.lvl"
 	if [ -e "$G/dinput8.dll" ] && ours "$G/dinput8.dll"; then
 		rm -f "$G/dinput8.dll"; echo "removed dinput8.dll"
 	fi
@@ -63,7 +63,7 @@ if [ -n "$UNINSTALL" ]; then
 	exit 0
 fi
 
-for f in modern_shell_ui.lvl modern_shell_ui_ingame.lvl; do
+for f in modern_shell_ui.lvl modern_shell_ui_ingame.lvl modern_shell_ui_hud100.lvl modern_shell_ui_hud70_nobg.lvl; do
 	[ -s "$SRC/$f" ] || { echo "!! $SRC/$f is missing"; exit 1; }
 done
 for p in custom_gc_10 user_script_10; do
@@ -75,7 +75,7 @@ if [ "$GC" = none ] || [ "$US" = none ]; then
 	echo "!! custom_gc / user_script 11-20 are all taken; can't install"
 	exit 1
 fi
-cp "$SRC/modern_shell_ui.lvl" "$SRC/modern_shell_ui_ingame.lvl" "$L/"
+cp "$SRC/modern_shell_ui.lvl" "$SRC/modern_shell_ui_ingame.lvl" "$SRC"/modern_shell_ui_hud*.lvl "$L/"
 cp "$SRC/slots/custom_gc_$GC.lvl" "$SRC/slots/user_script_$US.lvl" "$L/"
 echo "installed modern_shell_ui.lvl, modern_shell_ui_ingame.lvl"
 echo "installed custom_gc_$GC.lvl (main menus), user_script_$US.lvl (in game)"

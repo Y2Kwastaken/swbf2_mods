@@ -38,6 +38,7 @@ if "%US%"=="none" (echo user_script_11 to 20 are all taken & goto :end)
 
 copy /y "%SRC%\modern_shell_ui.lvl" "%L%\" >nul
 copy /y "%SRC%\modern_shell_ui_ingame.lvl" "%L%\" >nul
+copy /y "%SRC%\modern_shell_ui_hud*.lvl" "%L%\" >nul
 copy /y "%SRC%\slots\custom_gc_%GC%.lvl" "%L%\" >nul
 copy /y "%SRC%\slots\user_script_%US%.lvl" "%L%\" >nul
 echo Installed modern_shell_ui.lvl, modern_shell_ui_ingame.lvl
@@ -84,7 +85,7 @@ for %%P in (custom_gc_ user_script_) do for /l %%N in (20,-1,11) do (
 		)
 	)
 )
-del "%L%\modern_shell_ui.lvl" "%L%\modern_shell_ui_ingame.lvl" 2>nul
+del "%L%\modern_shell_ui.lvl" "%L%\modern_shell_ui_ingame.lvl" "%L%\modern_shell_ui_hud*.lvl" 2>nul
 echo Removed modern_shell_ui*.lvl
 if exist "%G%\dinput8.dll" (
 	call :ours "%G%\dinput8.dll"
