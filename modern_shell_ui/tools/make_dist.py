@@ -137,6 +137,7 @@ files += sorted((root / "src").glob("*.req"))
 files += sorted((root / "src" / "scripts").glob("*.lua"))
 files += sorted((root / "src" / "dll").glob("*.c"))
 files += sorted((root / "src" / "hud").glob("*.lvl"))
+files += sorted((root / "src" / "art").glob("*"))
 files += sorted((root / "docs" / "screenshots").glob("*.jpg"))
 files += sorted((root / "docs").glob("*.md"))
 with zipfile.ZipFile(source, "w", zipfile.ZIP_DEFLATED) as z:

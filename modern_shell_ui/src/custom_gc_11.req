@@ -8,6 +8,8 @@ ucft
     REQN
     {
         "texture"
+        "bfm_gog_logo_l"
+        "bfm_gog_logo_r"
         "bfm_headerbuttonleft"
         "bfm_headerbuttonmid"
         "bfm_headerbuttonright"

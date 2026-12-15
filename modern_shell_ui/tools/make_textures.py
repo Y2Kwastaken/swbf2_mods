@@ -118,6 +118,7 @@ def main():
                 variants.append(path)
     PREFIX = "bfm_"
     set_accent(*ACCENTS[0][2:])
+    written += gog_logo()
     # names that have variants, for build.sh (req list + Lua table)
     names = sorted({"bfm_" + os.path.basename(p)[5:-4] for p in variants})
     with open(os.path.join(REF, "accent_textures.txt"), "w") as f:
@@ -126,6 +127,47 @@ def main():
         f.write("\n".join(sorted(os.path.basename(p)[:-4] for p in variants)) + "\n")
     print(f"wrote {len(written)} textures + {len(variants)} accent variants to {OUT}")
     return 0
+
+
+LOGO = os.path.join(HERE, "src", "art", "gog_galaxy_logo.png")
+LOGO_COLOUR = (232, 228, 220)
+
+
+def gog_logo():
+    """GOG Galaxy's logo (src/art, rendered from Wikimedia Commons'
+    GOG_Galaxy_logo.svg) laid out wide for the 128x32 spot the GameSpy logo
+    used: the gog.com mark, then GALAXY. Two halves, as the game draws it."""
+    src = Image.open(LOGO).convert("RGBA")
+    alpha = src.split()[3]
+    w, h = src.size
+    rows = [alpha.crop((0, y, w, y + 1)).getextrema()[1] > 20 for y in range(h)]
+    bands, start = [], None
+    for y, r in enumerate(rows + [False]):
+        if r and start is None:
+            start = y
+        elif not r and start is not None:
+            bands.append((start, y))
+            start = None
+    if len(bands) != 2:
+        sys.exit("!! GOG logo: expected the mark and the word, found %d parts" % len(bands))
+    mark = alpha.crop((0, bands[0][0], w, bands[0][1]))
+    word = alpha.crop((0, bands[1][0], w, bands[1][1]))
+    word = word.crop(word.getbbox())
+    k = 8                                  # supersampling
+    W, H = 256 * k, 64 * k
+    a = Image.new("L", (W, H), 0)
+    mh = 54 * k
+    mw = round(mark.width * mh / mark.height)
+    a.paste(mark.resize((mw, mh), Image.LANCZOS), (5 * k, (H - mh) // 2))
+    x0 = 5 * k + mw + 14 * k
+    ww = W - x0 - 8 * k
+    wh = round(word.height * ww / word.width)
+    a.paste(word.resize((ww, wh), Image.LANCZOS), (x0, (H - wh) // 2))
+    im = Image.new("RGBA", (W, H), LOGO_COLOUR + (0,))
+    im.putalpha(a)
+    im = im.resize((256, 64), Image.LANCZOS)
+    return [save_tga(im.crop((0, 0, 128, 64)), "bfm_gog_logo_l"),
+            save_tga(im.crop((128, 0, 256, 64)), "bfm_gog_logo_r")]
 
 
 def draw_all():

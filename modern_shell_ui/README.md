@@ -243,3 +243,6 @@ only the ones that come out different from amber.
 - Built on the **Unofficial v1.3 patch** for SWBF2, which provides the `custom_gc` and `user_script`
   slots this mod relies on.
 - Star Wars Battlefront II belongs to its owners. This is an unofficial fan mod.
+- The multiplayer screens show the **GOG Galaxy** logo where the GameSpy one was, because online
+  play now runs on GOG Galaxy. The logo is GOG's trademark (source: Wikimedia Commons,
+  `GOG_Galaxy_logo.svg`); this mod isn't made or endorsed by GOG.

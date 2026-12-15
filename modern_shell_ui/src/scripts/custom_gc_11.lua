@@ -333,6 +333,9 @@ local SUBTAB_TEXTURES = {
 }
 
 local TEXTURES = {
+	-- online play runs on GOG Galaxy now, not GameSpy
+	gamespy_logo_128x32l = "bfm_gog_logo_l",
+	gamespy_logo_128x32r = "bfm_gog_logo_r",
 	headerbuttonleft = "bfm_headerbuttonleft",
 	headerbuttonmid = "bfm_headerbuttonmid",
 	headerbuttonright = "bfm_headerbuttonright",
@@ -2583,6 +2586,16 @@ if AddIFScreen ~= bfmenu_AddIFScreen_hook then
 		end
 		if type(screen) == "table" and screen.bg and screen.bg.texture ~= "bfm_bg" then
 			bfmenu_AddDim(screen)
+		end
+		-- GameSpy login and the join list put the online logo (GOG Galaxy,
+		-- see TEXTURES) flush with the bottom edge: lift it clear of it.
+		-- (Create Game places it in its bottom strip, further down.)
+		if type(screen) == "table" and (name == "ifs_mpgs_login" or name == "ifs_mp_sessionlist") then
+			local k, g
+			for _, k in ipairs({ "Gamespy_IconL", "Gamespy_IconR" }) do
+				g = screen[k]
+				if g and not g.bfm_lifted then g.y, g.bfm_lifted = (g.y or 0) - 14, 1 end
+			end
 		end
 		-- Options > Game / Online float mid-screen; start them just under
 		-- the top bar like Video and Audio (first row ~150px of 1080).
