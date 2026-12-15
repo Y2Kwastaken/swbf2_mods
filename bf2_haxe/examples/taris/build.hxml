@@ -1,0 +1,8 @@
+# Also what your editor reads for completion. Build with ../../build.py
+--class-path ../../lib
+--class-path src
+--main Main
+--lua build/haxe.lua
+-D lua-vanilla
+-D lua-ver=5.1
+--dce full
