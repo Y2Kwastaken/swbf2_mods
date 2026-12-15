@@ -1,0 +1,675 @@
+/*
+ * swbf2_netfix: dsound.dll proxy for Star Wars Battlefront II (2005, Steam/GOG build)
+ *
+ * Not part of Modern Shell UI. Loaded by the game because it uses DirectSound; every
+ * DirectSound call goes straight to the system dsound.dll.
+ *
+ * What it changes (each piece only if the game's bytes are exactly as expected):
+ *  1. Packet fix. Each frame the game reads at most 79 network packets and throws
+ *     away the rest of the queue unread (online: GOG Galaxy PopP2PPacket; LAN: a
+ *     drain loop). After any hitch that turns a delay into lost packets. The limits
+ *     are lifted so everything queued is read.
+ * What it logs, to GameData\swbf2_netfix.log (the previous run is kept as .old):
+ *  2. Every Lua script error, with its message (hook on luaG_errormsg).
+ *  3. Every time the host drops a player, and which code path did it.
+ *  4. Once a second while online: packets and bytes out / in per peer, and how
+ *     long since anything arrived from each.
+ *  6. (1.1) Lobby fix. The game sends nothing online unless it is in a GOG
+ *     Galaxy lobby (the match listing). If Galaxy reports the lobby left or its
+ *     owner changed, even for a moment, the game leaves the lobby and from then
+ *     on silently skips every packet, while still receiving: everyone else
+ *     times out 15 s later. Sends now go out whether or not there is a lobby.
+ *     Both lobby events are logged.
+ *  5. (1.1) The host's player masks whenever they change, every connection the
+ *     game closes (and which code closed it), and, when traffic stops (the
+ *     game stops sending to someone it still hears, or nothing arrives from
+ *     anyone for 1.5 s), the last 160 packets: time, direction, size, the
+ *     game code that sent it, and its first 16 bytes.
+ *
+ * Addresses are for BattlefrontII.exe as shipped on Steam (PE32, base 0x400000).
+ * See NOTES.md.
+ */
+#include <windows.h>
+#include <stdio.h>
+#include <stdint.h>
+#include <string.h>
+#include <intrin.h>
+
+#define VERSION "1.1"
+
+/* ---------- log ---------- */
+
+static HANDLE g_log = INVALID_HANDLE_VALUE;
+static CRITICAL_SECTION g_logcs;
+
+static void log_line(const char *fmt, ...)
+{
+	char buf[1024];
+	SYSTEMTIME t;
+	int n;
+	va_list ap;
+	DWORD w;
+	if (g_log == INVALID_HANDLE_VALUE) return;
+	GetLocalTime(&t);
+	n = snprintf(buf, sizeof buf, "%02d:%02d:%02d.%03d  ", t.wHour, t.wMinute, t.wSecond, t.wMilliseconds);
+	va_start(ap, fmt);
+	n += vsnprintf(buf + n, sizeof buf - n - 2, fmt, ap);
+	va_end(ap);
+	if (n > (int)sizeof buf - 3) n = sizeof buf - 3;
+	buf[n++] = '\r';
+	buf[n++] = '\n';
+	EnterCriticalSection(&g_logcs);
+	WriteFile(g_log, buf, n, &w, NULL);
+	LeaveCriticalSection(&g_logcs);
+}
+
+static void open_log(HMODULE self)
+{
+	char path[MAX_PATH], old[MAX_PATH + 8];
+	char *slash;
+	GetModuleFileNameA(self, path, MAX_PATH - 32);
+	slash = strrchr(path, '\\');
+	if (!slash) return;
+	strcpy(slash + 1, "swbf2_netfix.log");
+	snprintf(old, sizeof old, "%s.old", path);
+	MoveFileExA(path, old, MOVEFILE_REPLACE_EXISTING);
+	g_log = CreateFileA(path, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS,
+		FILE_ATTRIBUTE_NORMAL, NULL);
+}
+
+/* ---------- patching ---------- */
+
+static int bytes_are(uintptr_t at, const char *want, size_t n)
+{
+	return !IsBadReadPtr((void *)at, n) && !memcmp((void *)at, want, n);
+}
+
+static void write_code(uintptr_t at, const void *src, size_t n)
+{
+	DWORD old;
+	VirtualProtect((void *)at, n, PAGE_EXECUTE_READWRITE, &old);
+	memcpy((void *)at, src, n);
+	VirtualProtect((void *)at, n, old, &old);
+	FlushInstructionCache(GetCurrentProcess(), (void *)at, n);
+}
+
+static void write_jmp(uintptr_t at, void *to, size_t len)
+{
+	unsigned char b[16];
+	size_t i;
+	b[0] = 0xE9;
+	*(int32_t *)(b + 1) = (int32_t)((uintptr_t)to - (at + 5));
+	for (i = 5; i < len; i++) b[i] = 0x90;
+	write_code(at, b, len);
+}
+
+/* ---------- 1. packet fix ---------- */
+
+static void patch_packets(void)
+{
+	/* Galaxy, Networking: cmp edi,0x50 / jl read -> always read */
+	if (bytes_are(0x6182a1, "\x83\xFF\x50\x7C\x13", 5)) {
+		write_code(0x6182a4, "\xEB", 1);
+		log_line("packet fix: online receive limit lifted");
+	} else log_line("packet fix: online receive code not as expected, left alone");
+	/* Galaxy, second interface: cmp edi,0x40 / jl read -> always read */
+	if (bytes_are(0x618431, "\x83\xFF\x40\x7C\x13", 5)) {
+		write_code(0x618434, "\xEB", 1);
+		log_line("packet fix: second online receive limit lifted");
+	} else log_line("packet fix: second online receive code not as expected, left alone");
+	/* UDP (LAN): mov eax,0x50 (packets per frame before the drain) -> 0x7fffffff */
+	if (bytes_are(0x617f7c, "\xB8\x50\x00\x00\x00\x48", 6)) {
+		write_code(0x617f7c, "\xB8\xFF\xFF\xFF\x7F", 5);
+		log_line("packet fix: LAN receive limit lifted");
+	} else log_line("packet fix: LAN receive code not as expected, left alone");
+}
+
+/* ---------- 2. Lua errors ---------- */
+
+typedef const char *(__cdecl *lua_tostring_t)(void *L, int idx);
+static lua_tostring_t p_lua_tostring = (lua_tostring_t)0x69c5b0;
+static int g_luaErrors;
+
+__attribute__((used)) static void __cdecl on_lua_error(void *L)
+{
+	const char *msg = p_lua_tostring(L, -1);
+	g_luaErrors++;
+	if (g_luaErrors <= 2000)
+		log_line("lua error: %s", msg ? msg : "(not a string)");
+	else if (g_luaErrors == 2001)
+		log_line("lua error: (more than 2000, no longer logged)");
+}
+
+/* entry of luaG_errormsg(L): 55 8B EC 56 8B 75 08 */
+__asm__(
+	".globl _lua_err_stub\n"
+	"_lua_err_stub:\n\t"
+	"pushal\n\t"
+	"pushfl\n\t"
+	"pushl 40(%esp)\n\t"      /* L: 4 ret + 32 pushal + 4 pushfl */
+	"call _on_lua_error\n\t"
+	"addl $4, %esp\n\t"
+	"popfl\n\t"
+	"popal\n\t"
+	"pushl %ebp\n\t"
+	"movl %esp, %ebp\n\t"
+	"pushl %esi\n\t"
+	"movl 8(%ebp), %esi\n\t"
+	"pushl $0x6a1c57\n\t"
+	"ret\n\t");
+void lua_err_stub(void);
+
+static void dump(const char *why);
+static void lobby_watch(const char *when);
+static void patch_lobby(void);
+
+/* ---------- 3. player drops ---------- */
+
+static const char *drop_reason(uintptr_t ret)
+{
+	switch (ret) {
+	case 0x5b958e: return "timeout: no packets from them for 15 s (5 s while leaving)";
+	case 0x5d0e65: return "booted";
+	case 0x5e26f6: return "they sent a new join while still in the game (old entry removed)";
+	case 0x5e2122: return "not ready 60 s after the map started loading";
+	case 0x5c4f32: return "rejected while joining";
+	default: return "other";
+	}
+}
+
+__attribute__((used)) static void __cdecl on_drop(uintptr_t ret, int player)
+{
+	log_line("host dropped player %d: %s (from 0x%x)", player + 1, drop_reason(ret), (unsigned)ret);
+	dump("player dropped");
+}
+
+/* ---------- 5. connections closed ---------- */
+
+static const char *close_reason(uintptr_t ret)
+{
+	switch (ret) {
+	case 0x5b91ca: return "joiner: nothing from the host for 15 s";
+	default: return "";
+	}
+}
+
+__attribute__((used)) static void __cdecl on_close(uintptr_t ret, uint32_t conn)
+{
+	log_line("connection 0x%x closed (from 0x%x) %s", conn, (unsigned)ret, close_reason(ret));
+	dump("connection closed");
+}
+
+/* entry of 0x5b2af0 (close connection, ecx = connection): 55 8B EC 83 E4 F8 */
+__asm__(
+	".globl _close_stub\n"
+	"_close_stub:\n\t"
+	"pushal\n\t"
+	"pushfl\n\t"
+	"pushl %ecx\n\t"
+	"pushl 40(%esp)\n\t"      /* return address (moved up 4 by the push) */
+	"call _on_close\n\t"
+	"addl $8, %esp\n\t"
+	"popfl\n\t"
+	"popal\n\t"
+	"pushl %ebp\n\t"
+	"movl %esp, %ebp\n\t"
+	"andl $0xfffffff8, %esp\n\t"
+	"pushl $0x5b2af6\n\t"
+	"ret\n\t");
+void close_stub(void);
+
+/* entry of 0x5b8490 (drop player): 55 8B EC 83 EC 08 */
+__asm__(
+	".globl _drop_stub\n"
+	"_drop_stub:\n\t"
+	"pushal\n\t"
+	"pushfl\n\t"
+	"pushl 40(%esp)\n\t"      /* player (arg 1) */
+	"pushl 40(%esp)\n\t"      /* return address (moved up 4 by the push) */
+	"call _on_drop\n\t"
+	"addl $8, %esp\n\t"
+	"popfl\n\t"
+	"popal\n\t"
+	"pushl %ebp\n\t"
+	"movl %esp, %ebp\n\t"
+	"subl $8, %esp\n\t"
+	"pushl $0x5b8496\n\t"
+	"ret\n\t");
+void drop_stub(void);
+
+/* ---------- 4. packet log (GOG Galaxy networking) ---------- */
+
+/* The game calls these through the networking object's vtable (thiscall). fastcall
+   with a dummy second argument has the same layout: this in ecx, callee pops. */
+typedef unsigned char (__fastcall *send_t)(void *self, void *edx, uint32_t idlo, uint32_t idhi,
+	const void *data, uint32_t size, uint32_t type, uint32_t channel);
+typedef unsigned char (__fastcall *avail_t)(void *self, void *edx, uint32_t *size, uint32_t channel);
+typedef unsigned char (__fastcall *read_t)(void *self, void *edx, void *dest, uint32_t destSize,
+	uint32_t *outSize, uint32_t *outId, uint32_t channel);
+typedef void (__fastcall *pop_t)(void *self, void *edx, uint32_t channel);
+typedef void *(__fastcall *getter_t)(void *self, void *edx);
+
+struct vt { void **vtable; send_t send; avail_t avail; read_t read; pop_t pop; };
+static struct vt g_vt[2];
+static int g_nvt;
+
+static struct vt *vt_of(void *self)
+{
+	void **v = *(void ***)self;
+	int i;
+	for (i = 0; i < g_nvt; i++) if (g_vt[i].vtable == v) return &g_vt[i];
+	return NULL;
+}
+
+#define MAXPEERS 16
+struct peer {
+	uint64_t id;
+	uint32_t outPk, outB, inPk, inB, popped;
+	uint32_t prevOutPk;
+	DWORD lastIn, lastOut;
+	int silentLogged, stopLogged;
+};
+
+/* ---------- 5. packet history ---------- */
+
+#define HIST 160
+struct hist {
+	DWORD t;
+	unsigned char out, peer, n;
+	uint32_t size, ret[3];
+	unsigned char head[16];
+};
+static struct hist g_hist[HIST];
+static unsigned g_nhist;
+static int g_dumps;
+static DWORD g_lastInAny, g_lastOutAny;
+static int g_quietDumped;
+
+/* Return addresses of the game code above us (frame pointers; checked against
+   this thread's stack so a frame without one can't make us read garbage). */
+__attribute__((noinline)) static void callers(uint32_t *ret, int n)
+{
+	uintptr_t lo = __readfsdword(8), hi = __readfsdword(4);
+	uintptr_t *fp = __builtin_frame_address(0);
+	int i;
+	for (i = 0; i < n; i++) ret[i] = 0;
+	for (i = 0; i < n + 1; i++) {
+		if ((uintptr_t)fp < lo || (uintptr_t)fp + 8 > hi) return;
+		if (i > 0) ret[i - 1] = (uint32_t)fp[1];
+		fp = (uintptr_t *)fp[0];
+	}
+}
+
+static void remember(int out, int peer, const void *data, uint32_t size, const uint32_t *ret)
+{
+	struct hist *h = &g_hist[g_nhist++ % HIST];
+	h->t = GetTickCount();
+	h->out = (unsigned char)out;
+	h->peer = (unsigned char)peer;
+	h->size = size;
+	h->n = (unsigned char)(size < 16 ? size : 16);
+	if (data) memcpy(h->head, data, h->n); else h->n = 0;
+	if (ret) memcpy(h->ret, ret, sizeof h->ret); else memset(h->ret, 0, sizeof h->ret);
+}
+
+/* (quiet spells also happen at every map load, so they get their own limit
+   and can't use up the dumps for drops) */
+static void dump(const char *why)
+{
+	static int quietDumps;
+	DWORD now = GetTickCount();
+	unsigned i, start = g_nhist > HIST ? g_nhist - HIST : 0;
+	int *count = strcmp(why, "quiet") ? &g_dumps : &quietDumps;
+	if (*count >= 15) {
+		if ((*count)++ == 15) log_line("history: (15 %s dumps written, no more of those this run)", why);
+		return;
+	}
+	(*count)++;
+	log_line("history (%s): last %u packets, oldest first; peer numbers as listed by 'new peer'",
+		why, g_nhist - start);
+	for (i = start; i < g_nhist; i++) {
+		struct hist *h = &g_hist[i % HIST];
+		char hex[16 * 3 + 1];
+		unsigned j;
+		for (j = 0; j < h->n; j++) snprintf(hex + 3 * j, 4, "%02x ", h->head[j]);
+		hex[3 * h->n] = 0;
+		if (h->out)
+			log_line("  %7.3f s  OUT peer %u  %4u B  from %06x %06x %06x  %s", -(now - h->t) / 1000.0,
+				h->peer + 1, h->size, h->ret[0], h->ret[1], h->ret[2], hex);
+		else
+			log_line("  %7.3f s  in  peer %u  %4u B  %s", -(now - h->t) / 1000.0, h->peer + 1, h->size, hex);
+	}
+	log_line("history end");
+}
+
+/* the host's player masks (64-bit): pending 0x1fa88a8, current 0x1fa6598,
+   active-check 0x1fa87a8 */
+static void masks(void)
+{
+	static uint64_t last[3];
+	static int have;
+	uint64_t m[3];
+	m[0] = *(volatile uint64_t *)0x1fa88a8;
+	m[1] = *(volatile uint64_t *)0x1fa6598;
+	m[2] = *(volatile uint64_t *)0x1fa87a8;
+	if (have && !memcmp(m, last, sizeof m)) return;
+	have = 1;
+	memcpy(last, m, sizeof m);
+	log_line("players: pending %08x%08x  current %08x%08x  active %08x%08x",
+		(unsigned)(m[0] >> 32), (unsigned)m[0], (unsigned)(m[1] >> 32), (unsigned)m[1],
+		(unsigned)(m[2] >> 32), (unsigned)m[2]);
+}
+static struct peer g_peers[MAXPEERS];
+static int g_npeers;
+static DWORD g_lastReport;
+
+static struct peer *peer_of(uint64_t id)
+{
+	int i;
+	for (i = 0; i < g_npeers; i++) if (g_peers[i].id == id) return &g_peers[i];
+	if (g_npeers == MAXPEERS) return &g_peers[MAXPEERS - 1];
+	memset(&g_peers[g_npeers], 0, sizeof g_peers[0]);
+	g_peers[g_npeers].id = id;
+	g_peers[g_npeers].lastIn = GetTickCount();
+	log_line("new peer %08x%08x", (unsigned)(id >> 32), (unsigned)id);
+	return &g_peers[g_npeers++];
+}
+
+static void report(void)
+{
+	DWORD now = GetTickCount();
+	int i;
+	masks();
+	lobby_watch("changed");
+	/* nothing from anyone for 1.5 s while we keep sending (the joiner's view of
+	   a drop; also every map load, which is fine) */
+	if (now - g_lastInAny > 1500 && now - g_lastOutAny < 500 && g_lastInAny) {
+		if (!g_quietDumped) {
+			g_quietDumped = 1;
+			log_line("QUIET: nothing from anyone for %.1f s, still sending", (now - g_lastInAny) / 1000.0);
+			dump("quiet");
+		}
+	} else if (now - g_lastInAny < 500) g_quietDumped = 0;
+	if (now - g_lastReport < 1000) return;
+	g_lastReport = now;
+	for (i = 0; i < g_npeers; i++) {
+		struct peer *p = &g_peers[i];
+		DWORD quiet = now - p->lastIn;
+		if (p->outPk || p->inPk || p->popped)
+			log_line("peer %08x%08x  out %u pk %u B  in %u pk %u B  thrown away %u  last in %.1f s ago",
+				(unsigned)(p->id >> 32), (unsigned)p->id, p->outPk, p->outB, p->inPk, p->inB,
+				p->popped, quiet / 1000.0);
+		if (quiet > 3000 && now - p->lastOut < 3000 && !p->silentLogged) {
+			log_line("peer %08x%08x  SILENT: still sending to them, nothing from them for %.1f s",
+				(unsigned)(p->id >> 32), (unsigned)p->id, quiet / 1000.0);
+			p->silentLogged = 1;
+		}
+		if (quiet <= 3000) p->silentLogged = 0;
+		/* we were sending to them steadily, sent nothing this second, and still
+		   hear them: the host's view of the drop */
+		if (p->prevOutPk >= 5 && p->outPk == 0 && p->inPk > 0 && !p->stopLogged) {
+			log_line("peer %08x%08x  STOPPED: the game stopped sending to them, still hearing them",
+				(unsigned)(p->id >> 32), (unsigned)p->id);
+			dump("stopped sending");
+			p->stopLogged = 1;
+		}
+		if (p->outPk) p->stopLogged = 0;
+		p->prevOutPk = p->outPk;
+		p->outPk = p->outB = p->inPk = p->inB = p->popped = 0;
+	}
+}
+
+static unsigned char __fastcall my_send(void *self, void *edx, uint32_t idlo, uint32_t idhi,
+	const void *data, uint32_t size, uint32_t type, uint32_t channel)
+{
+	struct vt *v = vt_of(self);
+	unsigned char ok = v ? v->send(self, edx, idlo, idhi, data, size, type, channel) : 0;
+	struct peer *p = peer_of(((uint64_t)idhi << 32) | idlo);
+	uint32_t ret[3];
+	callers(ret, 3);
+	remember(1, (int)(p - g_peers), data, size, ret);
+	p->outPk++;
+	p->outB += size;
+	p->lastOut = g_lastOutAny = GetTickCount();
+	if (!ok) log_line("send to %08x%08x failed (%u bytes)", (unsigned)idhi, (unsigned)idlo, size);
+	report();
+	return ok;
+}
+
+static unsigned char __fastcall my_avail(void *self, void *edx, uint32_t *size, uint32_t channel)
+{
+	struct vt *v = vt_of(self);
+	report();
+	return v ? v->avail(self, edx, size, channel) : 0;
+}
+
+static unsigned char __fastcall my_read(void *self, void *edx, void *dest, uint32_t destSize,
+	uint32_t *outSize, uint32_t *outId, uint32_t channel)
+{
+	struct vt *v = vt_of(self);
+	unsigned char ok = v ? v->read(self, edx, dest, destSize, outSize, outId, channel) : 0;
+	if (ok && outId) {
+		struct peer *p = peer_of(((uint64_t)outId[1] << 32) | outId[0]);
+		p->inPk++;
+		p->inB += outSize ? *outSize : 0;
+		p->lastIn = g_lastInAny = GetTickCount();
+		remember(0, (int)(p - g_peers), dest, outSize ? *outSize : 0, NULL);
+	}
+	return ok;
+}
+
+static void __fastcall my_pop(void *self, void *edx, uint32_t channel)
+{
+	struct vt *v = vt_of(self);
+	if (g_npeers) g_peers[0].popped++; /* (sender unknown: counted on the first peer) */
+	if (v) v->pop(self, edx, channel);
+}
+
+static int in_module(void *addr, HMODULE a, HMODULE b)
+{
+	HMODULE m = NULL;
+	if (!GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+		GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)addr, &m)) return 0;
+	return m && (m == a || m == b);
+}
+
+static void hook_vtable(void *obj, const char *what)
+{
+	HMODULE g = GetModuleHandleA("Galaxy.dll"), gp = GetModuleHandleA("GalaxyPeer.dll");
+	void **v;
+	DWORD old;
+	int i;
+	if (!obj) return;
+	v = *(void ***)obj;
+	if (vt_of(obj)) return;
+	if (g_nvt == 2) return;
+	for (i = 1; i <= 5; i++)
+		if (!in_module(v[i], g, gp)) {
+			log_line("packet log: %s interface not as expected (entry %d), not logging it", what, i);
+			g_vt[g_nvt].vtable = v; /* remember, so this isn't retried every frame */
+			g_vt[g_nvt].send = NULL;
+			g_nvt++;
+			return;
+		}
+	g_vt[g_nvt].vtable = v;
+	g_vt[g_nvt].send = (send_t)v[1];
+	g_vt[g_nvt].avail = (avail_t)v[3];
+	g_vt[g_nvt].read = (read_t)v[4];
+	g_vt[g_nvt].pop = (pop_t)v[5];
+	g_nvt++;
+	VirtualProtect(&v[1], 5 * sizeof(void *), PAGE_READWRITE, &old);
+	v[1] = (void *)my_send;
+	v[3] = (void *)my_avail;
+	v[4] = (void *)my_read;
+	v[5] = (void *)my_pop;
+	VirtualProtect(&v[1], 5 * sizeof(void *), old, &old);
+	log_line("packet log: watching %s", what);
+}
+
+/* Called on the game's thread at the start of its online receive function
+   (0x618250), each frame while online. */
+__attribute__((used)) static void __cdecl on_receive(void)
+{
+	static int done;
+	void *(*getInstance)(void);
+	void *galaxy, **gv;
+	if (done) return;
+	getInstance = *(void *(**)(void))0x76b090; /* GalaxyFactory::GetInstance (IAT) */
+	galaxy = getInstance ? getInstance() : NULL;
+	if (!galaxy) return;
+	gv = *(void ***)galaxy;
+	hook_vtable(((getter_t)gv[9])(galaxy, NULL), "online (Networking)");
+	hook_vtable(((getter_t)gv[10])(galaxy, NULL), "online (second interface)");
+	done = 1;
+}
+
+/* entry of 0x618250: 55 8B EC 83 E4 F8 */
+__asm__(
+	".globl _recv_stub\n"
+	"_recv_stub:\n\t"
+	"pushal\n\t"
+	"pushfl\n\t"
+	"call _on_receive\n\t"
+	"popfl\n\t"
+	"popal\n\t"
+	"pushl %ebp\n\t"
+	"movl %esp, %ebp\n\t"
+	"andl $0xfffffff8, %esp\n\t"
+	"pushl $0x618256\n\t"
+	"ret\n\t");
+void recv_stub(void);
+
+static void install(void)
+{
+	if (!bytes_are(0x400000, "MZ", 2) || !bytes_are(0x617bb0, "\xFF\x15\x90\xB0\x76\x00\x85\xC0", 8)) {
+		log_line("not the expected BattlefrontII.exe: nothing changed");
+		return;
+	}
+	patch_packets();
+	patch_lobby();
+	if (bytes_are(0x6a1c50, "\x55\x8B\xEC\x56\x8B\x75\x08", 7) &&
+		bytes_are(0x69c5b0, "\x55\x8B\xEC\x56\x57\xFF\x75\x0C", 8)) {
+		write_jmp(0x6a1c50, (void *)lua_err_stub, 7);
+		log_line("lua error log: on");
+	} else log_line("lua error log: code not as expected, off");
+	if (bytes_are(0x5b8490, "\x55\x8B\xEC\x83\xEC\x08", 6)) {
+		write_jmp(0x5b8490, (void *)drop_stub, 6);
+		log_line("drop log: on");
+	} else log_line("drop log: code not as expected, off");
+	if (bytes_are(0x5b2af0, "\x55\x8B\xEC\x83\xE4\xF8\x51\x53\x8B\xD9", 10)) {
+		write_jmp(0x5b2af0, (void *)close_stub, 6);
+		log_line("connection-close log: on");
+	} else log_line("connection-close log: code not as expected, off");
+	if (bytes_are(0x618250, "\x55\x8B\xEC\x83\xE4\xF8", 6)) {
+		write_jmp(0x618250, (void *)recv_stub, 6);
+		log_line("packet log: on (starts with the first online match)");
+	} else log_line("packet log: code not as expected, off");
+}
+
+/* ---------- 6. lobby fix and lobby log ---------- */
+
+typedef void (__fastcall *lobby_left_t)(void *self, void *edx, const uint32_t *lobby, int reason);
+typedef void (__fastcall *owner_t)(void *self, void *edx, const uint32_t *lobby, const uint32_t *owner);
+static lobby_left_t o_lobbyLeft;
+static owner_t o_ownerChanged;
+
+static void lobby_watch(const char *when)
+{
+	static uint64_t last;
+	uint64_t id = *(volatile uint64_t *)0x1ee7d40;
+	if (id == last) return;
+	log_line("lobby %s: %08x%08x -> %08x%08x", when, (unsigned)(last >> 32), (unsigned)last,
+		(unsigned)(id >> 32), (unsigned)id);
+	last = id;
+}
+
+static void __fastcall my_lobby_left(void *self, void *edx, const uint32_t *lobby, int reason)
+{
+	static const char *names[] = { "undefined", "we left", "lobby closed", "connection to GOG lost" };
+	log_line("GOG says: left lobby %08x%08x, reason %d (%s)", lobby ? lobby[1] : 0, lobby ? lobby[0] : 0,
+		reason, reason >= 0 && reason < 4 ? names[reason] : "?");
+	o_lobbyLeft(self, edx, lobby, reason);
+	lobby_watch("after 'left'");
+}
+
+static void __fastcall my_owner_changed(void *self, void *edx, const uint32_t *lobby, const uint32_t *owner)
+{
+	log_line("GOG says: lobby %08x%08x has a new owner %08x%08x", lobby ? lobby[1] : 0, lobby ? lobby[0] : 0,
+		owner ? owner[1] : 0, owner ? owner[0] : 0);
+	o_ownerChanged(self, edx, lobby, owner);
+	lobby_watch("after 'new owner'");
+}
+
+static void hook_slot(uintptr_t slot, uintptr_t expect, void *to, void **orig)
+{
+	DWORD old;
+	if (IsBadReadPtr((void *)slot, 4) || *(uintptr_t *)slot != expect) return;
+	*orig = (void *)expect;
+	VirtualProtect((void *)slot, 4, PAGE_READWRITE, &old);
+	*(void **)slot = to;
+	VirtualProtect((void *)slot, 4, old, &old);
+}
+
+static void patch_lobby(void)
+{
+	/* send wrapper 0x617e50: mov ecx,[eax] / or ecx,[eax+4] / je fail (no lobby) */
+	if (bytes_are(0x617e87, "\x8B\x08\x0B\x48\x04\x74\x39", 7)) {
+		write_code(0x617e8c, "\x90\x90", 2);
+		log_line("lobby fix: online packets keep going if the lobby is lost");
+	} else log_line("lobby fix: code not as expected, left alone");
+	/* GalaxyLobbyLeftListener / GalaxyLobbyOwnerChangeListener vtables */
+	if (bytes_are(0x5d4d10, "\x55\x8B\xEC\x83\xE4\xF8", 6))
+		hook_slot(0x7ab920, 0x5d4d10, (void *)my_lobby_left, (void **)&o_lobbyLeft);
+	if (bytes_are(0x5d5a00, "\x55\x8B\xEC\x56\x8B\x75\x08", 7))
+		hook_slot(0x7ab9bc, 0x5d5a00, (void *)my_owner_changed, (void **)&o_ownerChanged);
+	log_line("lobby log: %s", o_lobbyLeft && o_ownerChanged ? "on" : "code not as expected, off");
+}
+
+/* ---------- dsound.dll forwarding ---------- */
+
+static HMODULE g_dsound;
+static FARPROC ds(const char *name)
+{
+	if (!g_dsound) {
+		char path[MAX_PATH];
+		UINT n = GetSystemDirectoryA(path, MAX_PATH - 16);
+		strcpy(path + n, "\\dsound.dll");
+		g_dsound = LoadLibraryA(path);
+	}
+	return g_dsound ? GetProcAddress(g_dsound, name) : NULL;
+}
+
+#define FWD(ret, name, params, args) \
+	ret WINAPI name params { \
+		static ret (WINAPI *f) params; \
+		if (!f) f = (ret (WINAPI *) params)(void (*)(void))ds(#name); \
+		return f ? f args : (ret)E_FAIL; \
+	}
+
+FWD(HRESULT, DirectSoundCreate, (const GUID *g, void **p, void *u), (g, p, u))
+FWD(HRESULT, DirectSoundCreate8, (const GUID *g, void **p, void *u), (g, p, u))
+FWD(HRESULT, DirectSoundCaptureCreate, (const GUID *g, void **p, void *u), (g, p, u))
+FWD(HRESULT, DirectSoundCaptureCreate8, (const GUID *g, void **p, void *u), (g, p, u))
+FWD(HRESULT, DirectSoundEnumerateA, (void *cb, void *c), (cb, c))
+FWD(HRESULT, DirectSoundEnumerateW, (void *cb, void *c), (cb, c))
+FWD(HRESULT, DirectSoundCaptureEnumerateA, (void *cb, void *c), (cb, c))
+FWD(HRESULT, DirectSoundCaptureEnumerateW, (void *cb, void *c), (cb, c))
+FWD(HRESULT, GetDeviceID, (const GUID *s, GUID *d), (s, d))
+FWD(HRESULT, DirectSoundFullDuplexCreate, (const GUID *a, const GUID *b, const void *c,
+	const void *d, HWND e, DWORD f2, void **g, void **h, void **i, void *j),
+	(a, b, c, d, e, f2, g, h, i, j))
+FWD(HRESULT, DllCanUnloadNow, (void), ())
+FWD(HRESULT, DllGetClassObject, (const GUID *c, const GUID *i, void **p), (c, i, p))
+
+BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved)
+{
+	(void)reserved;
+	if (reason == DLL_PROCESS_ATTACH) {
+		DisableThreadLibraryCalls(inst);
+		InitializeCriticalSection(&g_logcs);
+		open_log(inst);
+		log_line("swbf2_netfix " VERSION " loaded");
+		install();
+	}
+	return TRUE;
+}
