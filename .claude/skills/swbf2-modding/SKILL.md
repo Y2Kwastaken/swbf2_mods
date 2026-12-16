@@ -1,0 +1,240 @@
+---
+name: swbf2-modding
+description: Everything learned so far about modding Star Wars Battlefront II (2005, "Classic") on PC - its Lua 5.0 scripts, the unofficial 1.3 patch, the menus, widescreen, missions and addons, .lvl files, the Mod Tools under Wine, the Haxe pipeline in bf2_haxe, the proxy DLLs, and how to test. Use it before changing anything in this repo or answering questions about how the game, its menus, maps, eras, sides, HUD or online play work.
+---
+
+# Modding Star Wars Battlefront II (2005)
+
+What was learned while building this repo. Most of it was seen in the running game or read from the game's scripts;
+what is only likely says so. The game is the Steam/GOG PC version with the unofficial 1.3 patch, r129, run through Proton.
+
+`GameData` below is the folder with `BattlefrontII.exe`. `README.md` files in each folder say how to build and use them,
+`netfix/NOTES.md` has the network findings, `modern_shell_ui/docs/COMPATIBILITY.md` how the menus get along with other mods.
+
+## Words
+
+Use the game's own: **addon** (a folder in `GameData/addon`), **map** (an entry in the map list, id of 3-4 characters),
+**era** and **mode** (`c`/`g`, `con`/`ctf`/`hunt`...), **mission** (the script for one map, era and mode: `TAT2c_con`),
+**side** (a `.lvl` with units), **shell** (the main menus). The game has no concept of a "mod".
+
+## Lua in this game
+
+- **Lua 5.0.2**, numbers are 32-bit floats: whole numbers are exact only up to 2^24.
+- No `#`, `%`, `...` as a value, `string.match`, `string.gmatch`, `select`, `math.fmod`, `math.huge`. Use `table.getn`,
+  `math.mod`, the `arg` table (with `arg.n`), `string.find`, `string.gfind`.
+- At most 200 locals per function and 32 upvalues.
+- `for k, v in t do` (no `pairs`) works and the game's scripts use it.
+- **List lengths are remembered.** `table.insert` / `table.setn` store the length, and `table.getn` trusts it from then on.
+  The game and many mods append with `t[table.getn(t) + 1] = x`, which does not update it. So one `table.insert` into a
+  list others append to makes their entries overwrite each other. This hid 12 of 13 maps once: never `table.insert` into
+  `sp_missionselect_listbox_contents` / `mp_missionselect_listbox_contents`, and never hand the game a list with an `n` field.
+- Pass variable arguments on with `unpack(arg)`. Padding a call with extra nils crashed the game at startup
+  (`ScriptCB_DoFile`).
+- The scripts cannot open files: `io` exists, `io.open` is nil. Saving needs a DLL (`modern_shell_ui/src/dll`).
+- `print` goes nowhere in the normal game, see *Testing*.
+- A script error while a file loads stops that file only. The game carries on without the rest of it.
+- The shell and a match are separate Lua states. The shell's is made anew after every match, so globals do not survive
+  one; `ScriptCB_GetGameRules()` still says what was just played (`instantaction`, `metagame`, `campaign`, `mp`).
+
+## Files
+
+- A `.lvl` is a tree of chunks: 4 character tag, little-endian size, body, padded to 4 bytes. `scr_` is a compiled script
+  (`NAME`, `INFO`, `BODY`), `tex_` a texture, `hud_` a HUD, `Locl` text.
+- `ReadDataFile("x.lvl")` loads everything in one, `ReadDataFile("x.lvl", "a", "b")` only the named parts.
+  `ScriptCB_DoFile("name")` runs a loaded script. `ScriptCB_IsFileExist("x.lvl") == 0` means missing.
+- Give your own textures and scripts a prefix of their own: names are shared by everything that is loaded.
+- Read other people's files with `tools/lvlscan.py` (list, extract scripts), `tools/luaread.py` (print a compiled script
+  readably) and `modern_shell_ui/tools/dis50.py` (bytecode, exact). The Mod Tools have source for most of the stock game,
+  **but the 1.3 patch replaces many menu scripts**: check the patched `shell.lvl`, not the Mod Tools, before trusting it.
+- PC versions of menu scripts are in the Mod Tools' `assets/Shell/scripts/PC` and `assets/scripts/PC`; the ones beside
+  those folders are often for consoles.
+- On Linux keep to the existing lower-case folders. Installers use `DATA/_LVL_PC`, and copying that as it is makes a
+  second folder the game does not look in. Unpack Inno installers with `innoextract`, never run them.
+
+## Mod Tools under Wine
+
+- `BF2_ModTools/ToolsFL/bin`: `ScriptMunge.exe`, `pc_TextureMunge.exe`, `LevelPack.exe`. They run on Linux with Wine, one
+  after the other: munge into one folder, then pack with a `.req` that lists what goes in. `modern_shell_ui/build.sh` is a
+  complete example; run it once before `bf2_haxe`, it makes the Wine prefix.
+- Paths in their arguments are relative and with backslashes: `-inputfile 'scripts\*.lua' -sourcedir . -outputdir '..\munged'`.
+- They return 0 on errors. Read their output and the `.log` files, and check that the `.lvl` exists.
+- They need a prefix with 32-bit support (`syswow64`) and no display (`WINEDLLOVERRIDES="winex11.drv,winewayland.drv="`).
+  The MESA-EGL warnings are harmless.
+- ScriptMunge checks syntax only. `luajit -bl file.lua` finds the same mistakes faster.
+
+## The 1.3 patch
+
+- Replaces `common.lvl`, `ingame.lvl` and `shell.lvl`, and adds `addon/AAA-v1.3patch`. Never replace those files yourself.
+- **Main menus**: loads `data/_lvl_pc/custom_gc_N.lvl` and runs the script of the same name, 0 to 10, then 11, 12, 13...
+  It stops at the first missing number. 10 is its own.
+- **In a match**: the same with `user_script_N.lvl`, on every map, at the start of `game_interface.lua`.
+- So two mods cannot both be 11, and a gap hides everything after it. Dark Times II uses `custom_gc_11`. Ship small loader
+  files for many numbers and let the installer pick (`modern_shell_ui/tools/make_stubs.py`, `install.sh`).
+- `custom_gc_N` runs after `interface_util` and `ifelem_*`, and before any screen is made. `user_script_N` runs *before*
+  `interface_util`, so colors set there are overwritten: hook `ScriptCB_DoFile` and set them again after it.
+- Its era and mode code is in `ifs_era_handler` (`custom_*` functions). Both Instant Action (`ifs_missionselect`) and
+  Create Game (`ifs_missionselect_pcMulti`) are made by the same functions and share `ifs_mspc_MapList_layout` and
+  `ifs_mspc_PlayList_layout`. Put back anything you change in those.
+- In the map list: orange is an addon's map, yellow Dark Times II's, red a picked one.
+
+## Menus
+
+### How a screen lives
+
+- A screen is a table from `NewIFShellScreen { ... }`, added with `AddIFScreen(screen, "name")`, which must also be the name
+  of a global. `AddIFScreen` goes through the table and makes an engine object for each part: text, image, border,
+  container.
+- **Before** `AddIFScreen` you change fields (`x`, `texture`, `string`). **After** it the object exists as `part.cp` and
+  fields do nothing: call `IFObj_fnSetPos`, `IFObj_fnSetVis`, `IFImage_fnSetTexture`, `IFText_fnSetUString`...
+- Hooking `AddIFScreen` is the way to change any screen without replacing its script: look at the name, change the table,
+  pass it on.
+- `DoPostDelete` then replaces the game's screens and pop-ups with **copies** without what only building needed. Do not
+  keep references to parts; look them up from the screen your function is given. A part marked `inert` is gone after it.
+- `Enter`, `Exit`, `Update(dt)`, `Input_Accept` (a click), `Input_Back`, `Input_GeneralLeft/Right/Up/Down` are functions of
+  the screen. `NewIFShellScreen` fills in defaults for most, not for `Exit`.
+- Clicks arrive as `Input_Accept` with the button's tag in `CurButton`. Handlers call each other by global name, so a hook
+  has to be in place before the screen is made to be picked up everywhere.
+- **On PC, Esc is not `Input_Back`**: keys arrive as `Input_KeyDown(key)` with 27 for Esc, 13 or 10 for Enter, 9 for Tab,
+  ASCII codes for the rest. Leave keys alone while `gCurPopup` or `gCurEditbox` is set, but note that `gCurEditbox` can
+  stay set after a screen is left.
+- The PC game never shows `ifs_main`. It starts with the legal pages (`ifs_legal`), then the profile (`ifs_login`), then
+  Singleplayer's Campaign page. Screens are changed with `ScriptCB_SetIFScreen(name)` and put on top with
+  `ifs_movietrans_PushScreen(screen)`.
+
+### Parts
+
+- `ScreenRelativeX/Y` (0 to 1) is what part of the screen `x`, `y` count from; inside a container they count from the
+  container. Leave them out for children.
+- `ZPos`: 0 is in front, 255 behind. It only orders things within one container: to put a button over a picture, both
+  have to be in the same one.
+- Images are a rectangle `localpos_l/t/r/b` around `x`, `y`.
+- `string` is a key into the game's text, `ustring` your own text through `ScriptCB_tounicode`.
+- Plain text takes `ColorR/G/B`; text with `flashy` (the default, it fades in) takes `textcolorr/g/b`.
+- Buttons: `NewRoundIFButton` (lists), `NewPCIFButton` (push buttons), `NewClickableIFButton` (tabs). The background of a PC
+  button is drawn 16 wider than `btnw`, centered on `x`.
+- **Click areas** (`fHotspotX/Y/W/H`) count from the label's top left corner, which is at `-btnw/2, -btnh/2`. The game's own
+  default for PC buttons is half a button too high. Right is `-8, 0, btnw + 16, btnh`.
+- `ScriptCB_IFObj_MouseOver(cp, x, y)` takes screen pixels and gives back where in the object that is, as fractions 0 to 1.
+- Lists: a `Layout` table with `showcount`, `FirstShownIdx`, `SelectedIdx`, `CursorIdx` and `PopulateFn`, driven by
+  `ListManager_fn*`. Clicking below the last row of a list gives an error about `CursorIdx`: that is the game's own bug.
+- Tabs: `ifelem_tabmanager_*` with layouts such as `gPCMainTabsLayout`, `gPCOptionsTabsLayout`. A row can be hidden by moving
+  it far off screen, but it has to exist.
+- The stock prompt with a text box (`Popup_Prompt`) draws far too large in widescreen; `menulib.TextPopup` is ours.
+
+### Restyling everything at once
+
+Screens set their textures again while running, so changing tables is not enough. Every button background, frame and
+picture passes through `ScriptCB_IFFlashyText_SetBackground`, `ScriptCB_IFBorder_SetTexture` and
+`ScriptCB_IFImage_SetTexture`, with or without an object as the first argument. Hook those and swap the names. Text colors
+are the globals `gSelectedTextColor`, `gUnselectedTextColor`, `gTitleTextColor` (lists of three) and their `...Alpha`.
+
+### Widescreen
+
+- The menus are laid out on 800x600 and shown in a 4:3 box. With `/resolution 1920 1080` after the program in the launch
+  options they get the whole screen, but at one unit per pixel, so tiny.
+- The fix in `modern_shell_ui` is to scale at the border: wrap the engine functions that take positions and sizes
+  (`SetPos`, `SetRect`, `CreateHotSpot`, `SetTextBox`, `SetTextScale`...) and divide what the getters return. Screens not made
+  for it are built as if the screen were 800 wide and centered.
+- Parts in the "safe zone" sit 4% of the width in and 30 down. `UseSafezone = 0` (tabs, backgrounds) turns that off.
+- The in-game menus use the real resolution already.
+
+### HUD
+
+- The HUD is a `hud_` chunk, loaded by the engine. Loading a second one draws both, so a replacement has to be swapped in
+  while the game loads its own: `dinput8.dll` does that. `modern_shell_ui/tools/make_hud.py` edits the compiled chunk.
+- The patch's HUD differs from the Mod Tools' source.
+
+## Missions and addons
+
+- `addon/XXX/addme.script` (an `addme.lua` put through ScriptMunge) runs when the menus load: it adds maps to the lists
+  and calls `AddDownloadableContent("BES2", "bes2g_con", 4)` for each mission. The rest is in `addon/XXX/data/_LVL_PC/`: `mission.lvl` with the
+  mission scripts, `core.lvl` with text, and what they load.
+- Addon folders load in alphabetical order: to extend another addon's maps, sort after it (`BDX` after `BDT`).
+- A mission has `ScriptInit` (load files, teams, memory pools) and `ScriptPostLoad` (objectives, rules).
+- **While an addon's map runs, the game uses the addon's `core.lvl` in place of its own.** It must hold all of the game's
+  text too, or the loading screen says `[NULL]`. `tools/lvltext.py` builds one. Text from `ReadDataFile` only adds new keys.
+- Paths into the game from a mission: `SIDE\\rep.lvl` is the game's, `dc:SIDE\\rep.lvl` the addon's own. Other addons' files are
+  reached with `..\\..\\addon\\...`; `AddonFiles` in `bf2lib` writes those.
+- A class has to be loaded from the side file it is in before a team can use it. A wrong name is a crash on loading, not
+  an error: this is what the generated names in `bf2_haxe` are for.
+- A repaint (a side layer that changes a unit) needs the original unit loaded first.
+- Likely, not tested here: a `SetMemoryPoolSize` that is too small shows as crashes or missing units on big rosters. Copy
+  the numbers of a stock mission of the same kind.
+- A black soldier on the spawn screen is a class that is not unlocked yet, not a broken model.
+- Battlefront Extreme (BFX) only adds files: units in `data/_lvl_pc/side/BFX`, its eras are the letters `a` (Clone Wars) and
+  `b` (Civil War).
+- Change only what you need. A mission that reads another addon's world in place needs no copy of it, and must not ship
+  other people's files.
+
+## Haxe instead of Lua
+
+`bf2_haxe` compiles Haxe to Lua the game can run. **New scripts here are written in Haxe**, menus included; typed names
+instead of raw strings, and as little as possible to write for a normal case.
+
+- Steps: `haxe` (Lua 5.1 output) → `tools/lua50.py` (turns syntax into 5.0, or stops the build) → `tools/shim.lua` in front
+  (missing library functions) → ScriptMunge. `tools/haxelua.py <project> <out.lua>` does the first three.
+- The output runs in its own environment, so its classes do not clash with the game's globals. To share something with
+  Lua, set it in `_G`.
+- `bf2lib`: the stock game. `bfxlib`: BFX. `menulib`: menus. Anything about one mod stays out of `bf2lib`.
+- `build.py <project> --check` compiles an addon and runs every mission against a simulated game. Do that before `--install`.
+- Strings have no methods in Lua 5.0 (`s:sub(1)` is an error, `string.sub(s, 1)` works). Haxe's own library has a few of
+  those; `lua50.py` fixes `startsWith` and `endsWith`. "attempt to index a string value" in the log is another one.
+- A function given to `__lua__` can be pasted in place: write `({0})(x)`, not `{0}(x)`.
+- Not available: bit operations (and so `StringTools.hex`), whole numbers above 2^24.
+- Haxe arrays start at 0 and objects carry a `__fields__` table. Give the game `LuaTools.plain({...})` and `LuaList.from([...])`.
+- The game's yes and no are `1` and `nil`, never `false` in some places: use `LuaValue`.
+- A function in an anonymous object gets an extra first argument when Lua calls it. Assign callbacks to fields of an
+  `extern class` afterwards; those compile to plain functions.
+- The types describe the game's tables, they do not check them. The patch's screens are only known from decompiling.
+- `editor.hxml` at the root of `bf2_haxe` is for the VSCode extension and includes every project.
+
+### Hooks
+
+Use `menulib.Hooks`, not a wrapper by hand. It keeps the original, does not hook twice when scripts load again, and
+logs an error in your code without stopping the menu. A function that is not defined yet cannot be hooked: the game's
+scripts define theirs as they load, so hook after `ScriptCB_DoFile` of the script in question.
+`after` is enough for most; `around` sees and changes everything a function is given and gives back, and can replace it.
+
+### Where things are in modern_shell_ui
+
+All of it is Haxe: `ModernShell.hx` (main menus) and `InGame.hx` (in a match) start the rest. Each screen passes
+through `ModernShell.addScreen` just before the game adds it. Every start of the menus, also after a match, is a fresh
+Lua state.
+
+## DLLs
+
+- A DLL named after one the game imports and put next to the program is loaded by it, and passes calls on:
+  `dinput8.dll` (settings file, HUD swap, log) and `dsound.dll` (network fixes, separate on purpose).
+- Under Proton `dinput8` loads from the game folder by itself. `dsound` needs Wine to be told to prefer the
+  game folder's copy (`WINEDLLOVERRIDES="dsound=n,b" %command%`, or the same override for the program in the prefix's
+  registry).
+- Build 32-bit with mingw and `-mincoming-stack-boundary=2`: the game does not align the stack.
+- Find places in the program by byte pattern, check that there is exactly one match, and do nothing when there is not. The
+  program is loaded at varying addresses.
+- Online play goes through GOG Galaxy's peer-to-peer network, not plain UDP, although scripts still say GameSpy. Drops
+  happen on servers hosted by players, not on dedicated ones.
+
+## Testing
+
+- **Log**: with `dinput8.dll` installed, an existing (empty) `GameData/Modern_Shell_UI_lua.log` gets everything scripts
+  print, and load errors. It starts over each time the game starts, and stops at 8 MB. `debug=1` in `Modern_Shell_UI.cfg`
+  logs what the mouse is over.
+- **Offline**: a menu script runs under `luajit` with stand-ins for the game's functions. When replacing code, run old and new
+  through the same few hundred random sessions and compare every call: this found more than playing did. Also run the
+  new one with `table.getn`, `unpack` and the library cut down to 5.0.
+- **In the game**: a second `custom_gc_N` that loads *before* the mod can wrap the engine functions and print the final state
+  of every element, and walk through the screens by itself: `ScriptCB_SetIFScreen`, and for clicks the
+  global `gHandleMouse(gCurPopup or gCurScreenTable, x, y)` every frame, in pixels, followed by `Input_Accept`. (The
+  screen's own `HandleMouse` alone is not enough.) Compare that log between two builds. Fade-in times of text are random
+  in a match, and so are bots' names.
+- Under gamescope, `gamescopectl screenshot file.png` takes pictures and `xdotool` works on its display (`DISPLAY` of the game's process, such as
+  `:2`): `keydown`, wait 0.15 seconds, `keyup`. Mouse events did not reach the game.
+- Space, Enter, Esc or a click skip the logos at the start. The first page (the rating, 5 seconds) cannot be skipped.
+- Install only while the game is closed; check with `pgrep -f '[G]ameData.BattlefrontII'` (the brackets keep it from
+  finding itself).
+- Before replacing or deleting anything in `GameData`, keep a copy outside `addon/`, or the game loads the copy too.
+
+## Publishing
+
+Releases hold only our own files. Other people's units, worlds and scripts are read from where the player installed
+them. `build/`, `dist/`, `build.local`, logs (they can hold player ids) and the game's program stay out of git.
