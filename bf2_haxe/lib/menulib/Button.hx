@@ -20,6 +20,8 @@ extern class Button extends Element {
 	@:native("link_up") var above:Null<String>;
 
 	@:native("link_down") var below:Null<String>;
+	@:native("link_left") var left:Null<String>;
+	@:native("link_right") var right:Null<String>;
 
 	extern inline function setText(text:String):Void
 		MenuFunctions.RoundIFButtonLabel_fnSetUString(this, MenuFunctions.ScriptCB_tounicode(text));

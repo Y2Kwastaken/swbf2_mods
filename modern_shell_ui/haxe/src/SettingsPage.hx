@@ -1,5 +1,4 @@
 import menulib.Button;
-import menulib.Image;
 import menulib.LuaValue;
 import menulib.MenuFunctions;
 import menulib.Screen;
@@ -63,9 +62,6 @@ class SettingsPage {
 	static inline final TITLE = "title";
 	static inline final NOTE = "note";
 
-	/** The button that is lit up. **/
-	static var lit:Null<String>;
-
 	public static function build():Void {
 		final screen:SettingsScreen = cast Screen.create({
 			section: Options,
@@ -75,18 +71,19 @@ class SettingsPage {
 		screen.fitsWide = LuaValue.flag(true);
 
 		final center = screen.center;
+		final pictures = new LitPictures(screen);
 		center.add(TITLE, text("Modern Shell UI", FIRST_ROW_Y - 70, WIDTH, 30, Medium));
 		for (i => row in rows) {
 			final y = FIRST_ROW_Y + i * ROW_HEIGHT;
 			center.add(row.tag + "_lbl", text(row.name, y - 15, 300, 30, Small));
-			center.add(row.card, Image.create({
-				texture: cardTexture(false),
+			pictures.add(row.tag + "_card", row.tag, {
+				texture: "bfm_btn",
 				x: CHOICE_X,
 				y: y,
 				width: CHOICE_WIDTH,
 				height: CHOICE_HEIGHT,
 				depth: 230,
-			}));
+			});
 			final button = Button.createPlain({
 				tag: row.tag,
 				text: row.current().name,
@@ -103,16 +100,10 @@ class SettingsPage {
 		screen.currentButton = rows[0].tag;
 
 		screen.onEnter((screen:Screen, _) -> {
-			lit = null;
 			for (row in rows) showChoice(screen, row);
 			showNote(screen, Settings.canSave()
 				? "Click a setting, or use Left / Right, to change it. Saved to GameData\\Modern_Shell_UI.cfg."
 				: "Settings can't be saved: dinput8.dll from Modern Shell UI is missing from GameData. Changes last until the game closes.");
-		});
-		screen.onUpdate((screen:Screen, _) -> {
-			if (lit == screen.currentButton) return;
-			lit = screen.currentButton;
-			for (row in rows) screen.center.image(row.card).setTexture(cardTexture(row.tag == lit));
 		});
 		screen.onClick((screen:Screen, _) -> change(screen, 1));
 		screen.onLeftRight((screen:Screen, step) -> change(screen, step));
@@ -157,9 +148,6 @@ class SettingsPage {
 			inGroup: true,
 			animated: false,
 		});
-
-	static inline function cardTexture(lit:Bool):String
-		return lit ? "bfm_btn_sel" : "bfm_btn";
 }
 
 extern class SettingsScreen extends Screen {
@@ -182,9 +170,6 @@ private class SettingRow {
 	/** Of its button. **/
 	public var tag(get, never):String;
 
-	/** The name of the picture behind the button. **/
-	public var card(get, never):String;
-
 	public function current():{value:String, name:String}
 		return choices[index()];
 
@@ -202,7 +187,4 @@ private class SettingRow {
 
 	function get_tag():String
 		return "bfm_set_" + (setting : String);
-
-	function get_card():String
-		return tag + "_card";
 }

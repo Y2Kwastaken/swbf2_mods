@@ -65,7 +65,14 @@ extern class MenuFunctions {
 	/** Opens the tab that was clicked, if one was. **/
 	static function ifelem_tabmanager_HandleInputAccept(screen:Screen, tabs:LuaList<Dynamic>, ?row:Int):LuaValue;
 
+	static function ScriptCB_SetIFScreen(name:String):Void;
+
+	/** Puts a screen on top, such as the one that saves the profile. **/
+	static function ifs_movietrans_PushScreen(screen:Screen):Void;
+
 	static final gPCMainTabsLayout:LuaList<Dynamic>;
+	static final gPCSinglePlayerTabsLayout:LuaList<Dynamic>;
+	static final gPCMultiPlayerTabsLayout:LuaList<Dynamic>;
 	static final gPCOptionsTabsLayout:LuaList<Dynamic>;
 
 	static function NewPopup(options:{}):PopupWindow;

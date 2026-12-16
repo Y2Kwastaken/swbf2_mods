@@ -1,6 +1,7 @@
 package menulib;
 
 import bf2lib.LuaTools;
+import bf2lib.Types;
 
 /** A line of text. **/
 extern class Text extends Element {
@@ -48,6 +49,12 @@ typedef TextOptions = {
 
 	/** Tiny if you leave it out. **/
 	var ?font:Font;
+
+	/** Higher is further back. Our buttons are at 200. **/
+	var ?depth:Int;
+
+	/** White if you leave it out. Only for text that is not `animated`. **/
+	var ?color:Color;
 }
 
 enum abstract Align(String) {
@@ -86,6 +93,10 @@ private class TextMaker {
 			font: o.font ?? Tiny,
 			flashy: o.animated == false ? 0 : null,
 			nocreatebackground: 1,
+			ZPos: o.depth,
+			ColorR: o.color?.red,
+			ColorG: o.color?.green,
+			ColorB: o.color?.blue,
 			string: o.key,
 		}));
 		if (o.text != null) text.setText(o.text);

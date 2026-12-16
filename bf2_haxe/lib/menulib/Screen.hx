@@ -17,6 +17,10 @@ extern class Screen extends Element {
 	extern inline function add(name:String):Void
 		ScreenMaker.add(this, name);
 
+	/** Shows a screen. **/
+	static extern inline function open(name:ScreenName):Void
+		MenuFunctions.ScriptCB_SetIFScreen(name);
+
 	/** What goes around the middle of the screen. The buttons must be in here. **/
 	@:native("buttons") final center:Group;
 
@@ -30,6 +34,7 @@ extern class Screen extends Element {
 	@:native("Update") private var update:Null<(Screen, Float) -> LuaValue>;
 	@:native("Input_Accept") private var accept:Null<(Screen, LuaValue, LuaValue) -> LuaValue>;
 	@:native("Input_Back") private var back:Null<Screen->Void>;
+	@:native("Input_KeyDown") private var key:Null<(Screen, Int, LuaValue, LuaValue) -> LuaValue>;
 	@:native("Input_GeneralLeft") private var left:Null<Screen->Void>;
 	@:native("Input_GeneralRight") private var right:Null<Screen->Void>;
 
@@ -51,6 +56,12 @@ extern class Screen extends Element {
 	extern inline function onClick<S:Screen>(run:(screen:S, tag:Null<String>) -> Bool):Void
 		ScreenEvents.onClick(this, cast run);
 
+	/** Runs `run(screen, key)` when a key is pressed, before the screen's own code. Letters
+		and digits have their character's code, the others are in `Key`. Give back true if it
+		was for you. **/
+	extern inline function onKey<S:Screen>(run:(screen:S, key:Int) -> Bool):Void
+		ScreenEvents.onKey(this, cast run);
+
 	/** Runs `run(screen, step)` for the left (-1) and right (1) arrow keys, instead of what
 		they do otherwise. **/
 	extern inline function onLeftRight<S:Screen>(run:(screen:S, step:Int) -> Void):Void
@@ -64,8 +75,22 @@ typedef ScreenOptions = {
 	/** The second row of tabs, such as `MenuFunctions.gPCOptionsTabsLayout`. **/
 	var tabs:LuaList<Dynamic>;
 
-	/** The tag of its own tab in there. **/
-	var tab:String;
+	/** The tag of its own tab in there, if it has one. **/
+	var ?tab:String;
+
+	/** The picture behind it, by its texture. **/
+	var ?background:String;
+
+	/** Runs each time the screen is about to open: for what the game has to know first. For
+		everything else there is `onEnter`. **/
+	var ?opening:() -> Void;
+}
+
+/** Keys for `Screen.onKey`. **/
+enum abstract Key(Int) to Int {
+	var Tab = 9;
+	var Enter = 13;
+	var Escape = 27;
 }
 
 /** The game's own tabs at the top. **/
@@ -82,7 +107,7 @@ private class ScreenMaker {
 
 	static function make(o:ScreenOptions):Screen {
 		final screen = MenuFunctions.NewIFShellScreen(LuaTools.plain({
-			bg_texture: "iface_bg_1",
+			bg_texture: o.background ?? "iface_bg_1",
 			music: "shell_soundtrack",
 			bNohelptext_backPC: 1,
 			buttons: Group.at(0.5, 0.5),
@@ -91,8 +116,9 @@ private class ScreenMaker {
 		screen.enter = (self, forward, _) -> {
 			MenuFunctions.UpdatePCTitleText(self);
 			MenuFunctions.gCurEditbox = null; // the last screen can leave its text box in use
+			if (o.opening != null) Hooks.attempt("opening", o.opening);
 			MenuFunctions.ifelem_tabmanager_SetSelected(self, sections, cast o.section);
-			MenuFunctions.ifelem_tabmanager_SetSelected(self, o.tabs, o.tab, SECOND_ROW);
+			MenuFunctions.ifelem_tabmanager_SetSelected(self, o.tabs, o.tab ?? "", SECOND_ROW);
 			MenuFunctions.gIFShellScreenTemplate_fnEnter(self, forward);
 			MenuFunctions.SetCurButton(self.currentButton);
 			return null;
@@ -152,6 +178,15 @@ private class ScreenEvents {
 	static function onLeftRight(screen:Screen, run:(Screen, Int) -> Void):Void {
 		screen.left = self -> Hooks.attempt("left", () -> run(self, -1));
 		screen.right = self -> Hooks.attempt("right", () -> run(self, 1));
+	}
+
+	static function onKey(screen:Screen, run:(Screen, Int) -> Bool):Void {
+		final own = screen.key;
+		screen.key = (self, key, a, b) -> {
+			var handled = true;
+			Hooks.attempt("key", () -> handled = run(self, key));
+			return handled || own == null ? null : own(self, key, a, b);
+		};
 	}
 
 	static function onClick(screen:Screen, run:(Screen, Null<String>) -> Bool):Void {

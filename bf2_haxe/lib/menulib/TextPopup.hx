@@ -2,13 +2,12 @@ package menulib;
 
 import bf2lib.LuaTools;
 import menulib.Popup.PopupWindow;
+import menulib.Screen.Key;
 
 /** A pop-up that asks for a line of text. **/
 class TextPopup extends Popup {
 	static inline final BOX_WIDTH = 320;
-	static inline final ENTER = 13;
 	static inline final NEW_LINE = 10;
-	static inline final ESCAPE = 27;
 
 	final maxLength:Int;
 	var before = "";
@@ -48,8 +47,8 @@ class TextPopup extends Popup {
 	override function listen(window:PopupWindow):Void {
 		super.listen(window);
 		window.onKey = (self, key) -> switch key {
-			case ENTER | NEW_LINE: close(self, tags[0]);
-			case ESCAPE: close(self, Popup.CANCEL);
+			case Key.Enter | NEW_LINE: close(self, tags[0]);
+			case Key.Escape: close(self, Popup.CANCEL);
 			default: MenuFunctions.IFEditbox_fnAddChar(self.box.input, key);
 		};
 	}
