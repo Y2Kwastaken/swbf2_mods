@@ -1,10 +1,25 @@
 package menulib;
 
+import bf2lib.LuaTools;
+
 /** A menu screen. Its parts are variables of it: extend this class to name them.
 
-	When a screen is added the game replaces all of them with copies. So in these functions
-	use the parts of the `screen` you are given, not ones you kept from building it. **/
+	When one of the game's screens is added, the game replaces all of them with copies. So in
+	these functions use the parts of the `screen` you are given, not ones you kept from
+	building it. **/
 extern class Screen extends Element {
+	/** A new screen: put things in its `center`, and then `add` it. **/
+	static extern inline function create(o:ScreenOptions):Screen
+		return ScreenMaker.make(o);
+
+	/** Adds it to the game. `name` has to be one that no other screen has; it is also what a
+		tab needs to open it. **/
+	extern inline function add(name:String):Void
+		ScreenMaker.add(this, name);
+
+	/** What goes around the middle of the screen. The buttons must be in here. **/
+	@:native("buttons") final center:Group;
+
 	/** The tag of the button under the mouse. **/
 	@:native("CurButton") var currentButton:Null<String>;
 
@@ -14,6 +29,9 @@ extern class Screen extends Element {
 	@:native("Exit") private var exit:Null<(Screen, LuaValue, LuaValue) -> LuaValue>;
 	@:native("Update") private var update:Null<(Screen, Float) -> LuaValue>;
 	@:native("Input_Accept") private var accept:Null<(Screen, LuaValue, LuaValue) -> LuaValue>;
+	@:native("Input_Back") private var back:Null<Screen->Void>;
+	@:native("Input_GeneralLeft") private var left:Null<Screen->Void>;
+	@:native("Input_GeneralRight") private var right:Null<Screen->Void>;
 
 	/** Runs `run(screen, forward)` after the screen has opened. `forward` is false when the
 		player came back to it from a later screen. **/
@@ -32,6 +50,73 @@ extern class Screen extends Element {
 		back true if the click was for you: the screen then does nothing with it. **/
 	extern inline function onClick<S:Screen>(run:(screen:S, tag:Null<String>) -> Bool):Void
 		ScreenEvents.onClick(this, cast run);
+
+	/** Runs `run(screen, step)` for the left (-1) and right (1) arrow keys, instead of what
+		they do otherwise. **/
+	extern inline function onLeftRight<S:Screen>(run:(screen:S, step:Int) -> Void):Void
+		ScreenEvents.onLeftRight(this, cast run);
+}
+
+typedef ScreenOptions = {
+	/** Which of the tabs at the top it belongs to. **/
+	var section:Section;
+
+	/** The second row of tabs, such as `MenuFunctions.gPCOptionsTabsLayout`. **/
+	var tabs:LuaList<Dynamic>;
+
+	/** The tag of its own tab in there. **/
+	var tab:String;
+}
+
+/** The game's own tabs at the top. **/
+enum abstract Section(String) {
+	var Singleplayer = "_tab_single";
+	var Multiplayer = "_tab_multi";
+	var Options = "_tab_options";
+}
+
+@:access(menulib.Screen)
+@:allow(menulib.Screen)
+private class ScreenMaker {
+	static inline final SECOND_ROW = 1;
+
+	static function make(o:ScreenOptions):Screen {
+		final screen = MenuFunctions.NewIFShellScreen(LuaTools.plain({
+			bg_texture: "iface_bg_1",
+			music: "shell_soundtrack",
+			bNohelptext_backPC: 1,
+			buttons: Group.at(0.5, 0.5),
+		}));
+		final sections = MenuFunctions.gPCMainTabsLayout;
+		screen.enter = (self, forward, _) -> {
+			MenuFunctions.UpdatePCTitleText(self);
+			MenuFunctions.gCurEditbox = null; // the last screen can leave its text box in use
+			MenuFunctions.ifelem_tabmanager_SetSelected(self, sections, cast o.section);
+			MenuFunctions.ifelem_tabmanager_SetSelected(self, o.tabs, o.tab, SECOND_ROW);
+			MenuFunctions.gIFShellScreenTemplate_fnEnter(self, forward);
+			MenuFunctions.SetCurButton(self.currentButton);
+			return null;
+		};
+		screen.exit = (self, forward, _) -> {
+			MenuFunctions.gIFShellScreenTemplate_fnLeave(self, forward);
+			return null;
+		};
+		screen.accept = (self, _, _) -> {
+			if (!LuaValue.isTrue(MenuFunctions.ifelem_tabmanager_HandleInputAccept(self, sections))
+				&& !LuaValue.isTrue(MenuFunctions.ifelem_tabmanager_HandleInputAccept(self, o.tabs, SECOND_ROW)))
+				MenuFunctions.gShellScreen_fnDefaultInputAccept(self);
+			return null;
+		};
+		screen.back = _ -> {}; // the tabs are the way out
+		MenuFunctions.AddPCTitleText(screen);
+		MenuFunctions.ifelem_tabmanager_Create(screen, sections, o.tabs);
+		return screen;
+	}
+
+	static function add(screen:Screen, name:String):Void {
+		untyped __lua__("_G[{0}] = {1}", name, screen); // the game finds it by its name
+		MenuFunctions.AddIFScreen(screen, name);
+	}
 }
 
 // In each of these an error in `run` goes to the log, and the screen carries on.
@@ -62,6 +147,11 @@ private class ScreenEvents {
 			Hooks.attempt("Update", () -> run(self, seconds ?? 0));
 			return result;
 		};
+	}
+
+	static function onLeftRight(screen:Screen, run:(Screen, Int) -> Void):Void {
+		screen.left = self -> Hooks.attempt("left", () -> run(self, -1));
+		screen.right = self -> Hooks.attempt("right", () -> run(self, 1));
 	}
 
 	static function onClick(screen:Screen, run:(Screen, Null<String>) -> Bool):Void {

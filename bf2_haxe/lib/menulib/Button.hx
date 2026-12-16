@@ -5,14 +5,22 @@ import menulib.Text.Font;
 
 /** A button. Clicks arrive at its screen with its tag, see `Screen.onClick`. **/
 extern class Button extends Element {
-	final tag:String;
+	var tag:String;
 	final label:ButtonLabel;
 
 	/** A new button. Put it in a variable of your screen before the screen is added. **/
 	static inline function create(o:ButtonOptions):Button
 		return ButtonMaker.make(o);
 
-	/** Any text. Only works once the button is on screen, so do it in `Screen.onEnter`. **/
+	/** A new button that is only its text and the click area, to put on a picture. **/
+	static inline function createPlain(o:ButtonOptions):Button
+		return ButtonMaker.makePlain(o);
+
+	/** The tag of the button the arrow keys go to from here. **/
+	@:native("link_up") var above:Null<String>;
+
+	@:native("link_down") var below:Null<String>;
+
 	extern inline function setText(text:String):Void
 		MenuFunctions.RoundIFButtonLabel_fnSetUString(this, MenuFunctions.ScriptCB_tounicode(text));
 
@@ -35,15 +43,20 @@ typedef ButtonOptions = {
 
 	var height:Float;
 
-	/** A text key such as "common.ok". For other text leave it out and use `setText`. **/
+	/** Your own text. **/
 	var ?text:String;
 
-	/** Small if you leave it out. **/
+	/** Or one of the game's, by its key such as "common.ok". **/
+	var ?key:String;
+
+	/** If you leave it out: Small, or the menus' own for a plain button. **/
 	var ?font:Font;
 }
 
-extern class ButtonLabel extends Element {
+extern class ButtonLabel extends Text {
 	var halign:Text.Align;
+	var bHotspot:LuaValue;
+	var flashy:Null<Int>;
 	var fHotspotX:Float;
 	var fHotspotY:Float;
 	var fHotspotW:Float;
@@ -61,7 +74,7 @@ private class ButtonMaker {
 			btnw: o.width - EDGES,
 			btnh: o.height,
 			font: o.font ?? Small,
-			string: o.text ?? "common.none",
+			string: o.key ?? "common.none",
 		}));
 		button.x = o.x;
 		button.y = o.y;
@@ -72,6 +85,29 @@ private class ButtonMaker {
 		label.fHotspotY = 0;
 		label.fHotspotW = o.width;
 		label.fHotspotH = o.height;
+		if (o.text != null) button.setText(o.text);
+		return button;
+	}
+
+	static function makePlain(o:ButtonOptions):Button {
+		final button = MenuFunctions.NewRoundIFButton(LuaTools.plain({
+			x: o.x,
+			y: o.y,
+			btnw: o.width,
+			btnh: o.height,
+			bg_width: o.width - 10,
+			font: o.font ?? cast MenuFunctions.gMenuButtonFont,
+			nocreatebackground: 1,
+			ZPos: 200,
+		}));
+		button.tag = o.tag;
+		final label = button.label;
+		label.bHotspot = LuaValue.flag(true);
+		label.fHotspotW = o.width;
+		label.fHotspotH = o.height;
+		label.flashy = null;
+		if (o.key != null) MenuFunctions.IFText_fnSetString(label, o.key);
+		if (o.text != null) button.setText(o.text);
 		return button;
 	}
 }

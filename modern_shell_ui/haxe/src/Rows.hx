@@ -122,8 +122,8 @@ class Rows {
 	static inline function labelY(wide:WideLayout, lineY:Float):Float
 		return lineY - wide.top - 9;
 
-	static function label(wide:WideLayout, text:String, lineY:Float):Text
-		return Text.create({x: wide.labelX, y: labelY(wide, lineY), width: 66, height: 18, text: text});
+	static function label(wide:WideLayout, key:String, lineY:Float):Text
+		return Text.create({x: wide.labelX, y: labelY(wide, lineY), width: 66, height: 18, key: key});
 }
 
 /** A checkbox with its name, on its way to a place in a row. **/

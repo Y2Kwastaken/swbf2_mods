@@ -193,7 +193,7 @@ A wrapper is put back whenever the game restores its own function.
 | Path | Contents |
 | --- | --- |
 | `src/scripts/custom_gc_11.lua` | Main menu script (built as `modern_shell_ui`): restyle, top bar, card screens, keyboard, list and page tweaks. |
-| `haxe/src/` | The part of the main menus written in [Haxe](../bf2_haxe/README.md) (built as `modern_shell_ui_haxe`): the Mode, Era and settings rows of Instant Action and Create Game, saved setups, remembered map picks, the settings file and the accent color. `custom_gc_11.lua` loads it. |
+| `haxe/src/` | The part of the main menus written in [Haxe](../bf2_haxe/README.md) (built as `modern_shell_ui_haxe`): the Mode, Era and settings rows of Instant Action and Create Game, saved setups, remembered map picks, the settings file, the accent color and the Options > Modern UI page. `custom_gc_11.lua` loads it. |
 | `src/scripts/user_script_11.lua` | In-game script (built as `modern_shell_ui_ingame`): textures, colours, class select, stats background. |
 | `src/*.req` | What goes into each `.lvl` (`build.sh` adds the accent-colour textures). |
 | `src/dll/bfm_dinput8.c` | The settings DLL (`dinput8.dll`). |

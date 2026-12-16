@@ -169,14 +169,15 @@ Only the stock game:
 ## What is in lib/menulib
 
 For the main menus, which run in the same Lua as missions. So far it covers what
-`../modern_shell_ui/haxe` uses: changing screens that already exist, buttons and pop-up
-windows. Whole screens of your own are not in it yet.
+`../modern_shell_ui/haxe` uses: changing screens that already exist, screens of your own
+under the game's tabs, buttons and pop-up windows. `SettingsPage.hx` there is a whole
+screen to learn from.
 
 | File | |
 | --- | --- |
 | `Element.hx`, `Text.hx`, `Image.hx` | what is on a screen: `moveTo`, `visible`, `setClickArea`, `setTexture`, `Text.create({...})` |
 | `Button.hx`, `TextBox.hx` | `Button.create({tag, x, y, width, height})`; its clicks arrive at the screen with its tag |
-| `Screen.hx` | `onEnter`, `onExit`, `onUpdate`, `onClick`: your code next to the screen's own |
+| `Screen.hx`, `Group.hx` | `Screen.create({section, tabs, tab})`, then `screen.center.add(name, ...)` for what is on it and `screen.add(name)`. For every screen: `onEnter`, `onExit`, `onUpdate`, `onClick`, `onLeftRight`: your code next to the screen's own |
 | `ListPopup.hx`, `TextPopup.hx` | windows to choose from a list or type something: `popup.choose(title, names, 0, choice -> ...)`, `popup.ask(title, "Save", text, answer -> ...)` |
 | `Hooks.hx` | `Hooks.after("custom_ShowHideEra", screen -> ...)` runs your code after one of the menus' own functions; `share` makes yours callable from Lua |
 | `LuaList.hx`, `LuaMap.hx`, `LuaValue.hx` | the game's own tables: lists that start at 1, named entries, and 1 / nil for yes / no |

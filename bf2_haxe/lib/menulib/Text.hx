@@ -6,19 +6,7 @@ import bf2lib.LuaTools;
 extern class Text extends Element {
 	/** A new text. Put it in a variable of your screen before the screen is added. **/
 	static extern inline function create(o:TextOptions):Text
-		return MenuFunctions.NewIFText(LuaTools.plain({
-			ScreenRelativeX: 0,
-			ScreenRelativeY: 0,
-			x: o.x,
-			y: o.y,
-			textw: o.width,
-			texth: o.height,
-			halign: o.align ?? Left,
-			valign: o.valign ?? Middle,
-			font: o.font ?? Tiny,
-			nocreatebackground: 1,
-			string: o.text,
-		}));
+		return TextMaker.make(o);
 
 	/** Its width as drawn, or `fallback` if the game cannot tell yet. **/
 	extern inline function widthOr(fallback:Float):Float
@@ -28,9 +16,8 @@ extern class Text extends Element {
 	extern inline function heightOr(fallback:Float):Float
 		return TextSize.height(this, fallback);
 
-	/** A text key such as "ifs.missionselect.selectmode", or the text itself. **/
-	extern inline function set(text:String):Void
-		MenuFunctions.IFText_fnSetString(this, text);
+	extern inline function setText(text:String):Void
+		MenuFunctions.IFText_fnSetUString(this, MenuFunctions.ScriptCB_tounicode(text));
 }
 
 typedef TextOptions = {
@@ -39,8 +26,19 @@ typedef TextOptions = {
 	var width:Float;
 	var height:Float;
 
-	/** A text key such as "ifs.missionselect.selectmode", or the text itself. **/
-	var text:String;
+	/** Your own text. **/
+	var ?text:String;
+
+	/** Or one of the game's, by its key such as "ifs.missionselect.selectmode". Those are in
+		the player's language. **/
+	var ?key:String;
+
+	/** True if it goes into a `Group`: x and y then count from there. Otherwise they count
+		from the top left of the screen. **/
+	var ?inGroup:Bool;
+
+	/** Whether the game fades it in when the screen opens. True if you leave it out. **/
+	var ?animated:Bool;
 
 	/** Left if you leave it out. **/
 	var ?align:Align;
@@ -69,6 +67,30 @@ enum abstract Font(String) {
 	var Small = "gamefont_small";
 	var Medium = "gamefont_medium";
 	var Large = "gamefont_large";
+}
+
+@:allow(menulib.Text)
+private class TextMaker {
+	static function make(o:TextOptions):Text {
+		// (positions in a group count from the group, others need a part of the screen)
+		final corner:Null<Int> = o.inGroup == true ? null : 0;
+		final text = MenuFunctions.NewIFText(LuaTools.plain({
+			ScreenRelativeX: corner,
+			ScreenRelativeY: corner,
+			x: o.x,
+			y: o.y,
+			textw: o.width,
+			texth: o.height,
+			halign: o.align ?? Left,
+			valign: o.valign ?? Middle,
+			font: o.font ?? Tiny,
+			flashy: o.animated == false ? 0 : null,
+			nocreatebackground: 1,
+			string: o.key,
+		}));
+		if (o.text != null) text.setText(o.text);
+		return text;
+	}
 }
 
 private class TextSize {
