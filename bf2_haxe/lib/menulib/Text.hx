@@ -22,7 +22,11 @@ extern class Text extends Element {
 
 	/** Its width as drawn, or `fallback` if the game cannot tell yet. **/
 	extern inline function widthOr(fallback:Float):Float
-		return TextWidth.of(this, fallback);
+		return TextSize.width(this, fallback);
+
+	/** Its height as drawn, with all its lines. **/
+	extern inline function heightOr(fallback:Float):Float
+		return TextSize.height(this, fallback);
 
 	/** A text key such as "ifs.missionselect.selectmode", or the text itself. **/
 	extern inline function set(text:String):Void
@@ -67,8 +71,12 @@ enum abstract Font(String) {
 	var Large = "gamefont_large";
 }
 
-private class TextWidth {
-	public static function of(text:Text, fallback:Float):Float {
+private class TextSize {
+	public static function height(text:Text, fallback:Float):Float
+		return untyped __lua__("(function(left, top, right, bottom) return top and bottom and bottom - top or {1} end)({0})",
+			MenuFunctions.IFText_fnGetDisplayRect(text), fallback);
+
+	public static function width(text:Text, fallback:Float):Float {
 		if (text.handle == null) return fallback;
 		final width:Null<Float> = MenuFunctions.ScriptCB_IFText_GetTextExtent(text.handle);
 		return width != null && width > 0 ? width : fallback;

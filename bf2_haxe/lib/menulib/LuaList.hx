@@ -9,6 +9,15 @@ abstract LuaList<T>(Dynamic) {
 	public static inline function of<T>(table:Null<{}>):LuaList<T>
 		return untyped __lua__("({0} or {})", table);
 
+	/** A new Lua list with these items, to give to the game. **/
+	public static function from<T>(items:Array<T>):LuaList<T> {
+		// Without a length in it, so Lua counts: the game adds to its lists by writing after
+		// the last item, and a length (also the one table.insert keeps) would stay behind.
+		final list:Dynamic = untyped __lua__("{}");
+		for (i => item in items) untyped __lua__("{0}[{1}] = {2}", list, i + 1, item);
+		return cast list;
+	}
+
 	inline function get_length():Int
 		return untyped __lua__("_G.table.getn({0})", this);
 
