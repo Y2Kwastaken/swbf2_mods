@@ -1,9 +1,0 @@
-{
-	"id": "BHX",
-	"script": "taris_hx",
-	"needs": ["BDT", "BFX"],
-	"bfx_names": true,
-	"maps": [
-		{ "id": "HXT", "name": "Taris (Haxe test)", "about": "Taris: Into the Sea, with its mission written in Haxe.", "eras": ["a", "b"], "modes": ["con"] }
-	]
-}

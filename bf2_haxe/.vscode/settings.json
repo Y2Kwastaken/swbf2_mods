@@ -1,0 +1,6 @@
+{
+	// One setup for all Haxe projects; new ones are added in editor.hxml
+	"haxe.configurations": [
+		["editor.hxml"]
+	]
+}

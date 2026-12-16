@@ -1,7 +1,9 @@
 -- Runs one mission outside the game (luajit) with only what Lua 5.0 has, and
 -- stand-ins that print each call to the game, tab separated.
 --   luajit sim.lua <scripts folder> <mission> <seed>
-local dir, what, seed = arg[1], arg[2], tonumber(arg[3] or "1")
+--   luajit sim.lua <scripts folder> <addon script> describe     what its Addon holds
+local dir, what, seed = arg[1], arg[2], tonumber(arg[3]) or 1
+local describe, write, exit = arg[3] == "describe", io.write, os.exit
 local print, open, select, concat, loadstring = print, io.open, select, table.concat, loadstring
 local tostring, type, pairs = tostring, type, pairs
 local function out(name, ...)
@@ -49,14 +51,21 @@ function ScriptCB_DoFile(name)
 	chunk()
 end
 function BF2HX_pack(...) return { n = select("#", ...), ... } end
+function OnEnterRegion(f, region) out("OnEnterRegion", region) f(1, 1) return {} end
 function ScriptCB_IsMissionSetupSaved() return false end
 setmetatable(_G, { __index = function(_, k)
 	if string.find(k, "^%u%l%w*%u") or string.find(k, "^ScriptCB_") or string.find(k, "^AI%u") then
+		if describe then error(k .. " is called while the addon is being set up; do that in a mission's init()", 2) end
 		return function(...) out(k, ...) return 1 end
 	end
 end })
 
 ScriptCB_DoFile(what)
+if describe then
+	if not BF2HX_describe then error("main() does not make an Addon") end
+	BF2HX_describe(function(...) write(concat({ ... }, "\31"), "\30") end)
+	exit(0)
+end
 ScriptInit()
 out("== POSTLOAD")
 ScriptPostLoad()

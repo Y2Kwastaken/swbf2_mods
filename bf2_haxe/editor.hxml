@@ -1,0 +1,13 @@
+# Only for the editor: every project at once, so none has to be picked in VS Code.
+# For a new project add its src folder here, then run "Haxe: Restart Language Server".
+# Class names must differ between projects.
+--class-path lib
+--class-path examples/taris/src
+--class-path ../dt_bfx_addon/src
+--class-path ../bfx_recolored_addon/src
+
+bf2lib.Addon
+--lua build/editor.lua
+-D lua-vanilla
+-D lua-ver=5.1
+--no-output

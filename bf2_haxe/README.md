@@ -16,39 +16,142 @@ class MyMission extends Mission {
 }
 ```
 
-`examples/taris` is a full mission pair (both BFX eras on Dark Times' Taris).
+`examples/taris` is a full mission pair (both BFX eras on Dark Times' Taris);
+`../dt_bfx_addon` is a whole addon with 26 missions on 13 maps: `DarkTimesAddon.hx` (what is
+in it), `Maps.hx` (the maps) and `DarkTimesNames.hx` (names of files, posts and so on).
 
 ## Building
 
-Needs Haxe 4.3, Python 3, Wine and the Mod Tools; with `luajit` each mission is also
-tried out before packing. Run `modern_shell_ui/build.sh` once first, it sets Wine up.
+Needs Haxe 4.3, Python 3, luajit, Wine and the Mod Tools. Each mission is tried out
+before packing. Run `modern_shell_ui/build.sh` once first, it sets Wine up.
 
 	./build.py examples/taris             # makes examples/taris/build/addon/BHX
 	./build.py examples/taris --install   # and copies it to the game
 	./build.py examples/taris --check     # quick: compile and try out only
+	./build.py examples/taris --dist      # and zips it, with README.txt, into dist/
 
 Paths go in `build.local`:
 
 	BF2_MODTOOLS="$HOME/BF2_ModTools"
 	SWBF2_GAMEDATA="/path/to/GameData"
 
-## A new project
+## Words
 
-Copy `examples/taris`, then:
+The game's own, used everywhere here:
 
-1. `addon.json`: your own `id` (addon folder), `script` (name of the shared script),
-   and `maps`. Each map needs an unused 3-4 character id, its menu name, eras
-   (`c` `g`, or `a` `b` with BFX) and modes (`con`, `ctf`, `1flag`, ...).
-   `needs` lists other addons that must be installed. With BFX units set `bfx_names`,
-   or some keep their stock names. `text` holds your own lines: `{ "my.text": "Hello" }`.
-2. `src/Main.hx`: one `Missions.add("IDera_mode", new YourMission())` for each.
+| | |
+| --- | --- |
+| addon | a folder in `GameData/addon`, such as `BDX` |
+| map | an entry in the map list; its id has 3-4 letters or digits, such as `TIS` |
+| era, mode | `CloneWars` is `c` in mission names, `Conquest` is `con` |
+| mission | the script for one map, era and mode: `TISa_con` |
+| side | a `.lvl` file with units, such as `rep.lvl` |
+
+## A new addon
+
+One project makes one addon. Everything about it is in its Addon class:
+
+```haxe
+class MyAddon {
+	static function main() {
+		final addon = new Addon("ABX", {title: "My Addon", version: "0.1", needs: ["BDT"]});
+
+		// a new map in the list
+		addon.addMap("ABC", "My Map", "What the menu says about it.")
+			.mission(CloneWars, Conquest, new MyCloneWars())
+			.mission(CivilWar, Conquest, new MyCivilWar());
+
+		// more eras for a map of the game or of a needed addon
+		addon.extendMap("tat2").mission(CloneWars, Hunt, new MyMosEisley());
+
+		// only another color in the map list (0 to 255 each)
+		addon.extendMap("spaA").color({red: 173, green: 216, blue: 230});
+
+		addon.text("my.text", "Hello");
+	}
+}
+```
+
+### A Conquest mission
+
+`ConquestMission` does everything the stock missions repeat (memory, sounds, music, teams,
+the objective). You say which map and which two armies, attackers first:
+
+```haxe
+static final mosEisley:ConquestMap = {
+	files: AddonFiles.game,          // or new AddonFiles("BDT"), or AddonFiles.own
+	file: "TAT/tat2.lvl",
+	layer: "tat2_con",
+	posts: ["cp1", "cp2", "cp3", "cp6", "cp7", "cp8"],
+	planet: MosEisley,               // unit sounds and music
+	camera: () -> Game.AddCameraShot(0.974338, -0.222180, 0.035172, 0.008020, -82.664650, 23.668301, 43.955681),
+};
+
+new ConquestMission(mosEisley, StockArmies.empire(imp_hero_bobafett), StockArmies.alliance(all_hero_hansolo_tat))
+```
+
+With BFX units use `BfxConquest` and `BfxArmies`:
+
+```haxe
+new BfxConquest(Maps.taris, BfxArmies.legion41(), BfxArmies.droids({hero: cis_hero_zam}))
+```
+
+- The map can also have `skies`, `sounds`, `loadingScreen`, `ceiling`, `units`, `start`
+  (runs when the battle begins) and more; see `ConquestMap`.
+- Your own army is an `Army`; `examples/taris/src/TarisCloneWars.hx` has two.
+- Vehicles, only if the map has spots for them. The first line is enough if the map names
+  the vehicles itself; `vehicleAt` puts another one on a spot:
+
+```haxe
+new BfxConquest(...)
+	.vehicles(() -> BfxSides.rep.load([rep_hover_fightertank]))
+	.vehicleAt("com_item_vehicle_spawn10", Republic, BfxRep.rep_hover_fightertank)
+```
+
+For other modes, or full control, write a class that extends `Mission`.
+
+### Names instead of strings
+
+Nothing checks a string until the build tries the mission out. Names you use more than once
+are better kept together as an `enum abstract`: you get completion, and a typo is a compile
+error. With `to String` they work wherever a string does:
+
+```haxe
+enum abstract MapId(String) to String {
+	var Sullust = "SJC";
+	var Taris = "TIS";
+}
+
+addon.extendMap(MapId.Taris)
+```
+
+`../dt_bfx_addon/src/DarkTimesNames.hx` does this for all of Dark Times' names. Do not reuse
+the name of a type in the library, such as `SoundBank`: the later import wins.
+
+### Steps
+
+1. Copy `examples/taris` and rename `TarisAddon` (also in `build.hxml`). It is a `BfxAddon`;
+   use `Addon` if you do not want BFX units.
+2. Give the addon a folder name nobody else uses, then add its maps and missions.
 3. If the project sits elsewhere, fix the `lib` path in `build.hxml`.
 
-Open the project folder in VS Code with the Haxe extension for completion.
-The build only makes scripts and menu text. Map, sound and side files of your own go
-in the addon's `data/_LVL_PC` and are read as `"dc:MAP\\MAP.lvl"`.
+`needs` lists other addons whose files you read; without them the maps stay out of the
+menu. The build makes `addme.script`,
+`mission.lvl` and `core.lvl` from this and stops on a missing file, command post or map.
 
-## What is in lib/bf2
+For VS Code (Haxe extension) also add the project's `src` folder to `editor.hxml`, which
+covers all projects at once, and run "Haxe: Restart Language Server". Without it there is
+no completion, or you get "Type not found". Class names must differ between projects.
+
+Import the whole file, `import bf2lib.Types;`, not one type from it: `Conquest`, `Republic` and
+the like are only suggested when they are imported, even though the code builds without.
+
+The build only makes scripts and menu text. Map, sound and side files of your own go
+in the addon's `data/_LVL_PC` and are read with `AddonFiles.own.read("MAP/MAP.lvl")`.
+
+## What is in lib/bf2lib
+
+Only the stock game:
 
 | File | |
 | --- | --- |
@@ -56,8 +159,26 @@ in the addon's `data/_LVL_PC` and are read as `"dc:MAP\\MAP.lvl"`.
 | `Events.hx` | `On...` / `Release...` with the right callback arguments |
 | `Types.hx` | teams, eras, timers, characters, objects, ... |
 | `Objectives.hx` | the stock conquest, CTF, one-flag and deathmatch scripts |
+| `ConquestMission.hx`, `StockArmies.hx` | a whole Conquest mission from a map and two armies |
 | `Army.hx`, `Sounds.hx` | a team's units; the sound setup every mission repeats |
-| `names/` | every class in the stock and BFX side files (generated) |
+| `Addon.hx`, `Mission.hx` | what the addon holds, and one mission |
+| `AddonFiles.hx` | reads another addon's files: `new AddonFiles("BDT").read("TIS/TIS.lvl", "TIS_conquest")` |
+| `Pools.hx`, `Regions.hx` | memory sizes for land maps; code that runs when somebody enters a region |
+| `names/` | every unit in the stock side files, with its in-game name (generated). `...Parts` are repaints and packs: they can be loaded, not put on a team |
+
+## What is in lib/bfxlib
+
+For addons that use units of Battlefront Extreme 2.2. It only holds names; players need
+BFX itself. Leave it alone and your addon has nothing to do with BFX.
+
+| File | |
+| --- | --- |
+| `BfxAddon.hx` | use it in place of `Addon`: it needs BFX and gives the units BFX's names. Also has the eras `BfxCloneWars` (`a`) and `BfxCivilWar` (`b`) |
+| `BfxConquest.hx`, `BfxArmies.hx` | a Conquest mission with BFX units, and the armies from BFX's own missions |
+| `Bfx.hx` | the rest a mission with BFX units has to set up |
+| `names/` | BFX's units: `BfxSides.rep.load([rep_hero_yoda])`, `BfxRep.rep_hero_yoda` |
+
+Another mod can get a library of its own next to it in the same way.
 
 After a side file changes, or to list a map's command posts:
 

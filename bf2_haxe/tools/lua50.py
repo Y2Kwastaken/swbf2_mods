@@ -2,6 +2,7 @@
 Works on tokens, so strings and comments are never touched:
     #x            -> BF2HX_len(x)
     ... (a value) -> unpack(arg)
+    return function() .. end(..)  -> brackets around the function (a Haxe bug)
 Anything else 5.0 cannot read stops the build with its line number.
 Missing library functions are in shim.lua. The program also gets its own
 environment: its classes cannot clash with the game's globals (both have e.g.
@@ -75,6 +76,15 @@ def convert(src):
         elif kind == "num" and v[:2] in ("0x", "0X"): toks[i][1] = str(int(v, 16))
         elif kind == "long" and v.startswith("[="): fail(n, "Lua 5.0 has no [=[ strings")
         elif kind == "str" and re.search(r"(?<!\\)(?:\\\\)*\\[xzu]", v): fail(n, "string escape Lua 5.0 cannot read")
+    # Haxe can write "return function() ... end(...)", which no Lua reads without brackets
+    blocks = []
+    for n, i in enumerate(code):
+        v = toks[i][1] if toks[i][0] == "name" else ""
+        if v in ("function", "if", "do", "repeat"): blocks.append(n)
+        elif v in ("end", "until") and blocks:
+            start = blocks.pop()
+            if tok(start)[1] == "function" and tok(start - 1)[1] == "return" and tok(n + 1)[1] == "(":
+                toks[code[start]][1] = "(function"; toks[i][1] = "end)"
     out = "".join(t[1] + after.get(i, "") for i, t in enumerate(toks))
     out = ENVIRONMENT + re.sub(r"^local (?=\w+ = _hx_e\(\))", "", out, flags=re.M)
     # an error from Haxe is a table; the game can only print text

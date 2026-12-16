@@ -1,0 +1,124 @@
+package bf2lib;
+
+import bf2lib.Types;
+
+/**
+	An addon: one folder in GameData/addon. Make it in `main`, then give it its maps:
+
+		final addon = new Addon("ABX", {title: "My Addon", version: "0.1"});
+
+		addon.addMap("ABC", "My Map", "What the menu says about it.")
+			.mission(CloneWars, Conquest, new MyCloneWars())
+			.mission(CivilWar, Conquest, new MyCivilWar());
+
+	From this the build writes the addon's menu script (addme.script), its missions
+	(mission.lvl) and its texts (core.lvl). The map above gets ABCc_con and ABCg_con.
+**/
+class Addon {
+	final folder:String;
+	final options:AddonOptions;
+	final maps:Array<AddonMap> = [];
+	final texts:Array<{key:String, text:String}> = [];
+
+	/** `folder` is the addon's name in GameData/addon. Folders load in alphabetical order:
+		to extend another addon's map it has to come after that one. **/
+	public function new(folder:String, ?options:AddonOptions) {
+		this.folder = folder;
+		this.options = options ?? {};
+		// what the game and the build call; everything else stays inside this script
+		final start = start;
+		final describe = describe;
+		untyped __lua__("_G.BF2HX_start = {0}", (mission:String) -> start(mission));
+		untyped __lua__("_G.BF2HX_describe = {0}", (say:haxe.Constraints.Function) -> describe(say));
+	}
+
+	/** A new map in the menu. `id` is 3 or 4 letters or digits that no other map uses. **/
+	public function addMap(id:String, name:String, ?description:String):AddonMap {
+		final map = new AddonMap(id, name, description ?? name);
+		maps.push(map);
+		return map;
+	}
+
+	/** More eras and modes for a map that the game or a needed addon already has. **/
+	public function extendMap(id:String):AddonMap {
+		final map = new AddonMap(id, null, null);
+		maps.push(map);
+		return map;
+	}
+
+	/** A text of your own, for `Game.ShowMessageText("my.text")` and the like. **/
+	public function text(key:String, text:String):Void
+		texts.push({key: key, text: text});
+
+	/** Runs in the game: the small script of each mission calls this. **/
+	function start(name:String):Void {
+		for (map in maps)
+			for (entry in map.missions)
+				if (map.id + entry.era + "_" + entry.mode == name) {
+					final mission = entry.mission;
+					// (plain functions: the game calls these two globals itself)
+					final init = () -> mission.init();
+					final postLoad = () -> mission.postLoad();
+					untyped __lua__("_G.ScriptInit = {0}", init);
+					untyped __lua__("_G.ScriptPostLoad = {0}", postLoad);
+					return;
+				}
+		throw 'no mission called $name';
+	}
+
+	/** Runs in the build: tells it what to write. **/
+	function describe(say:haxe.Constraints.Function):Void {
+		function tell(kind:String, a:String, ?b:String, ?c:String)
+			untyped __lua__("{0}({1}, {2}, {3}, {4})", say, kind, a, b, c);
+		tell("addon", folder, options.title, options.version);
+		for (need in options.needs ?? [])
+			tell("need", need);
+		for (map in maps) {
+			tell("map", map.id, map.name, map.description);
+			if (map.rgb != null)
+				tell("color", '${map.rgb.red}', '${map.rgb.green}', '${map.rgb.blue}');
+			for (entry in map.missions)
+				tell("mission", entry.era, entry.mode);
+		}
+		for (t in texts)
+			tell("text", t.key, t.text);
+	}
+}
+
+typedef AddonOptions = {
+	/** Other addons whose files you read. Without them the maps stay out of the menu. **/
+	var ?needs:Array<String>;
+
+	/** Names the release zip, together with the version. **/
+	var ?title:String;
+
+	var ?version:String;
+}
+
+/** A map in the menu and its missions. **/
+@:allow(bf2lib.Addon)
+class AddonMap {
+	final id:String;
+	final name:Null<String>;
+	final description:Null<String>;
+	var rgb:Null<Color> = null;
+	final missions:Array<{era:Era, mode:Mode, mission:Mission}> = [];
+
+	function new(id:String, name:Null<String>, description:Null<String>) {
+		this.id = id;
+		this.name = name;
+		this.description = description;
+	}
+
+	/** Adds one era and mode to the map. **/
+	public function mission(era:Era, mode:Mode, mission:Mission):AddonMap {
+		missions.push({era: era, mode: mode, mission: mission});
+		return this;
+	}
+
+	/** Sets the in menu color of the map. **/
+	public function color(color:Color):AddonMap {
+		this.rgb = color;
+		return this;
+	}
+}

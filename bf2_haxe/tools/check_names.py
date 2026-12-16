@@ -1,7 +1,7 @@
 """Confirms that every function in Game.hx and Events.hx exists in the game.
    python3 -I check_names.py <GameData>"""
 import os, re, sys
-lib = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../lib/bf2/")
+lib = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../lib/bf2lib/")
 exe = open(sys.argv[1] + "/BattlefrontII.exe", "rb").read()
 names = [n for f in ("Game.hx", "Events.hx") for n in re.findall(r"static function (\w+)", open(lib + f).read())]
 def there(n): return re.search(rb"(?<![A-Za-z0-9_])" + n.encode() + rb"\0", exe)
