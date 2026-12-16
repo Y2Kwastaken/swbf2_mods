@@ -3,8 +3,7 @@ ucft
     REQN
     {
         "script"
-        "custom_gc_11"
-        "modern_shell_ui_haxe"
+        "modern_shell_ui"
     }
     REQN
     {

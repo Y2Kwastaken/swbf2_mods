@@ -4,6 +4,9 @@ import bf2lib.LuaTools;
 
 /** A picture, by the name of its texture. **/
 extern class Image extends Element {
+	/** Its texture before the screen is added; then use `setTexture`. **/
+	final texture:Null<String>;
+
 	static extern inline function create(o:ImageOptions):Image
 		return MenuFunctions.NewIFImage(LuaTools.plain({
 			x: o.x,

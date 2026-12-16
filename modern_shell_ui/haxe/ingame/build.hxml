@@ -1,0 +1,8 @@
+# The in-game half of the menu mod. Built by ../../build.sh
+--class-path ../../../bf2_haxe/lib
+--class-path ../src
+--main InGame
+--lua build/haxe.lua
+-D lua-vanilla
+-D lua-ver=5.1
+--dce full

@@ -179,10 +179,11 @@ under the game's tabs, buttons and pop-up windows. `SettingsPage.hx` and
 | `Button.hx`, `TextBox.hx` | `Button.create({tag, x, y, width, height})`; its clicks arrive at the screen with its tag |
 | `Screen.hx`, `Group.hx`, `ScreenName.hx` | `Screen.create({section, tabs, tab})`, then `screen.center.add(name, ...)` for what is on it and `screen.add(name)`. For every screen: `onEnter`, `onExit`, `onUpdate`, `onClick`, `onKey`, `onLeftRight`: your code next to the screen's own. `Screen.open(InstantAction)` goes to one |
 | `ListPopup.hx`, `TextPopup.hx` | windows to choose from a list or type something: `popup.choose(title, names, 0, choice -> ...)`, `popup.ask(title, "Save", text, answer -> ...)` |
-| `Hooks.hx` | `Hooks.after("custom_ShowHideEra", screen -> ...)` runs your code after one of the menus' own functions, `redirect` changes what it is given; `share` makes yours callable from Lua |
+| `Hooks.hx` | `Hooks.after("custom_ShowHideEra", screen -> ...)` runs your code after one of the menus' own functions, `redirect` changes what it is given. `around` gets the whole call: all it is given, what it gives back, and `skip()` to run yours instead. `share` makes yours callable from Lua |
 | `LuaList.hx`, `LuaMap.hx`, `LuaValue.hx` | the game's own tables: lists that start at 1, named entries, and 1 / nil for yes / no |
 | `Log.hx` | `Log.print(text)` |
-| `MenuFunctions.hx` | the game's menu functions, under their own names |
+| `Call.hx`, `LuaValues.hx` | what `Hooks.around` gives you |
+| `MenuFunctions.hx` | the game's menu functions, under their own names, and its windows and lists |
 
 To use the parts of someone else's screen, describe them in an `extern class`, with the
 real name in `@:native`. Only the names and types, no code; see `PatchMenus.hx` there.

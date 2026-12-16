@@ -1,3 +1,5 @@
+import ListWindows.TextBoxWindow;
+import MapGrid.GridLayout;
 import menulib.Button;
 import menulib.Element;
 import menulib.Image;
@@ -25,6 +27,9 @@ extern class PatchMenus {
 	static var gPickedMapList:Null<LuaList<PlaylistEntry>>;
 	static final ifs_mspc_PlayList_layout:Null<ListLayout>;
 
+	/** Both map select screens make their map list from this one. **/
+	static final ifs_mspc_MapList_layout:Null<GridLayout>;
+
 	/** Where the patch starts its column of eras. **/
 	static final custom_location_era_y:Null<Float>;
 
@@ -37,18 +42,57 @@ extern class MapSelectScreen extends Screen {
 	@:native("mode_checkbox") final modeBox:Null<Element>;
 
 	@:native("_Tabs2") final settingTabs:Null<LuaMap<Element>>;
+	@:native("_Tabs2") final settingTabBox:Null<Element>;
+
+	/** What is left of the settings tabs. **/
+	@:native("option_buttons") final settingsLabel:Null<SettingsLabel>;
 
 	/** The buttons around the map list and the playlist. **/
 	@:native("map_buttons") final buttons:Null<LuaMap<Button>>;
 
-	@:native("PlayListbox") final playlistBox:Null<Element>;
+	@:native("map_buttons") final buttonBox:Null<Element>;
+
+	@:native("MapListbox") final mapBox:Null<ListWindow>;
+	@:native("PlayListbox") final playlistBox:Null<ListWindow>;
+
+	// the boxes around the modes and the eras, and the picture of the map
+	@:native("ModeListbox") final modeList:Null<Element>;
+	@:native("EraListbox") final eraList:Null<Element>;
+	@:native("Map") final preview:Null<Element>;
+
+	/** The description of what the mouse is on. **/
+	@:native("InfoboxBot") final info:Null<InfoBox>;
+
+	final cheatBorder:Null<Window>;
+	final cheatBox:Null<Element>;
+	final cheatOutput:Null<Text>;
+
+	// only in Create Game
+
+	@:native("EditContainer") final sessionName:Null<TextField>;
+	@:native("EditPwdContainer") final password:Null<TextField>;
+
+	/** Internet or LAN, and its drop-down list. **/
+	@:native("source_button") final source:Null<Button>;
+
+	@:native("source_listbox") final sourceList:Null<Element>;
+
+	/** "Logged in as", and the name. **/
+	@:native("LoginAsText1") final loginText:Null<Text>;
+
+	@:native("LoginAsText2") final loginName:Null<Text>;
+
+	// the online logo, in two halves
+	@:native("Gamespy_IconL") final logoLeft:Null<Image>;
+	@:native("Gamespy_IconR") final logoRight:Null<Image>;
+
 	@:native("iMaxMissions") final maxMaps:Null<Int>;
 
 	/** Ours: whose picks `RememberedPicks` keeps for this screen. **/
 	@:native("bfm_picks") var remembers:Null<String>;
 
-	/** Set by our own wide layout (custom_gc_11.lua), so null in 4:3. **/
-	@:native("bfm_dc") final wide:Null<WideLayout>;
+	/** Ours: set by `MapSelect`, so null in 4:3. **/
+	@:native("bfm_dc") var wide:Null<WideLayout>;
 
 	@:native("bfm_lbl_mode") var modeLabel:Null<Text>;
 	@:native("bfm_lbl_era") var eraLabel:Null<Text>;
@@ -66,6 +110,25 @@ extern class WideLayout {
 
 	/** How wide a row can get. **/
 	final rowMax:Float;
+}
+
+extern class SettingsLabel extends Element {
+	@:native("setting") final text:Null<Text>;
+}
+
+extern class InfoBox extends Element {
+	@:native("InfoListbox") final window:Null<Window>;
+	@:native("Text1") final line1:Null<Text>;
+	@:native("Text2") final line2:Null<Text>;
+	@:native("Text3") final line3:Null<Text>;
+}
+
+/** Either the session's name or its password. **/
+extern class TextField extends Element {
+	@:native("EditGameName") final nameBox:Null<TextBoxWindow>;
+	@:native("EditGameText") final nameLabel:Null<Text>;
+	@:native("EditPass") final passwordBox:Null<TextBoxWindow>;
+	@:native("EditPassText") final passwordLabel:Null<Text>;
 }
 
 extern class ModeBox extends Element {
@@ -121,4 +184,9 @@ extern class TabLayout {
 	var xPos:Float;
 	var yPos:Float;
 	var width:Float;
+
+	/** What it opens: runs this, or else goes to the screen with this name. **/
+	var callback:Null<() -> Void>;
+
+	var screen:Null<String>;
 }

@@ -1,4 +1,4 @@
-# The part of the menu mod that is written in Haxe. Built by ../build.sh
+# The main menus of the menu mod. Built by ../build.sh
 --class-path ../../bf2_haxe/lib
 --class-path src
 --main ModernShell

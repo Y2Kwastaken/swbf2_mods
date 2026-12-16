@@ -24,6 +24,7 @@ Runs on top of the <b>Unofficial v1.3 patch</b>. No game or patch files are repl
   - **Tab** switches between Singleplayer and Multiplayer.
   - **Esc** on any Singleplayer or Multiplayer page goes back to its cards. It saves your profile
     first if it changed, the same as the game does.
+  - **Space**, **Enter** or **Esc** skips the logos when the game starts, like a click does.
   - **Enter** on the GameSpy login page logs in, the same as its Login button.
 - **"Last played" tag.** The card for the mode you played last is marked, even after a match.
 - **Tidier pages.**
@@ -185,16 +186,15 @@ The scripts never edit game files. Instead they wrap a few shared engine and int
   card screens.
 - **Widescreen:** when the screen is taller than 600 units, the engine calls that place, size and
   measure menu parts are scaled, so scripts keep working in 600-tall units. Screens not listed in
-  `bfmenu_WIDE_NATIVE` are built as if the screen were 800 wide, and their anchors are pulled into
-  the centred 4:3 area.
+  `fullWidthScripts` (`Widescreen.hx`) are built as if the screen were 800 wide, and their anchors are
+  pulled into the centered 4:3 area.
 
 A wrapper is put back whenever the game restores its own function.
 
 | Path | Contents |
 | --- | --- |
-| `src/scripts/custom_gc_11.lua` | Main menu script (built as `modern_shell_ui`): restyle, top bar, keyboard, list and page tweaks. |
-| `haxe/src/` | The part of the main menus written in [Haxe](../bf2_haxe/README.md) (built as `modern_shell_ui_haxe`): the Mode, Era and settings rows of Instant Action and Create Game, saved setups, remembered map picks, the settings file, the accent color, the Options > Modern UI page and the Singleplayer and Multiplayer card screens. `custom_gc_11.lua` loads it. |
-| `src/scripts/user_script_11.lua` | In-game script (built as `modern_shell_ui_ingame`): textures, colours, class select, stats background. |
+| `haxe/src/` | Both scripts, written in [Haxe](../bf2_haxe/README.md). `ModernShell.hx` is the main menus (built as `modern_shell_ui`) and starts everything there: `Widescreen`, `Textures`, `TopBar`, `MapSelect`, `SettingsPage`, the cards and so on. `InGame.hx` is the menus in a match (built as `modern_shell_ui_ingame`). |
+| `haxe/build.hxml`, `haxe/ingame/build.hxml` | What the Haxe compiler is told for each of the two. |
 | `src/*.req` | What goes into each `.lvl` (`build.sh` adds the accent-colour textures). |
 | `src/dll/bfm_dinput8.c` | The settings DLL (`dinput8.dll`). |
 | `tools/make_textures.py` | Draws every texture into `src/textures/` (Python 3 + Pillow). |
@@ -203,8 +203,7 @@ A wrapper is put back whenever the game restores its own function.
 | `tools/make_dist.py` | Makes the release zips. |
 | `build.sh` | Runs the Mod Tools munge steps under Wine. |
 
-The game runs **Lua 5.0**: use `table.getn(t)` and `arg` / `unpack(arg)`, not `#t` or `...` as a
-value.
+The game runs **Lua 5.0**. `bf2_haxe/tools/haxelua.py` turns what Haxe writes into that.
 
 ## Building
 

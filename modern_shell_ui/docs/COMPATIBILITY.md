@@ -94,8 +94,8 @@ the rest of the layout.
 ## Full-screen menus and other mods
 
 The optional full-screen mode (`/resolution 1920 1080`) scales the menu screens. Screens not listed
-in `bfmenu_WIDE_NATIVE` (`src/scripts/custom_gc_11.lua`), which includes every screen another mod
-adds, keep their 4:3 layout centred at full size. So a mod's own menu screens should look as they
+in `fullWidthScripts` (`haxe/src/Widescreen.hx`), which includes every screen another mod
+adds, keep their 4:3 layout centered at full size. So a mod's own menu screens should look as they
 would at 4:3. Things one of them adds after its screen is built may sit outside the centred area,
 like the badge above.
 

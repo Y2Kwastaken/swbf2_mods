@@ -22,25 +22,25 @@ class Rows {
 		if (wide == null) return;
 
 		if (screen.modeBox != null) {
-			screen.modeLabel = label(wide, "ifs.missionselect.selectmode", RowPlaces.MODE_Y);
+			screen.modeLabel = label(wide, "ifs.missionselect.selectmode", MapSelectPlaces.MODE_Y);
 			screen.modeBox.x = wide.x0;
 			screen.modeBox.y = -wide.top - 27; // so that a checkbox's y is its line's
 			var x = 0;
 			for (mode in modesOf(screen)) {
 				mode.x = x;
-				mode.y = RowPlaces.MODE_Y;
+				mode.y = MapSelectPlaces.MODE_Y;
 				x += 110;
 			}
 		}
 
 		final eras = PatchMenus.custom_BuildEraList(screen);
 		if (eras.length > 0) {
-			screen.eraLabel = label(wide, "ifs.missionselect.selectera", RowPlaces.ERA_Y);
+			screen.eraLabel = label(wide, "ifs.missionselect.selectera", MapSelectPlaces.ERA_Y);
 			var x = wide.x0;
 			for (era in eras) {
 				if (era.box != null) {
 					era.box.x = x;
-					era.box.y = eraY(wide, RowPlaces.ERA_Y);
+					era.box.y = eraY(wide, MapSelectPlaces.ERA_Y);
 				}
 				x += 150;
 			}
@@ -70,10 +70,10 @@ class Rows {
 		// (an empty row keeps its line, for the label)
 		final firstEra = modeLines.length > 0 ? modeLines.length : 1;
 		final lines = firstEra + (eraLines.length > 0 ? eraLines.length : 1);
-		final step = (RowPlaces.LINES_BOTTOM - RowPlaces.LINES_TOP) / (lines - 1);
+		final step = (MapSelectPlaces.LINES_BOTTOM - MapSelectPlaces.LINES_TOP) / (lines - 1);
 		function lineY(line:Int):Float {
-			if (lines > 2) return RowPlaces.LINES_TOP + line * step;
-			return line == 0 ? RowPlaces.MODE_Y : RowPlaces.ERA_Y;
+			if (lines > 2) return MapSelectPlaces.LINES_TOP + line * step;
+			return line == 0 ? MapSelectPlaces.MODE_Y : MapSelectPlaces.ERA_Y;
 		}
 
 		for (n => line in modeLines)

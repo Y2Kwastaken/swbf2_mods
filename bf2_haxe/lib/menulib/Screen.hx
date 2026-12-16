@@ -38,6 +38,14 @@ extern class Screen extends Element {
 	@:native("Input_GeneralLeft") private var left:Null<Screen->Void>;
 	@:native("Input_GeneralRight") private var right:Null<Screen->Void>;
 
+	/** The same as clicking the button with this tag. **/
+	extern inline function click(tag:Null<String>):Void
+		ScreenEvents.click(this, tag);
+
+	/** Runs `run(screen)` just before the screen opens. **/
+	extern inline function onOpening<S:Screen>(run:(screen:S) -> Void):Void
+		ScreenEvents.onOpening(this, cast run);
+
 	/** Runs `run(screen, forward)` after the screen has opened. `forward` is false when the
 		player came back to it from a later screen. **/
 	extern inline function onEnter<S:Screen>(run:(screen:S, forward:Bool) -> Void):Void
@@ -91,6 +99,7 @@ enum abstract Key(Int) to Int {
 	var Tab = 9;
 	var Enter = 13;
 	var Escape = 27;
+	var Space = 32;
 }
 
 /** The game's own tabs at the top. **/
@@ -149,6 +158,19 @@ private class ScreenMaker {
 @:access(menulib.Screen)
 @:allow(menulib.Screen)
 private class ScreenEvents {
+	static function click(screen:Screen, tag:Null<String>):Void {
+		screen.currentButton = tag;
+		if (screen.accept != null) screen.accept(screen, null, null);
+	}
+
+	static function onOpening(screen:Screen, run:Screen->Void):Void {
+		final own = screen.enter;
+		screen.enter = (self, forward, other) -> {
+			Hooks.attempt("opening", () -> run(self));
+			return own == null ? null : own(self, forward, other);
+		};
+	}
+
 	static function onEnter(screen:Screen, run:(Screen, Bool) -> Void):Void {
 		final own = screen.enter;
 		screen.enter = (self, forward, other) -> {

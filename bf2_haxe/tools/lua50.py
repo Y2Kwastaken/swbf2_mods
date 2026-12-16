@@ -87,6 +87,9 @@ def convert(src):
                 toks[code[start]][1] = "(function"; toks[i][1] = "end)"
     out = "".join(t[1] + after.get(i, "") for i, t in enumerate(toks))
     out = ENVIRONMENT + re.sub(r"^local (?=\w+ = _hx_e\(\))", "", out, flags=re.M)
+    # StringTools.startsWith and endsWith: strings have no methods in Lua 5.0
+    out = out.replace("return s:sub(1, BF2HX_len(start)) == start", "return _G.string.sub(s, 1, BF2HX_len(start)) == start")
+    out = out.replace("s:sub(-BF2HX_len(_end)) == _end", "_G.string.sub(s, -BF2HX_len(_end)) == _end")
     # an error from Haxe is a table; the game can only print text
     return out.replace("if not success then _G.error(err) end", "if not success then _G.error(_G.tostring(err)) end")
 

@@ -9,6 +9,11 @@ extern class Text extends Element {
 	static extern inline function create(o:TextOptions):Text
 		return TextMaker.make(o);
 
+	/** The box the text is in, for before the screen is added. **/
+	@:native("textw") var width:Null<Float>;
+
+	@:native("texth") var height:Null<Float>;
+
 	/** Its width as drawn, or `fallback` if the game cannot tell yet. **/
 	extern inline function widthOr(fallback:Float):Float
 		return TextSize.width(this, fallback);

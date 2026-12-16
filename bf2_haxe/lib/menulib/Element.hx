@@ -9,6 +9,13 @@ extern class Element {
 
 	var y:Float;
 
+	/** The part of the screen x and y count from: 0 is the left edge, 1 the right one. Null in
+		a group. **/
+	@:native("ScreenRelativeX") var screenX:Null<Float>;
+
+	/** 0 is the top, 1 the bottom. **/
+	@:native("ScreenRelativeY") var screenY:Null<Float>;
+
 	/** The game's own object, or null until the screen is shown for the first time. **/
 	@:native("cp") final handle:Null<Handle>;
 
@@ -16,6 +23,10 @@ extern class Element {
 
 	extern inline function moveTo(x:Float, y:Float):Void
 		MenuFunctions.IFObj_fnSetPos(this, x, y);
+
+	/** From 0 to 255 each. **/
+	extern inline function setColor(red:Float, green:Float, blue:Float):Void
+		MenuFunctions.IFObj_fnSetColor(this, red, green, blue);
 
 	/** The part that reacts to the mouse, counted from the element's own position. Does
 		nothing until the element is on screen. **/

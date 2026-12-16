@@ -71,36 +71,32 @@ echo "   munged files: $(ls "$HERE/build/munged" | wc -l)"
 # The mod's two data files have fixed names, whatever slot loads them:
 #   modern_shell_ui.lvl         main menus: script modern_shell_ui + textures
 #   modern_shell_ui_ingame.lvl  in-game menus: script modern_shell_ui_ingame
-# They are munged from copies in build/data: the scripts renamed, and the
-# accent-colour texture variants make_textures.py drew added to the shell
-# .req, their names put in the script's BFM_ACCENT_TEX table.
+# Both scripts are written in Haxe (haxe/src). The accent-color textures that
+# make_textures.py drew are added to the .req here, and the list of textures
+# that have them goes in front of the script, as BFM_ACCENT_TEX.
 # The 1.3 patch only loads custom_gc_N.lvl / user_script_N.lvl, so small
 # loader files for each slot (build/out/slots) load these (see make_stubs).
-echo "== scriptmunge (+ $(wc -l < "$HERE/build/accent_variants.txt") accent textures)"
+echo "== haxe"
 mkdir -p "$HERE/build/data/scripts"
+SCRIPTS="$HERE/build/data/scripts"
+python3 -I "$HERE/../bf2_haxe/tools/haxelua.py" "$HERE/haxe" "$SCRIPTS/modern_shell_ui.lua"
+python3 -I "$HERE/../bf2_haxe/tools/haxelua.py" "$HERE/haxe/ingame" "$SCRIPTS/modern_shell_ui_ingame.lua"
 python3 -I - "$HERE" <<'PY'
 import sys, os
 here = sys.argv[1]
-b = os.path.join(here, "build")
-names = open(os.path.join(b, "accent_textures.txt")).read().split()
-variants = open(os.path.join(b, "accent_variants.txt")).read().split()
-lua = open(os.path.join(here, "src/scripts/custom_gc_11.lua")).read()
-line = "BFM_ACCENT_TEX = {}\n"
-assert lua.count(line) == 1, "BFM_ACCENT_TEX line missing"
-lua = lua.replace(line, "BFM_ACCENT_TEX = { " + " ".join(n + " = 1," for n in names) + " }\n")
-def put(path, text): open(os.path.join(b, "data", path), "w").write(text)
-put("scripts/modern_shell_ui.lua", lua.replace("custom_gc_11", "modern_shell_ui"))
-req = open(os.path.join(here, "src/custom_gc_11.req")).read()
+def path(*names): return os.path.join(here, *names)
+names = open(path("build/accent_textures.txt")).read().split()
+variants = open(path("build/accent_variants.txt")).read().split()
+lua = open(path("build/data/scripts/modern_shell_ui.lua")).read()
+with open(path("build/data/scripts/modern_shell_ui.lua"), "w") as f:
+    f.write("BFM_ACCENT_TEX = { " + " ".join(n + " = 1," for n in names) + " }\n" + lua)
+req = open(path("src/modern_shell_ui.req")).read()
 end = req.rindex("    }")  # end of the texture list
 req = req[:end] + "".join('        "%s"\n' % v for v in variants) + req[end:]
-put("modern_shell_ui.req", req.replace("custom_gc_11", "modern_shell_ui"))
-ig = open(os.path.join(here, "src/scripts/user_script_11.lua")).read()
-put("scripts/modern_shell_ui_ingame.lua", ig.replace("user_script_11", "modern_shell_ui_ingame"))
-req = open(os.path.join(here, "src/user_script_11.req")).read()
-put("modern_shell_ui_ingame.req", req.replace("user_script_11", "modern_shell_ui_ingame"))
+open(path("build/data/modern_shell_ui.req"), "w").write(req)
 PY
-# (the part of the main menus in Haxe, see haxe/src)
-python3 -I "$HERE/../bf2_haxe/tools/haxelua.py" "$HERE/haxe" "$HERE/build/data/scripts/modern_shell_ui_haxe.lua"
+cp "$HERE/src/modern_shell_ui_ingame.req" "$HERE/build/data/"
+echo "== scriptmunge (+ $(wc -l < "$HERE/build/accent_variants.txt") accent textures)"
 python3 -I "$HERE/tools/make_stubs.py" "$HERE/build/stubs"
 (cd "$HERE/build/data" && wine "$BIN/ScriptMunge.exe" -inputfile 'scripts\*.lua' -platform PC \
 	-sourcedir . -outputdir '..\munged' 2>&1 | tr -d '\r')

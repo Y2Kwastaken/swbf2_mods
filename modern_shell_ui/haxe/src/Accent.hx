@@ -1,5 +1,4 @@
 import bf2lib.Types;
-import menulib.LuaList;
 import menulib.LuaMap;
 
 /** The accent color (Options > Modern UI): of selected text and titles, and of the textures
@@ -39,13 +38,9 @@ class Accent {
 		if (current == amber || AccentTextures.BFM_ACCENT_TEX[name] == null) return name;
 		return current.prefix + name.substr(PLAIN.length);
 	}
-
-	/** For the game's color variables, which are lists. **/
-	public static function textForLua():LuaList<Int>
-		return LuaList.from([current.text.red, current.text.green, current.text.blue]);
 }
 
-/** Filled in by build.sh, in custom_gc_11.lua. **/
+/** Filled in by build.sh. **/
 @:native("_G")
 private extern class AccentTextures {
 	/** The textures that look different in other colors. **/

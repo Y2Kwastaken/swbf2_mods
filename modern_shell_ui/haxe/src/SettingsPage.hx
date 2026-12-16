@@ -1,14 +1,13 @@
 import menulib.Button;
-import menulib.LuaValue;
 import menulib.MenuFunctions;
 import menulib.Screen;
 import menulib.Text;
 
-/** Options > Modern UI: our own settings, one on each line. The tab for it is made in
-	custom_gc_11.lua. **/
+/** Options > Modern UI: our own settings, one on each line. `TopBar` makes the
+	tab for it. **/
 class SettingsPage {
-	static inline final NAME = "ifs_bfm_settings";
-	static inline final TAB = "_tab_bfm";
+	public static inline final NAME = "ifs_bfm_settings";
+	public static inline final TAB = "_tab_bfm";
 
 	static final rows:Array<SettingRow> = [
 		{
@@ -63,12 +62,11 @@ class SettingsPage {
 	static inline final NOTE = "note";
 
 	public static function build():Void {
-		final screen:SettingsScreen = cast Screen.create({
+		final screen = Screen.create({
 			section: Options,
 			tabs: MenuFunctions.gPCOptionsTabsLayout,
 			tab: TAB,
 		});
-		screen.fitsWide = LuaValue.flag(true);
 
 		final center = screen.center;
 		final pictures = new LitPictures(screen);
@@ -148,11 +146,6 @@ class SettingsPage {
 			inGroup: true,
 			animated: false,
 		});
-}
-
-extern class SettingsScreen extends Screen {
-	/** Ours: made for wide screens, so custom_gc_11.lua does not squeeze it into 4:3. **/
-	@:native("bfm_native") var fitsWide:LuaValue;
 }
 
 /** A setting on the page. **/

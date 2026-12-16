@@ -10,6 +10,9 @@ enum abstract Setting(String) to String {
 	var HudSize = "hud";
 	var HudPanels = "hudbg";
 
+	/** "1" logs what the mouse is on, see `DebugMouse`. Only by hand in the file. **/
+	var Debug = "debug";
+
 	/** The number of the setup last saved or loaded. **/
 	var LastSetup = "setup_slot";
 

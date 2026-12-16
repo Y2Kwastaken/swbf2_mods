@@ -1,12 +1,18 @@
 package menulib;
 
 import bf2lib.LuaTools;
+import menulib.MenuFunctions.UnicodeText;
 import menulib.Text.Font;
 
 /** A button. Clicks arrive at its screen with its tag, see `Screen.onClick`. **/
 extern class Button extends Element {
 	var tag:String;
 	final label:ButtonLabel;
+
+	/** As the game is told; it draws a PC button 16 wider. **/
+	@:native("btnw") var width:Null<Float>;
+
+	@:native("btnh") var height:Null<Float>;
 
 	/** A new button. Put it in a variable of your screen before the screen is added. **/
 	static inline function create(o:ButtonOptions):Button
@@ -25,6 +31,11 @@ extern class Button extends Element {
 
 	extern inline function setText(text:String):Void
 		MenuFunctions.RoundIFButtonLabel_fnSetUString(this, MenuFunctions.ScriptCB_tounicode(text));
+
+	/** Makes the click area what is drawn of a PC button; the game's own is half a button
+		too high. Before the screen is added. **/
+	extern inline function fitClickArea():Void
+		ButtonMaker.fitClickArea(this);
 
 	/** Lights it up as the one under the mouse. **/
 	extern inline function setSelected(selected:Bool):Void
@@ -56,6 +67,17 @@ typedef ButtonOptions = {
 }
 
 extern class ButtonLabel extends Text {
+	// its background, in three pieces
+	@:native("bgleft") var backgroundLeft:String;
+	@:native("bgmid") var backgroundMiddle:String;
+	@:native("bgright") var backgroundRight:String;
+	@:native("bg_width") var backgroundWidth:Float;
+
+	/** Its own text, instead of `key`. For before the screen is added. **/
+	@:native("ustring") var text:Null<UnicodeText>;
+
+	@:native("string") var key:Null<String>;
+
 	var halign:Text.Align;
 	var bHotspot:LuaValue;
 	var flashy:Null<Int>;
@@ -80,15 +102,20 @@ private class ButtonMaker {
 		}));
 		button.x = o.x;
 		button.y = o.y;
-		// the click area, from the button's top left; the game's own is half a button too high
-		final label = button.label;
-		label.halign = Center;
-		label.fHotspotX = -EDGES * 0.5;
-		label.fHotspotY = 0;
-		label.fHotspotW = o.width;
-		label.fHotspotH = o.height;
+		button.label.halign = Center;
+		fitClickArea(button);
 		if (o.text != null) button.setText(o.text);
 		return button;
+	}
+
+	static function fitClickArea(button:Button):Void {
+		final label = button.label;
+		if (label == null || button.width == null || button.height == null) return;
+		// (counted from the button's top left)
+		label.fHotspotX = -EDGES * 0.5;
+		label.fHotspotY = 0;
+		label.fHotspotW = button.width + EDGES;
+		label.fHotspotH = button.height;
 	}
 
 	static function makePlain(o:ButtonOptions):Button {

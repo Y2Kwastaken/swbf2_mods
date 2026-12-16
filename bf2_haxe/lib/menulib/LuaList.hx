@@ -24,6 +24,18 @@ abstract LuaList<T>(Dynamic) {
 	@:arrayAccess public inline function get(index:Int):T
 		return untyped __lua__("{0}[{1}]", this, index + 1);
 
+	/** Only for an item that is there already, see `push`. **/
+	@:arrayAccess public inline function set(index:Int, item:T):Void
+		untyped __lua__("{0}[{1}] = {2}", this, index + 1, item);
+
+	/** Adds an item at the end. **/
+	public function push(item:T):Void
+		untyped __lua__("
+			local count = _G.table.getn({0}) + 1
+			{0}[count] = {1}
+			if _G.table.getn({0}) ~= count then _G.table.setn({0}, count) end
+		", this, item);
+
 	public inline function iterator():LuaListIterator<T>
 		return new LuaListIterator(this);
 }

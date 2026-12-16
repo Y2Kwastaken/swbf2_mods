@@ -10,6 +10,8 @@ extern class MenuFunctions {
 	static function IFObj_fnSetPos(element:Element, x:Float, y:Float):Void;
 	static function IFObj_fnGetVis(element:Element):LuaValue;
 	static function IFObj_fnSetVis(element:Element, visible:LuaValue):Void;
+	static function IFObj_fnSetColor(element:Element, red:Float, green:Float, blue:Float):Void;
+	static function IFFlashyText_fnSetTextColor(text:Text, red:Float, green:Float, blue:Float):Void;
 	static function IFImage_fnSetTexture(image:Image, texture:String):Void;
 	static function IFText_fnSetString(text:Text, key:String):Void;
 	static function IFText_fnSetUString(text:Text, string:UnicodeText):Void;
@@ -82,6 +84,26 @@ extern class MenuFunctions {
 	/** Gives back a copy without what only building it needed. **/
 	static function DoPostDelete<T:Element>(element:T):T;
 
+	/** The screen's size in menu units, and how much of a background's texture fits it. **/
+	static function ScriptCB_GetScreenInfo():ScreenInfo;
+
+	static function gButtonWindow_fnSetSize(window:Window, width:Float, height:Float):Void;
+
+	/** Moves the edges of a picture, counted from where it is. **/
+	static function IFImage_fnSetTexturePos(image:Image, left:Float, top:Float, right:Float, bottom:Float):Void;
+
+	/** Makes the rows of a list, for before the screen is added. **/
+	static function ListManager_fnInitList(box:ListWindow, layout:ListLayout):Void;
+
+	/** Puts the cursor on the picked row. **/
+	static function ListManager_fnMoveCursor(box:ListWindow, layout:ListLayout):Void;
+
+	/** Scrolls until the picked row is in view. **/
+	static function ListManager_fnAutoscroll(box:ListWindow, contents:LuaList<Dynamic>, layout:ListLayout, ?noRedraw:LuaValue):Void;
+
+	static final gListboxSliderWidth:Float;
+	static var gCurListboxLayout:Null<ListLayout>;
+
 	static function ListManager_fnFillContents(box:Element, contents:LuaList<Dynamic>, layout:ListLayout):Void;
 
 	static final gMenuButtonFont:String;
@@ -92,16 +114,91 @@ extern class MenuFunctions {
 	static var gCurPopup:Null<PopupWindow>;
 
 	static var gCurEditbox:Null<TextBox>;
+	/** The screen that is open. **/
+	static final gCurScreenTable:Null<Screen>;
+
 	static var gCurHiliteButton:Null<Button>;
 }
 
 extern class UnicodeText {}
 
-/** Where a list on screen is. Counts from 1, and null is none. **/
+@:multiReturn extern class ScreenInfo {
+	var width:Float;
+	var height:Float;
+	var textureBottom:Float;
+	var widescreen:Float;
+}
+
+/** A box with a frame, and maybe a title on top. **/
+extern class Window extends Element {
+	final width:Null<Float>;
+	final height:Null<Float>;
+	@:native("titleBarElement") final title:Null<WindowTitle>;
+}
+
+extern class WindowTitle extends Text {
+	@:native("bg_width") var backgroundWidth:Float;
+}
+
+/** The box a list is in. Its rows are in it too: `LuaList.of(window)`. **/
+extern class ListWindow extends Window {
+	/** The frame around the picked row, and the one around the row under the mouse. **/
+	final cursor:ListCursor;
+
+	@:native("hilight") final highlight:Null<ListCursor>;
+
+	// the scrollbar
+	@:native("sliderbg") final slider:Null<Slider>;
+	@:native("sliderfg") final sliderThumb:Null<Image>;
+
+	/** Top and bottom of the scrollbar's thumb, from 0 to 1. **/
+	@:native("fSliderYTop") var thumbTop:Float;
+
+	@:native("fSliderYBot") var thumbBottom:Float;
+
+	/** What it shows now. **/
+	@:native("Contents") var contents:LuaList<Dynamic>;
+
+	@:native("Layout") var layout:ListLayout;
+}
+
+extern class ListCursor extends Element {
+	/** Where it goes when it is moved. **/
+	var x2:Float;
+}
+
+extern class Slider extends Image {
+	@:native("localpos_b") var bottom:Float;
+	@:native("fHotspotH") var clickHeight:Float;
+}
+
+/** How a list looks and where it is. Counts from 1, and null is none. **/
 extern class ListLayout {
-	@:native("FirstShownIdx") var firstShown:Int;
+	@:native("FirstShownIdx") var firstShown:Null<Int>;
 	@:native("SelectedIdx") var selected:Null<Int>;
 
 	/** The line under the mouse. **/
 	@:native("CursorIdx") var cursor:Null<Int>;
+
+	/** How many rows are on screen. **/
+	@:native("showcount") var rows:Int;
+
+	/** How many rows a click beside the scrollbar's thumb moves. **/
+	@:native("scrollby") var page:Int;
+
+	@:native("yHeight") final rowHeight:Float;
+	@:native("ySpacing") final rowGap:Float;
+
+	/** The middle of the first row. **/
+	@:native("yTop") var firstRowY:Float;
+
+	var width:Float;
+	final x:Null<Float>;
+	@:native("slider_top") final sliderTop:Float;
+	@:native("slider_bot") var sliderBottom:Float;
+	@:native("hilight_offset_y") final highlightOffset:Null<Float>;
+
+	/** Shows an item in a row; without one the row is empty. **/
+	@:native("PopulateFn") final fillRow:(row:Element, item:Dynamic, selected:Bool, red:Null<Float>, green:Null<Float>, blue:Null<Float>,
+		alpha:Null<Float>) -> Void;
 }
