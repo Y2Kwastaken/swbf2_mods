@@ -144,7 +144,7 @@ files += sorted((root / "docs").glob("*.md"))
 # what the Haxe part is built with; build.sh looks for it next to the source folder
 bf2_haxe = root.parent / "bf2_haxe"
 shared = [bf2_haxe / "tools" / n for n in ("haxelua.py", "lua50.py", "shim.lua")]
-shared += [bf2_haxe / "lib" / "bf2lib" / "LuaTools.hx"] + sorted((bf2_haxe / "lib" / "menulib").glob("*.hx"))
+shared += [bf2_haxe / "lib" / "bf2lib" / n for n in ("LuaTools.hx", "Types.hx")] + sorted((bf2_haxe / "lib" / "menulib").glob("*.hx"))
 with zipfile.ZipFile(source, "w", zipfile.ZIP_DEFLATED) as z:
     for f in files:
         z.write(f, f"{TOP} source/{f.relative_to(root)}")

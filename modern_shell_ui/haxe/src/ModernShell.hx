@@ -4,7 +4,15 @@ import menulib.Hooks;
 	loads this and calls the functions shared here. **/
 class ModernShell {
 	static function main() {
+		Settings.start();
+		Accent.start();
 		SavedSetups.moveOld();
+
+		Hooks.share("bfm_GetSetting", Settings.get);
+		Hooks.share("bfm_SetSetting", Settings.save);
+		Hooks.share("bfm_CanSaveSettings", Settings.canSave);
+		Hooks.share("bfmenu_AccentTex", Accent.texture);
+		Hooks.share("bfmenu_AccentColor", Accent.textForLua);
 		Hooks.share("bfmenu_BuildRows", Rows.build);
 		Hooks.share("bfmenu_LayoutRows", Rows.layout);
 		Hooks.share("bfmenu_RowTabs", SettingTabs.layout);

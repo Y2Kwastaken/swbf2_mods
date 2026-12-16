@@ -1,36 +1,34 @@
-/** The setups in the settings file: setup1 (the `Picks`), setup1_name, setup2, ... and
-	setup_slot, the one last used. Both map select screens share them. **/
+/** The setups in the settings file. Both map select screens share them. They count from 1. **/
 class SavedSetups {
 	public static inline final SLOTS = 3;
 
 	/** v1.2 had one setup without a name. **/
 	public static function moveOld():Void {
-		final old = Settings.stored["setup"];
+		final old = Settings.get(OldSetup);
 		if (old == null || picks(1) != null) return;
-		Settings.stored["setup1"] = old;
-		Settings.stored["setup"] = null;
-		Settings.write();
+		Settings.set(OldSetup, null);
+		Settings.save(Setting.setup(1), old);
 	}
 
-	/** Null if nothing is saved there. Slots count from 1. **/
+	/** Null if nothing is saved there. **/
 	public static function picks(slot:Int):Null<String>
-		return Settings.stored["setup" + slot];
+		return Settings.get(Setting.setup(slot));
 
 	/** Empty if it has none. **/
 	public static function name(slot:Int):String
-		return SafeText.decode(Settings.stored['setup${slot}_name']);
+		return SafeText.decode(Settings.get(Setting.setupName(slot)));
 
 	public static function save(slot:Int, name:String, picks:String):Void {
-		Settings.stored['setup${slot}_name'] = SafeText.encode(name);
-		Settings.stored["setup_slot"] = Std.string(slot);
-		Settings.save("setup" + slot, picks);
+		Settings.set(Setting.setupName(slot), SafeText.encode(name));
+		Settings.set(LastSetup, Std.string(slot));
+		Settings.save(Setting.setup(slot), picks);
 	}
 
 	public static function lastUsed():Int {
-		final slot = Std.parseInt(Settings.stored["setup_slot"] ?? "1");
+		final slot = Std.parseInt(Settings.get(LastSetup) ?? "1");
 		return slot == null || slot < 1 || slot > SLOTS ? 1 : slot;
 	}
 
 	public static function setLastUsed(slot:Int):Void
-		if (Settings.stored["setup_slot"] != Std.string(slot)) Settings.save("setup_slot", Std.string(slot));
+		if (Settings.get(LastSetup) != Std.string(slot)) Settings.save(LastSetup, Std.string(slot));
 }

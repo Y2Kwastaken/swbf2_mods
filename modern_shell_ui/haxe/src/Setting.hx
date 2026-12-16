@@ -1,0 +1,28 @@
+/** The names in the settings file. **/
+enum abstract Setting(String) to String {
+	var Version = "version";
+	var AccentColor = "accent";
+	var StartScreen = "start";
+	var Background = "background";
+	var RememberPicks = "remember";
+
+	// (dinput8.dll reads these two itself)
+	var HudSize = "hud";
+	var HudPanels = "hudbg";
+
+	/** The number of the setup last saved or loaded. **/
+	var LastSetup = "setup_slot";
+
+	/** v1.2's only setup. **/
+	var OldSetup = "setup";
+
+	/** Both are `Picks`. `section` is "sp" or "mp", setups count from 1. **/
+	public static inline function lastPicks(section:String):Setting
+		return cast section + "_last";
+
+	public static inline function setup(number:Int):Setting
+		return cast "setup" + number;
+
+	public static inline function setupName(number:Int):Setting
+		return cast 'setup${number}_name';
+}

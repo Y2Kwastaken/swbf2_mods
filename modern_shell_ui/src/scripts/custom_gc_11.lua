@@ -29,87 +29,20 @@ if not AddIFScreen then
 end
 
 -------------------------------------------------------------------------------
--- Settings
+-- The Haxe half (haxe/src)
 -------------------------------------------------------------------------------
--- Menu scripts cannot open files. The optional dinput8.dll that ships with
--- the mod adds bfm_LoadSettings() / bfm_SaveSettings(text), which read and
--- write GameData\Modern_Shell_UI.cfg (lines of key=value). Without the DLL
--- the defaults are used and nothing is saved.
-bfm_SettingDefaults = bfm_SettingDefaults or {}
-bfm_SettingDefaults.version = "1"
-bfm_SettingDefaults.accent = "amber"
-bfm_SettingDefaults.start = "cards"
-bfm_SettingDefaults.background = "modern"
-bfm_SettingDefaults.remember = "on"
-bfm_SettingDefaults.hud = "70"
-bfm_SettingDefaults.hudbg = "off"
-bfm_Settings = bfm_Settings or {}
+-- What it adds for this script:
+--   settings file: bfm_GetSetting, _SetSetting, _CanSaveSettings
+--   accent color: bfmenu_AccentTex, _AccentColor
+--   the Mode and Era rows and the settings tabs: bfmenu_BuildRows, _LayoutRows,
+--     _RowTabs, _SettingTabsRow, _EraHook and _RowPlaces (ROW_X and the rows'
+--     heights: MODE_Y, ERA_Y, SET_Y)
+--   Save / Load setup: bfmenu_SetupButtons, _MakePopups
+--   Remember map picks: bfmenu_PicksHook
 
-function bfm_CanSaveSettings()
-	return type(bfm_LoadSettings) == "function" and type(bfm_SaveSettings) == "function"
-end
-
-function bfm_GetSetting(key)
-	local v = bfm_Settings[key]
-	if v == nil then v = bfm_SettingDefaults[key] end
-	return v
-end
-
-function bfm_ReadSettings()
-	bfm_Settings = {}
-	if not bfm_CanSaveSettings() then return end
-	local ok, text = pcall(bfm_LoadSettings)
-	if not ok or type(text) ~= "string" then return end
-	local line
-	for line in string.gfind(text, "[^\r\n]+") do
-		local _, _, k, v = string.find(line, "^%s*([%w_]+)%s*=%s*(.-)%s*$")
-		if k then bfm_Settings[k] = v end
-	end
-end
-
-function bfm_WriteSettings()
-	if not bfm_CanSaveSettings() then return false end
-	local keys, k, v = {}
-	for k, v in pairs(bfm_SettingDefaults) do table.insert(keys, k) end
-	for k, v in pairs(bfm_Settings) do
-		if bfm_SettingDefaults[k] == nil then table.insert(keys, k) end
-	end
-	table.sort(keys)
-	local out = "# Modern Shell UI settings (changed from the menu's Settings page)\n"
-	local _
-	for _, k in ipairs(keys) do out = out .. k .. "=" .. tostring(bfm_GetSetting(k)) .. "\n" end
-	local ok, res = pcall(bfm_SaveSettings, out)
-	return ok and res == "ok"
-end
-
-function bfm_SetSetting(key, value)
-	bfm_Settings[key] = value
-	return bfm_WriteSettings()
-end
-
-bfm_ReadSettings()
-print("custom_gc_11 (menu mod): settings " .. (bfm_CanSaveSettings() and "can be saved" or "cannot be saved (no dinput8.dll)"))
-if bfm_CanSaveSettings() and next(bfm_Settings) == nil then bfm_WriteSettings() end
-
--- Accent colour (Options > Modern UI). Textures that carry the accent come
--- in one set per colour: bfm_x (amber), bfmb_x, bfmg_x, bfmr_x. build.sh
--- fills BFM_ACCENT_TEX with the names that have variants.
+-- The textures that come in every accent color; build.sh fills this in.
 BFM_ACCENT_TEX = {}
-BFM_ACCENTS = {
-	amber = { prefix = "bfm_",  text = { 242, 184, 75 } },
-	blue  = { prefix = "bfmb_", text = { 110, 180, 250 } },
-	green = { prefix = "bfmg_", text = { 120, 210, 128 } },
-	red   = { prefix = "bfmr_", text = { 240, 110, 98 } },
-}
-bfm_Accent = BFM_ACCENTS[bfm_GetSetting("accent")] or BFM_ACCENTS.amber
-
-function bfmenu_AccentTex(name)
-	if bfm_Accent.prefix ~= "bfm_" and BFM_ACCENT_TEX[name] then
-		return bfm_Accent.prefix .. string.sub(name, 5)
-	end
-	return name
-end
-
+ScriptCB_DoFile("modern_shell_ui_haxe")
 
 -------------------------------------------------------------------------------
 -- Widescreen shell
@@ -376,11 +309,11 @@ local TEXTURES = {
 -- selected or deselected, so changing them here affects every screen)
 -------------------------------------------------------------------------------
 
-gSelectedTextColor = { bfm_Accent.text[1], bfm_Accent.text[2], bfm_Accent.text[3] } -- amber by default
+gSelectedTextColor = bfmenu_AccentColor() -- amber by default
 gSelectedTextAlpha = 1.0
 gUnselectedTextColor = { 243, 237, 228 }  -- soft white
 gUnselectedTextAlpha = 0.85
-gTitleTextColor = { bfm_Accent.text[1], bfm_Accent.text[2], bfm_Accent.text[3] }
+gTitleTextColor = bfmenu_AccentColor()
 gTitleTextAlpha = 1.0
 gButton_MinHilightAlpha = 0.75           -- subtler pulse on the selected button
 gButton_MaxHilightAlpha = 1.0
@@ -799,6 +732,7 @@ function bfmenu_BuildCardHome(cfg)
 			ustring = ScriptCB_tounicode(c.desc),
 			inert = 1,
 		}
+		local accent = bfmenu_AccentColor()
 		this.buttons[c.tag .. "_last"] = NewIFText {
 			x = x - CARD_W / 2 + 14, y = CARD_TOP + 8,
 			textw = CARD_W - 28, texth = 14,
@@ -807,7 +741,7 @@ function bfmenu_BuildCardHome(cfg)
 			flashy = 0, nocreatebackground = 1,
 			ZPos = 190,
 			ustring = ScriptCB_tounicode("LAST PLAYED"),
-			ColorR = bfm_Accent.text[1], ColorG = bfm_Accent.text[2], ColorB = bfm_Accent.text[3], -- (textcolor* is for flashy text)
+			ColorR = accent[1], ColorG = accent[2], ColorB = accent[3], -- (textcolor* is for flashy text)
 		}
 		local b = bfmenu_NewButton(this.buttons, c.tag, c.string, x, 0, CARD_W, CARD_H, 1)
 		-- hotspot offsets count from the button's own top-left corner, which
@@ -1574,13 +1508,6 @@ local DC = {
 	CHEAT_H = 26,
 }
 
--- Written in Haxe (haxe/src); this defines:
---   the Mode and Era rows and the settings tabs: bfmenu_BuildRows, _LayoutRows,
---     _RowTabs, _SettingTabsRow, _EraHook and _RowPlaces (ROW_X and the rows'
---     heights: MODE_Y, ERA_Y, SET_Y)
---   Save / Load setup: bfmenu_SetupButtons, _MakePopups
---   Remember map picks: bfmenu_PicksHook
-ScriptCB_DoFile("modern_shell_ui_haxe")
 do
 	local k, v
 	for k, v in pairs(bfmenu_RowPlaces()) do DC[k] = v end
@@ -1879,7 +1806,7 @@ function bfmenu_DesignC(screen)
 		end
 	end
 
-	if bfm_Settings.debug == "1" and not screen.bfm_dbgMouse then
+	if bfm_GetSetting("debug") == "1" and not screen.bfm_dbgMouse then
 		screen.bfm_dbgMouse = 1
 		local hm = screen.HandleMouse
 		screen.HandleMouse = function(this, mx, my)
@@ -1906,7 +1833,7 @@ function bfmenu_DesignC(screen)
 		local r = update and update(this, fDt)
 		-- (debug=1 in the settings file: log which button the mouse is over,
 		-- and once, where each button's hotspot really is)
-		if bfm_Settings.debug == "1" then
+		if bfm_GetSetting("debug") == "1" then
 			if this.CurButton ~= this.bfm_dbgHot then
 				this.bfm_dbgHot = this.CurButton
 				print("bfm hot: " .. tostring(this.CurButton))

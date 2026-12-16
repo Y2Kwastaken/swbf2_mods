@@ -32,13 +32,20 @@ class SafeText {
 		return out.toString();
 	}
 
-	static function isSafe(code:Int):Bool
+	/** Whether it is only letters, digits and _, and not empty. **/
+	public static function isName(text:String):Bool {
+		for (i in 0...text.length) if (!isNameCode(text.charCodeAt(i))) return false;
+		return text != "";
+	}
+
+	static inline function isSafe(code:Int):Bool
+		return isNameCode(code) || code == ".".code || code == "-".code;
+
+	static function isNameCode(code:Int):Bool
 		return code >= "a".code && code <= "z".code
 			|| code >= "A".code && code <= "Z".code
 			|| code >= "0".code && code <= "9".code
-			|| code == ".".code
-			|| code == "_".code
-			|| code == "-".code;
+			|| code == "_".code;
 
 	/** -1 if there is no hex digit there. **/
 	static function digit(text:String, at:Int):Int

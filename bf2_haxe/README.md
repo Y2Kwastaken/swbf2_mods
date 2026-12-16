@@ -180,6 +180,7 @@ windows. Whole screens of your own are not in it yet.
 | `ListPopup.hx`, `TextPopup.hx` | windows to choose from a list or type something: `popup.choose(title, names, 0, choice -> ...)`, `popup.ask(title, "Save", text, answer -> ...)` |
 | `Hooks.hx` | `Hooks.after("custom_ShowHideEra", screen -> ...)` runs your code after one of the menus' own functions; `share` makes yours callable from Lua |
 | `LuaList.hx`, `LuaMap.hx`, `LuaValue.hx` | the game's own tables: lists that start at 1, named entries, and 1 / nil for yes / no |
+| `Log.hx` | `Log.print(text)` |
 | `MenuFunctions.hx` | the game's menu functions, under their own names |
 
 To use the parts of someone else's screen, describe them in an `extern class`, with the
