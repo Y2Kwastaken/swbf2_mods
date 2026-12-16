@@ -4,6 +4,7 @@ ucft
     {
         "script"
         "custom_gc_11"
+        "modern_shell_ui_haxe"
     }
     REQN
     {

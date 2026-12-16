@@ -99,6 +99,8 @@ put("scripts/modern_shell_ui_ingame.lua", ig.replace("user_script_11", "modern_s
 req = open(os.path.join(here, "src/user_script_11.req")).read()
 put("modern_shell_ui_ingame.req", req.replace("user_script_11", "modern_shell_ui_ingame"))
 PY
+# (the rows of the map select screens are in Haxe, see haxe/src)
+python3 -I "$HERE/../bf2_haxe/tools/haxelua.py" "$HERE/haxe" "$HERE/build/data/scripts/modern_shell_ui_haxe.lua"
 python3 -I "$HERE/tools/make_stubs.py" "$HERE/build/stubs"
 (cd "$HERE/build/data" && wine "$BIN/ScriptMunge.exe" -inputfile 'scripts\*.lua' -platform PC \
 	-sourcedir . -outputdir '..\munged' 2>&1 | tr -d '\r')

@@ -1,0 +1,76 @@
+package menulib;
+
+import bf2lib.LuaTools;
+
+/** A line of text. **/
+extern class Text extends Element {
+	/** A new text. Put it in a variable of your screen before the screen is added. **/
+	static extern inline function create(o:TextOptions):Text
+		return MenuFunctions.NewIFText(LuaTools.plain({
+			ScreenRelativeX: 0,
+			ScreenRelativeY: 0,
+			x: o.x,
+			y: o.y,
+			textw: o.width,
+			texth: o.height,
+			halign: o.align ?? Left,
+			valign: o.valign ?? Middle,
+			font: o.font ?? Tiny,
+			nocreatebackground: 1,
+			string: o.text,
+		}));
+
+	/** Its width as drawn, or `fallback` if the game cannot tell yet. **/
+	extern inline function widthOr(fallback:Float):Float
+		return TextWidth.of(this, fallback);
+
+	/** A text key such as "ifs.missionselect.selectmode", or the text itself. **/
+	extern inline function set(text:String):Void
+		MenuFunctions.IFText_fnSetString(this, text);
+}
+
+typedef TextOptions = {
+	var x:Float;
+	var y:Float;
+	var width:Float;
+	var height:Float;
+
+	/** A text key such as "ifs.missionselect.selectmode", or the text itself. **/
+	var text:String;
+
+	/** Left if you leave it out. **/
+	var ?align:Align;
+
+	/** Middle if you leave it out. **/
+	var ?valign:VAlign;
+
+	/** Tiny if you leave it out. **/
+	var ?font:Font;
+}
+
+enum abstract Align(String) {
+	var Left = "left";
+	var Center = "hcenter";
+	var Right = "right";
+}
+
+enum abstract VAlign(String) {
+	var Top = "top";
+	var Middle = "vcenter";
+}
+
+enum abstract Font(String) {
+	var SuperTiny = "gamefont_super_tiny";
+	var Tiny = "gamefont_tiny";
+	var Small = "gamefont_small";
+	var Medium = "gamefont_medium";
+	var Large = "gamefont_large";
+}
+
+private class TextWidth {
+	public static function of(text:Text, fallback:Float):Float {
+		if (text.handle == null) return fallback;
+		final width:Null<Float> = MenuFunctions.ScriptCB_IFText_GetTextExtent(text.handle);
+		return width != null && width > 0 ? width : fallback;
+	}
+}

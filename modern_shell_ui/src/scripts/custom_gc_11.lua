@@ -1568,16 +1568,22 @@ end
 -- tall). Parts anchored at the 4:3 area's left edge (compat) also sit in
 -- the safe zone: 4% of the width in, 30 down. Tab rows do not.
 local DC = {
-	L = 20, ROW_X = 88,                     -- left margin; first item of a row
-	MODE_Y = 54, ERA_Y = 82, SET_Y = 112,   -- row centres (one line each)
-	ROWS_T = 40, ROWS_B = 92,               -- where Mode / Era lines go when they need more
-	TAB_W = 84, TAB_GAP = 6,
+	L = 20,                                 -- left margin
 	GRID_T = 135, GRID_B = 553, BTN_Y = 568, GRID_MIN_COL = 170,
 	PANEL_W = 280, GAP = 17,
 	PL_T = 158, PL_B = 408, REM_Y = 427, SETUP_Y = 459, INFO_T = 478, INFO_B = 527,
 	LAUNCH_Y = 557, LAUNCH_H = 40,
 	CHEAT_H = 26,
 }
+
+-- The Mode and Era rows and the settings tabs are written in Haxe (haxe/src):
+-- this defines bfmenu_BuildRows, _LayoutRows, _RowTabs, _SettingTabsRow,
+-- _EraHook and _RowPlaces (ROW_X and the rows' heights: MODE_Y, ERA_Y, SET_Y).
+ScriptCB_DoFile("modern_shell_ui_haxe")
+do
+	local k, v
+	for k, v in pairs(bfmenu_RowPlaces()) do DC[k] = v end
+end
 
 -- (a script of one of the two screens is running, and it gets design C)
 -------------------------------------------------------------------------------
@@ -2077,186 +2083,6 @@ function bfmenu_EnsurePCButtonHook()
 	NewPCIFButton = bfmenu_NewPCIFButton_hook
 end
 
--- Settings tabs, as a row: placed when they are made (the options screen
--- shares their layout table, so it is put back afterwards), and again
--- whenever the screen re-stacks them (Host tab shown / hidden).
-function bfmenu_SettingTabsRow(aLayout)
-	local saved, x, i = {}, DC.ROW_X, nil
-	for i = 1, table.getn(aLayout) do
-		local t = aLayout[i]
-		saved[i] = { t.xPos, t.yPos, t.width }
-		t.width = DC.TAB_W
-		t.xPos = x + DC.TAB_W * 0.5
-		t.yPos = DC.SET_Y
-		if t.tag ~= "_opt_host" then x = x + DC.TAB_W + DC.TAB_GAP end
-	end
-	return function()
-		for i = 1, table.getn(aLayout) do
-			aLayout[i].xPos, aLayout[i].yPos, aLayout[i].width = saved[i][1], saved[i][2], saved[i][3]
-		end
-	end
-end
-
-function bfmenu_RowTabs(this)
-	local tabs, L = this._Tabs2, gPCMultiPlayerSettingsTabsLayout
-	if not this.bfm_dc or not tabs or not L then return end
-	local x, i = DC.ROW_X, nil
-	for i = 1, table.getn(L) do
-		local t = tabs[L[i].tag]
-		if t and (L[i].tag ~= "_opt_host" or IFObj_fnGetVis(t)) then
-			IFObj_fnSetPos(t, x + DC.TAB_W * 0.5, DC.SET_Y)
-			x = x + DC.TAB_W + DC.TAB_GAP
-		end
-	end
-end
-
--- Width of a text as drawn (menu units), or fallback.
-local function bfmenu_TextW(t, fallback)
-	if t and t.cp and ScriptCB_IFText_GetTextExtent then
-		local ok, w = pcall(ScriptCB_IFText_GetTextExtent, t.cp)
-		if ok and type(w) == "number" and w > 0 then return w end
-	end
-	return fallback
-end
-
--- Checkbox items (box at x 10, text from x 50) packed into lines at most
--- `avail` wide: gaps shrink first, and only then does a line wrap.
--- Returns lines of { item, x }.
-local function bfmenu_PackRow(items, avail, textOf)
-	local n = table.getn(items)
-	local lines, ws, sum, i = {}, {}, 0, nil
-	if n == 0 then return lines end
-	for i = 1, n do
-		ws[i] = 50 + math.min(bfmenu_TextW(textOf(items[i]), 90), 170)
-		sum = sum + ws[i]
-	end
-	local gap = 22
-	if n > 1 then gap = math.min(22, (avail - sum) / (n - 1)) end
-	local wrap = gap < 8
-	if wrap then gap = 14 end
-	local line, x = {}, 0
-	for i = 1, n do
-		if wrap and x > 0 and x + ws[i] > avail then
-			table.insert(lines, line)
-			line, x = {}, 0
-		end
-		table.insert(line, { items[i], x })
-		x = x + ws[i] + gap
-	end
-	table.insert(lines, line)
-	return lines
-end
-
--- Mode and Era rows and their labels, above the settings row. One line
--- each normally; with many shown (several maps picked) a row takes more
--- lines and they close up between ROWS_T and ROWS_B.
-function bfmenu_LayoutRows(this)
-	local dc, mc = this.bfm_dc, this.mode_checkbox
-	if not dc then return end
-	local modes, eras, i = {}, {}, nil
-	if mc then
-		for i = 1, table.getn(mc) do
-			if mc[i] and IFObj_fnGetVis(mc[i]) then table.insert(modes, mc[i]) end
-		end
-	end
-	local el = custom_BuildEraList and custom_BuildEraList(this) or {}
-	for i = 1, table.getn(el) do
-		local b = el[i].box
-		if b and IFObj_fnGetVis(b) then table.insert(eras, b) end
-	end
-	local ml = bfmenu_PackRow(modes, dc.rowMax, function(o) return o.text end)
-	local erl = bfmenu_PackRow(eras, dc.rowMax, function(o) return o.Text_Era end)
-	local nm, ne = math.max(1, table.getn(ml)), math.max(1, table.getn(erl))
-	local ys = { DC.MODE_Y, DC.ERA_Y }
-	if nm + ne > 2 then
-		local p = (DC.ROWS_B - DC.ROWS_T) / (nm + ne - 1)
-		for i = 1, nm + ne do ys[i] = DC.ROWS_T + (i - 1) * p end
-	end
-	local function place(lines, first, fn)
-		local l, e
-		for l = 1, table.getn(lines) do
-			for e = 1, table.getn(lines[l]) do
-				fn(lines[l][e][1], lines[l][e][2], ys[first + l - 1])
-			end
-		end
-	end
-	-- (the mode checkboxes' container sits at y 0, so theirs is the line's)
-	place(ml, 1, function(o, x, y) IFObj_fnSetPos(o, x, y) end)
-	place(erl, nm + 1, function(o, x, y) IFObj_fnSetPos(o, dc.x0 + x, y - dc.zy - 30) end)
-	if this.bfm_lbl_mode then IFObj_fnSetPos(this.bfm_lbl_mode, dc.lblX, ys[1] - dc.zy - 9) end
-	if this.bfm_lbl_era then IFObj_fnSetPos(this.bfm_lbl_era, dc.lblX, ys[nm + 1] - dc.zy - 9) end
-end
-
--- Eras with several maps picked: the patch shows every era it knows
--- (custom_ShowHideEra skips its per-map check then), so eras no picked
--- map has (KotOR, ...) showed up, and each era kept the patch's default
--- name (Dark Times II's era as "123 Clone Wars"). Hide those, untick
--- them, and name the rest from the first picked map that has them, as
--- the one-map view does.
-function bfmenu_FilterEras(this)
-	if not (missionselect_listbox_contents and missionlist_ExpandEralist) then return end
-	local sel, _, m = {}
-	for _, m in ipairs(missionselect_listbox_contents) do
-		if type(m) == "table" and m.bSelected and m.mapluafile then table.insert(sel, m) end
-	end
-	if table.getn(sel) < 2 then return end
-	local has = {} -- era key -> first picked map with it
-	for _, m in ipairs(sel) do
-		local ok, list = pcall(missionlist_ExpandEralist, m.mapluafile)
-		local e
-		for _, e in ipairs((ok and type(list) == "table") and list or {}) do
-			if type(e) == "table" and e.key and not e.bIsWildcard and not has[e.key] then has[e.key] = m end
-		end
-	end
-	if next(has) == nil then return end -- (nothing known: leave the patch's list)
-	local y, er = 0
-	for _, er in ipairs(bfmenu_EraList(this)) do
-		local b = er.box
-		if b and er.key and IFObj_fnGetVis(b) then
-			if has[er.key] then
-				if custom_UpdateEraFields then pcall(custom_UpdateEraFields, b, has[er.key], er.key, false) end
-				if not this.bfm_dc and custom_location_era_y and b.x then
-					IFObj_fnSetPos(b, b.x, 16 * y + custom_location_era_y)
-				end
-				y = y + 1
-			else
-				IFObj_fnSetVis(b, nil)
-				if er.SetBool then pcall(er.SetBool, nil) end
-				er.bool = nil
-				if b.Check_Era then IFImage_fnSetTexture(b.Check_Era, "check_no") end
-			end
-		end
-	end
-end
-
-function bfmenu_EraHook()
-	local cur = custom_ShowHideEra
-	if type(cur) ~= "function" or cur == bfmenu_EraHook_fn then return end
-	bfmenu_EraHook_fn = function(this, a2, a3)
-		local r1, r2 = cur(this, a2, a3)
-		if type(this) == "table" then
-			pcall(bfmenu_FilterEras, this)
-			if this.bfm_dc then pcall(bfmenu_LayoutRows, this) end
-		end
-		return r1, r2
-	end
-	custom_ShowHideEra = bfmenu_EraHook_fn
-end
-
--- Run fn(this) after the global function `name` whenever its first
--- argument is one of our screens.
-local function bfmenu_After(name, fn)
-	local cur = _G[name]
-	if type(cur) ~= "function" or cur == _G["bfmenu_after_" .. name] then return end
-	local hook = function(...)
-		local r1, r2 = cur(unpack(arg))
-		if type(arg[1]) == "table" and arg[1].bfm_dc then pcall(fn, arg[1]) end
-		return r1, r2
-	end
-	_G["bfmenu_after_" .. name] = hook
-	_G[name] = hook
-end
-
 function bfmenu_DesignC(screen)
 	local M = bfmenu_WideMargin or 0
 	if M < 40 or not screen.MapListbox or not ifs_mspc_MapList_layout then return end
@@ -2304,25 +2130,7 @@ function bfmenu_DesignC(screen)
 	-- (and the small map preview, which would sit on the grid)
 	if screen.Map then screen.Map.x = -3000 end
 	if screen.EraListbox then screen.EraListbox.x = -3000 end
-	local function label(key, str, cy)
-		screen[key] = NewIFText { ScreenRelativeX = 0, ScreenRelativeY = 0,
-			x = X(DC.L), y = Y(cy) - 9, textw = 66, texth = 18,
-			halign = "left", valign = "vcenter", font = "gamefont_tiny", nocreatebackground = 1,
-			string = str }
-	end
-	local mc = screen.mode_checkbox
-	if mc then
-		label("bfm_lbl_mode", "ifs.missionselect.selectmode", DC.MODE_Y)
-		mc.x, mc.y = screen.bfm_dc.x0, Y(0) - 27 -- (its checkboxes' y: their line's)
-		for i = 1, table.getn(mc) do mc[i].x, mc[i].y = (i - 1) * 110, DC.MODE_Y end
-	end
-	if eras[1] then
-		label("bfm_lbl_era", "ifs.missionselect.selectera", DC.ERA_Y)
-		for i = 1, table.getn(eras) do
-			local b = eras[i].box
-			if b then b.x, b.y = screen.bfm_dc.x0 + (i - 1) * 150, Y(DC.ERA_Y) - 30 end
-		end
-	end
+	bfmenu_BuildRows(screen)
 
 	-- Settings: label at the start of the row, tabs placed when made
 	local ob = screen.option_buttons
@@ -2458,10 +2266,6 @@ function bfmenu_DesignC(screen)
 		end
 	end
 
-	-- runtime: rows re-laid whenever the screen re-stacks them
-	bfmenu_After("custom_ShowHideGameModes", bfmenu_LayoutRows)
-	bfmenu_After("custom_ShowHideGameModesMulti", bfmenu_LayoutRows)
-	bfmenu_After("ifs_missionselect_pcMulti_fnShowHostOptionButton", bfmenu_RowTabs)
 	if bfm_Settings.debug == "1" and not screen.bfm_dbgMouse then
 		screen.bfm_dbgMouse = 1
 		local hm = screen.HandleMouse

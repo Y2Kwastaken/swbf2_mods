@@ -135,14 +135,21 @@ files += sorted((root / "tools").glob("*.py"))
 files += [root / "tools" / "install.sh", root / "tools" / "Install.bat"]
 files += sorted((root / "src").glob("*.req"))
 files += sorted((root / "src" / "scripts").glob("*.lua"))
+files += [root / "haxe" / "build.hxml"] + sorted((root / "haxe" / "src").glob("*.hx"))
 files += sorted((root / "src" / "dll").glob("*.c"))
 files += sorted((root / "src" / "hud").glob("*.lvl"))
 files += sorted((root / "src" / "art").glob("*"))
 files += sorted((root / "docs" / "screenshots").glob("*.jpg"))
 files += sorted((root / "docs").glob("*.md"))
+# what the Haxe part is built with; build.sh looks for it next to the source folder
+bf2_haxe = root.parent / "bf2_haxe"
+shared = [bf2_haxe / "tools" / n for n in ("haxelua.py", "lua50.py", "shim.lua")]
+shared += [bf2_haxe / "lib" / "bf2lib" / "LuaTools.hx"] + sorted((bf2_haxe / "lib" / "menulib").glob("*.hx"))
 with zipfile.ZipFile(source, "w", zipfile.ZIP_DEFLATED) as z:
     for f in files:
         z.write(f, f"{TOP} source/{f.relative_to(root)}")
+    for f in shared:
+        z.write(f, f.relative_to(root.parent))
 
 for f in (release, source):
     print(f"== {f} ({f.stat().st_size} bytes)")

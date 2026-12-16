@@ -1,0 +1,39 @@
+package menulib;
+
+/** A list that belongs to the game's scripts. Use it like an array: the first item is 0
+	here, although it is 1 in Lua. **/
+abstract LuaList<T>(Dynamic) {
+	public var length(get, never):Int;
+
+	/** A table that is a list as well as something else, such as a box of checkboxes. **/
+	public static inline function of<T>(table:Null<{}>):LuaList<T>
+		return untyped __lua__("({0} or {})", table);
+
+	inline function get_length():Int
+		return untyped __lua__("_G.table.getn({0})", this);
+
+	@:arrayAccess public inline function get(index:Int):T
+		return untyped __lua__("{0}[{1}]", this, index + 1);
+
+	public inline function iterator():LuaListIterator<T>
+		return new LuaListIterator(this);
+}
+
+class LuaListIterator<T> {
+	final list:Dynamic;
+	final length:Int;
+	var index = 0;
+
+	public inline function new(list:Dynamic) {
+		this.list = list;
+		length = untyped __lua__("_G.table.getn({0})", list);
+	}
+
+	public inline function hasNext():Bool
+		return index < length;
+
+	public inline function next():T {
+		index++;
+		return untyped __lua__("{0}[{1}]", list, index);
+	}
+}

@@ -9,11 +9,10 @@
 Paths come from build.local next to this file (see README.md)."""
 import functools, os, re, shutil, struct, subprocess, sys, zipfile
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE + "/tools", HERE + "/../tools"]
-from lua50 import convert, Unsupported
+from haxelua import compile_haxe
 from lvltext import core_lvl, fnv, read_texts
 
 SHARED = ["setup_teams", "Objective", "MultiObjectiveContainer", "ObjectiveConquest", "ObjectiveCTF", "ObjectiveOneFlagCTF", "ObjectiveTDM", "ObjectiveAssault", "SoundEvent_ctf"]
-BIGGEST_INT = 2 ** 24            # whole numbers above this are rounded by the game
 
 def stop(msg): sys.exit("!! " + msg)
 def settings():
@@ -84,15 +83,6 @@ def addme(cfg):
 MENU_MODE = {"ass": "assault"}         # the one mode with two names
 
 def names(m): return [m["id"] + e + "_" + d for e, d in m["missions"]]
-
-def compile_haxe(project, b):
-    if subprocess.run(["haxe", "build.hxml"], cwd=project).returncode: sys.exit(1)
-    code = open(project + "/build/haxe.lua").read()
-    try: code = convert(code)
-    except Unsupported as e: stop("build/haxe.lua " + str(e))
-    for n in re.findall(r"(?<![\w.\"])\d{8,}(?![\w.])", code):
-        if BIGGEST_INT < int(n) and n not in ("2147483648", "2147483647", "2251798999999999"): print("== note: %s is too big for the game's numbers, it will be rounded" % n)
-    return open(HERE + "/tools/shim.lua").read() + code
 
 def describe(code, b):
     """Ask the compiled project what its Addon holds."""
@@ -261,7 +251,7 @@ def main():
     for tool in ("haxe", "luajit"):
         if not shutil.which(tool): stop("%s is not installed" % tool)
     shutil.rmtree(b, ignore_errors=True); os.makedirs(b + "/scripts")
-    code = compile_haxe(project, b); cfg = describe(code, b)
+    code = compile_haxe(project); cfg = describe(code, b)
     missions = write_scripts(cfg, code, b)
     try_out(cfg, missions, b)
     if "--check" in sys.argv: return

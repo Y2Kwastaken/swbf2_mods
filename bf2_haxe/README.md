@@ -166,6 +166,24 @@ Only the stock game:
 | `Pools.hx`, `Regions.hx` | memory sizes for land maps; code that runs when somebody enters a region |
 | `names/` | every unit in the stock side files, with its in-game name (generated). `...Parts` are repaints and packs: they can be loaded, not put on a team |
 
+## What is in lib/menulib
+
+For the main menus, which run in the same Lua as missions. So far it covers what
+`../modern_shell_ui/haxe` uses: changing screens that already exist. Buttons and whole
+screens of your own are not in it yet.
+
+| File | |
+| --- | --- |
+| `Element.hx`, `Text.hx`, `Image.hx` | what is on a screen: `moveTo`, `visible`, `setClickArea`, `setTexture`, `Text.create({...})` |
+| `Hooks.hx` | `Hooks.after("custom_ShowHideEra", screen -> ...)` runs your code after one of the menus' own functions; `share` makes yours callable from Lua |
+| `LuaList.hx`, `LuaMap.hx`, `LuaValue.hx` | the game's own tables: lists that start at 1, named entries, and 1 / nil for yes / no |
+| `MenuFunctions.hx` | the game's menu functions, under their own names |
+
+To use the parts of someone else's screen, describe them in an `extern class`, with the
+real name in `@:native`. Only the names and types, no code; see `PatchMenus.hx` there.
+
+A project without an `Addon` is compiled with `tools/haxelua.py <project> <out.lua>`.
+
 ## What is in lib/bfxlib
 
 For addons that use units of Battlefront Extreme 2.2. It only holds names; players need

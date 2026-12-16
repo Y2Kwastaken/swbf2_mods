@@ -193,6 +193,7 @@ A wrapper is put back whenever the game restores its own function.
 | Path | Contents |
 | --- | --- |
 | `src/scripts/custom_gc_11.lua` | Main menu script (built as `modern_shell_ui`): restyle, top bar, card screens, keyboard, list and page tweaks. |
+| `haxe/src/` | The part of the main menus written in [Haxe](../bf2_haxe/README.md) (built as `modern_shell_ui_haxe`): the Mode, Era and settings rows of Instant Action and Create Game. `custom_gc_11.lua` loads it. |
 | `src/scripts/user_script_11.lua` | In-game script (built as `modern_shell_ui_ingame`): textures, colours, class select, stats background. |
 | `src/*.req` | What goes into each `.lvl` (`build.sh` adds the accent-colour textures). |
 | `src/dll/bfm_dinput8.c` | The settings DLL (`dinput8.dll`). |
@@ -207,7 +208,8 @@ value.
 
 ## Building
 
-1. Install the SWBF2 Mod Tools, Wine, and Python 3 with Pillow. For `dinput8.dll`, also a 32-bit
+1. Install the SWBF2 Mod Tools, Wine, Haxe 4.3, and Python 3 with Pillow. The `bf2_haxe` folder
+   has to sit next to this one. For `dinput8.dll`, also a 32-bit
    Windows C compiler: `mingw32-gcc` on Fedora, `gcc-mingw-w64-i686` on Debian/Ubuntu. Without
    one, the build skips the DLL.
 2. Tell `build.sh` where things are, either as environment variables or in a `build.local` file next
