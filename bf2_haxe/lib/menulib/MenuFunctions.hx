@@ -27,6 +27,11 @@ extern class MenuFunctions {
 	/** The game's own kind of text, for functions with UStr in their name. **/
 	static function ScriptCB_tounicode(text:String):UnicodeText;
 
+	static function ScriptCB_ununicode(text:UnicodeText):String;
+
+	/** The text for a key. Without it: null if `orNull`, otherwise something to show that. **/
+	static function ScriptCB_getlocalizestr(key:String, orNull:LuaValue):Null<UnicodeText>;
+
 	static function ifelm_shellscreen_fnPlaySound(sound:Null<String>):Void;
 
 	static function NewIFContainer(options:{}):Element;
@@ -38,7 +43,7 @@ extern class MenuFunctions {
 	/** Makes the buttons of a layout, one under the other. **/
 	static function AddVerticalButtons(box:PopupButtons, layout:{}):Void;
 
-	/** Gives back the first button's tag and the buttons' width. **/
+	/** Gives back the first button's tag and the buttons' width. Skips the `skipped` ones. **/
 	static function ShowHideVerticalButtons(box:PopupButtons, layout:{}):Dynamic;
 
 	static function NewEditbox(options:{}):TextBox;

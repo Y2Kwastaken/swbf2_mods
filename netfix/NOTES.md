@@ -110,3 +110,52 @@ disassembly (not kept, about 60 MB):
   every send while receives continue: exactly the 2026-12-14 log. Also fits "can't
   rejoin" (lobby gone from the list). Unconfirmed until a 1.1 log shows the event.
 - 1.1: nops the je (2 bytes at 0x617e8c), logs both events and lobby id changes.
+
+## Second logged drop (2026-12-17, logs/2026-12-17_drop/, both on 1.1)
+- Same pattern as the first: the host stops all sends at once (00:10:00, 2 min 47 s into the
+  map), still reads the joiner's packets, and the joiner gives up 15 s later. 0 packets thrown away.
+- Not the lobby: the host's lobby id never changed and GOG reported nothing. So the lobby
+  loss above is a real weak spot, but not the cause of this drop.
+- Not a dropped player: masks stayed pending 3 / current 3, no drop, no close, no Lua error.
+- In neither drop did the host log its own 15 s timeout (0x5b9589) for the joiner.
+- What the host saw (told by the user, 2026-12-17): play goes on normally after the joiner is
+  gone, but the match never ends; it stays on the victory/defeat screen. So the match loop
+  (0x5323e0) is NOT stopped, and a stuck in-game movie (0x1e5616c) is ruled out.
+- So only the network part of the host's match stops: sends, the 15 s timeout, and the match
+  end, which waits for every connected player (0x5b50c0). Reads go on in any case, from the
+  main loop (0x53ae90 -> 0x52d510 -> 0x5cfa10 -> 0x5b2740).
+- Candidates, neither confirmed:
+  1. The network clock 0x1fa3d60 (float seconds, stepped in 0x5b2750 from
+     QueryPerformanceCounter) stops. 0x4199e0 returns 0 while the counter is behind its last
+     value. Timeouts then never fire, and the send budget 0x1e62e90 only drains with the clock:
+     at the logged ~9.3 KB/s it passes its limit (518144 bits, if the default rate 0x7e8024
+     is in use) after ~7 s, and all state sends stop at once. Why the clock would stop is unknown.
+  2. The local host index 0x1e62f0c goes to -1 while 0x1e57a0d is 0: 0x5323e0 (at 0x5328fc)
+     then skips 0x5b9340, so no clock, sends or timeouts. The only writers found (0x5b86c0
+     callers) look like session setup/join code; not traced fully.
+- To log next: 0x1fa3d60, 0x1e62e90, 0x1e62f0c, 0x1e57a0d, 0x1eaed34, the sim frame
+  0x1fa8798, 0x1e5600a (match over) and QueryPerformanceCounter.
+- 1.2 (built 2026-12-17, not yet run in a game): hook at the start of 0x5b2750 rebases the
+  clock's last step (0x7ec248) when the running total (0x1ecd9e0) is behind it, puts back the
+  last good value if the clock isn't a number, logs "CLOCK: STUCK" for any other standstill,
+  and logs the values above once a second as "net:". Candidate 2 is only logged, not fixed.
+
+## 1.2 in a real match (2026-12-17, logs/2026-12-17_hud_editor/)
+- Candidate 1 (clock) is it: at 14:01:37 the host's QueryPerformanceCounter gave one bad reading
+  about 23.9 h (~200 * 2^32 ticks) too high, then went back to normal. Without 1.2 the clock would have
+  stood still for that long. 1.2 restarted it; the match played on ~2 min to its normal map change.
+- Later freeze (14:06:20) is not a network fault: the host's sim tick stops at 3262 while the clock runs
+  on. Screenshot shows the game's built-in HUD editor ("Transforms" list, HUDEditHeap 0x565190)
+  open on the host. Joiner timed out on the host at 14:06:50. The editor (0x546d30) calls the
+  pause function 0x5334d0 (sets 0x1e5605e), which stops the match online too.
+- 1.3 (built 2026-12-17, not yet run in a game): 0x5334d0 ignores the HUD editor in network games, logs
+  every other pause there, and "net:" shows the pause flag.
+- HUD editor opening: mode at 0x7e6900 (1 = off, 2-4 = open). 0x545020 applies it when it differs from the
+  editor's own mode (+0x2c). While off, the editor reads no keys, and the only code found writing 0x7e6900 is the
+  editor's own mode switch (0x546e80). So nothing found in the stock exe opens it; 1 -> 3 is a single changed bit.
+  Suspects: stray memory write, faulty RAM/CPU on the host PC, or other software. Unproven.
+- Correction: a bad QueryPerformanceCounter reading at 14:01:37 was an inference. The raw counter logged 0.6 s
+  before and 0.4 s after was normal. 1.2 only saw total (0x1ecd9e0) < step (0x7ec248), by ~200 * 2^32, i.e. ~200 in a
+  high dword: a stray write to 0x7ec24c or 0x1ecd9e4 fits as well. 0x7ec24c and the editor mode 0x7e6900 are both in the
+  game's static data, ~23 KB apart. Drops also happen with random hosts (user), so a game bug corrupting memory on the
+  host fits better than one faulty PC. Unproven; next: catch the writer with hardware breakpoints on both addresses.

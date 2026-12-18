@@ -9,7 +9,11 @@ import bf2lib.LuaTools;
 	(when its script "popup_prompt" has run). **/
 abstract class Popup {
 	static inline final CANCEL = "no";
+
+	/** For the window's first size, before its buttons are made. **/
 	static inline final BUTTON_HEIGHT = 36;
+
+	static inline final BELOW_BUTTONS = 10;
 
 	/** True while any pop-up or text box is in use; the keys and the mouse are for that. **/
 	public static function isAnyOpen():Bool
@@ -63,21 +67,23 @@ abstract class Popup {
 		answer(window, button < 0 ? null : button);
 	}
 
-	/** Opens the window. `space` is extra height for something between title and buttons. **/
-	function show(window:PopupWindow, title:String, buttons:Array<String>, selected:Int, minWidth:Float, space:Float):Void {
+	/** Opens the window. `space` is extra height for something between title and buttons.
+		With fewer names than there are buttons, the rest of the buttons are hidden. **/
+	function show(window:PopupWindow, title:String, buttons:Array<String>, selected:Int, minWidth:Float, space:Float, cancel = "Cancel"):Void {
+		for (i => tag in tags) window.buttons[tag].skipped = LuaValue.flag(i >= buttons.length);
 		window.activate(window, LuaValue.flag(true));
 
 		final width = ButtonsWidth.of(window.buttons, buttonLayout());
-		final height = BUTTON_HEIGHT * (tags.length + 1);
+		final height = buttonStep() * (buttons.length + 1);
 		window.minWidth = Math.max(minWidth, (width < 100 ? buttonWidth : width) + 40);
-		window.buttonSpace = height + 20 + space;
-		window.title.y2 = -(height + 90 + space) * 0.5;
+		window.buttonSpace = height + BELOW_BUTTONS + space;
+		window.title.y2 = -(height + 24 + space) * 0.5; // the window's middle is the screen's
 
-		for (i => tag in tags) {
-			window.buttons[tag].setText(buttons[i]);
-			window.buttons[tag].setSelected(false);
+		for (i => name in buttons) {
+			window.buttons[tags[i]].setText(name);
+			window.buttons[tags[i]].setSelected(false);
 		}
-		window.buttons[CANCEL].setText("Cancel");
+		window.buttons[CANCEL].setText(cancel);
 		window.buttons[CANCEL].setSelected(false);
 		final current = window.buttons[tags[selected]];
 		window.currentButton = tags[selected];
@@ -106,6 +112,13 @@ abstract class Popup {
 			y2: y,
 			flashy: 0,
 		}));
+
+	/** From one button to the next, as ShowHideVerticalButtons does it. (The game works both
+		out when it makes the buttons.) **/
+	function buttonStep():Float {
+		final layout:ButtonLayout = cast buttonLayout();
+		return (layout.height ?? 40) + (layout.gap ?? 0);
+	}
 
 	function buttonLayout():{} {
 		if (layout == null) {
@@ -158,6 +171,11 @@ extern class TextBoxPart extends Element {
 abstract PopupButtons(PopupButtonsBox) {
 	@:arrayAccess inline function get(tag:String):Button
 		return untyped __lua__("{0}[{1}]", this, tag);
+}
+
+private extern class ButtonLayout {
+	@:native("yHeight") final height:Null<Float>;
+	@:native("ySpacing") final gap:Null<Float>;
 }
 
 private extern class PopupButtonsBox extends Element {

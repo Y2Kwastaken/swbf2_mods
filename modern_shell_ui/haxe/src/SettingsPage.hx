@@ -1,5 +1,6 @@
 import menulib.Button;
 import menulib.MenuFunctions;
+import menulib.Popup;
 import menulib.Screen;
 import menulib.Text;
 
@@ -38,6 +39,16 @@ class SettingsPage {
 			choices: [{value: "on", name: "On"}, {value: "off", name: "Off"}],
 		},
 		{
+			setting: InstantActionSpace,
+			name: "Instant Action space maps",
+			choices: [{value: "show", name: "Show"}, {value: "hide", name: "Hide"}],
+		},
+		{
+			setting: InstantActionEras,
+			name: "Instant Action eras",
+			window: {open: changed -> HiddenEras.choose(changed), summary: HiddenEras.summary},
+		},
+		{
 			setting: HudSize,
 			name: "HUD size (in game)",
 			choices: [{value: "100", name: "100%"}, {value: "85", name: "85%"}, {value: "70", name: "70%"}],
@@ -53,7 +64,7 @@ class SettingsPage {
 	static inline final LEFT = -330;
 	static inline final WIDTH = 660;
 	static inline final FIRST_ROW_Y = -150;
-	static inline final ROW_HEIGHT = 54;
+	static inline final ROW_HEIGHT = 42;
 	static inline final CHOICE_X = 110;
 	static inline final CHOICE_WIDTH = 260;
 	static inline final CHOICE_HEIGHT = 34;
@@ -84,7 +95,7 @@ class SettingsPage {
 			});
 			final button = Button.createPlain({
 				tag: row.tag,
-				text: row.current().name,
+				text: row.text(),
 				x: CHOICE_X,
 				y: y,
 				width: CHOICE_WIDTH,
@@ -112,9 +123,14 @@ class SettingsPage {
 		is not on a setting. **/
 	static function change(screen:Screen, step:Int):Bool {
 		final row = Lambda.find(rows, row -> row.tag == screen.currentButton);
-		if (row == null) return false;
-		final saved = row.change(step);
+		if (row == null || Popup.isAnyOpen()) return false;
 		MenuFunctions.ifelm_shellscreen_fnPlaySound(screen.acceptSound);
+		if (row.window != null) row.window.open(saved -> showChange(screen, row, saved));
+		else showChange(screen, row, row.change(step));
+		return true;
+	}
+
+	static function showChange(screen:Screen, row:SettingRow, saved:Bool):Void {
 		showChoice(screen, row);
 		showNote(screen, if (!Settings.canSave()) {
 			"Changed for now, not saved: dinput8.dll from Modern Shell UI is missing from GameData.";
@@ -125,11 +141,10 @@ class SettingsPage {
 		} else {
 			"Saved.";
 		});
-		return true;
 	}
 
 	static function showChoice(screen:Screen, row:SettingRow):Void
-		screen.center.button(row.tag).setText(row.current().name);
+		screen.center.button(row.tag).setText(row.text());
 
 	static function showNote(screen:Screen, note:String):Void
 		screen.center.text(NOTE).setText(note);
@@ -155,7 +170,10 @@ private class SettingRow {
 	public final name:String;
 
 	/** What you can choose from. The first one also stands for a value that is not in here. **/
-	public final choices:Array<{value:String, name:String}>;
+	public final choices:Array<{value:String, name:String}> = [];
+
+	/** For a setting with a window of its own, instead of `choices`. **/
+	public final window:Null<SettingWindow> = null;
 
 	/** Changes only show the next time the game starts. **/
 	public final needsRestart:Bool = false;
@@ -163,8 +181,9 @@ private class SettingRow {
 	/** Of its button. **/
 	public var tag(get, never):String;
 
-	public function current():{value:String, name:String}
-		return choices[index()];
+	/** What its button says. **/
+	public function text():String
+		return window == null ? choices[index()].name : window.summary();
 
 	/** Picks the choice `step` further, and saves it. False if that did not work. **/
 	public function change(step:Int):Bool {
@@ -180,4 +199,12 @@ private class SettingRow {
 
 	function get_tag():String
 		return "bfm_set_" + (setting : String);
+}
+
+private typedef SettingWindow = {
+	/** `changed` runs after each change, with whether it was saved. **/
+	final open:(changed:(saved:Bool) -> Void) -> Void;
+
+	/** The setting in a few words. **/
+	final summary:() -> String;
 }

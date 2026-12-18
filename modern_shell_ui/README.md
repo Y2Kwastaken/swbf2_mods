@@ -5,7 +5,8 @@ Runs on top of the <b>Unofficial v1.3 patch</b>. No game or patch files are repl
 
 ![Singleplayer mode cards](docs/screenshots/singleplayer.jpg)
 
-> **Status: v1.3.** Every part listed below works and was checked in game. Multiplayer Create and
+> **Status: v1.4.** Every part listed below was checked in game, except that the new Instant Action
+> settings (space maps and eras) were only partly checked. Multiplayer Create and
 > Leaderboard have not yet been checked in widescreen.
 > It's built and tested on Linux (Proton). It's plain game data, so it should behave the same on Windows.
 
@@ -40,6 +41,10 @@ Runs on top of the <b>Unofficial v1.3 patch</b>. No game or patch files are repl
   - Start screen: the mode cards, or straight into Instant Action.
   - Background: the modern one, or the game's own art.
   - Remember map picks: Instant Action and Create Game keep your ticked modes, eras and playlist.
+  - Instant Action space maps: Hide leaves them out of the map list there. Create Game keeps them,
+    and so do playlists and saved setups that have them.
+  - Instant Action eras: opens a list of the eras your maps have, to hide the ones you don't play.
+    Maps that only have hidden eras go too. Create Game, playlists and setups keep them.
   - HUD size (in game): 70% (the default), 85% or 100%. The corner panels (weapons and health,
     minimap and objectives, team scores) shrink toward their corners; text keeps its full size and
     the crosshair stays as it is. Applies from the next map. Needs `dinput8.dll`, which also makes
@@ -224,7 +229,7 @@ The game runs **Lua 5.0**. `bf2_haxe/tools/haxelua.py` turns what Haxe writes in
    ```sh
    ./build.sh            # -> build/out/: modern_shell_ui*.lvl, slots/, dinput8.dll, installers
    ./build.sh --install  # build, then run install.sh on SWBF2_GAMEDATA
-   ./build.sh --dist     # build, then make dist/Modern_Shell_UI_v1.3.zip (+ _source.zip)
+   ./build.sh --dist     # build, then make dist/Modern_Shell_UI_v1.4.zip (+ _source.zip)
    ```
 
    The first run creates a separate Wine prefix (`~/.wine-bf2modtools`). That can take a few

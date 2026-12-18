@@ -193,7 +193,10 @@ class Widescreen {
 			script = scriptBefore;
 			isScriptCompatible = before.script;
 			isCompatible = before.now;
-			if (name == "popup_prompt") Hooks.attempt("making the pop-ups", SetupButtons.makePopups);
+			if (name == "popup_prompt") Hooks.attempt("making the pop-ups", () -> {
+				SetupButtons.makePopups();
+				HiddenEras.makePopup();
+			});
 		};
 	}
 

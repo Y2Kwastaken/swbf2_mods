@@ -54,6 +54,7 @@ class Picks {
 		final all:LuaList<MapEntry> = LuaList.of(cast PatchMenus.missionselect_listbox_contents);
 		for (map in all)
 			if (map.luaFile != null) known[map.luaFile] = map;
+		for (map in InstantActionMaps.hidden) known[map.luaFile] = map;
 
 		final max = screen.maxMaps ?? MAX_MAPS;
 		final maps = [];

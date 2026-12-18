@@ -1,4 +1,4 @@
-swbf2_netfix 1.1
+swbf2_netfix 1.3
 For Star Wars Battlefront II (2005) Classic, Steam version. Separate from any
 other mod; works with or without the Unofficial 1.3 patch and Modern Shell UI.
 
@@ -12,6 +12,13 @@ WHAT IT DOES
     moment, the game leaves it and quietly stops sending to everyone while
     still receiving, so everyone else drops 15 s later. It now keeps sending.
     (The match may still vanish from the server list until the next one.)
+  - (1.2) The game's network code runs on its own clock. If that clock is
+    knocked back or broken, the host stops sending, never times anyone out,
+    and the match can't end. It's now put right at once, and logged as
+    "CLOCK".
+  - (1.3) The game's built-in HUD editor (a green list on the left) pauses the
+    match when it opens, even online. If it opened on the host, everyone else
+    dropped. It can't pause an online match anymore; logged as "PAUSE".
   Logs (GameData/swbf2_netfix.log; the previous run is kept as .log.old):
   - every script (Lua) error, e.g. a mod's end-of-match script failing
   - every time the host drops a player, and why (timeout, boot, map load...)
@@ -22,17 +29,19 @@ WHAT IT DOES
     closes, and when a player is dropped: the last 160 packets before it
     (size, which game code sent it, first bytes). Also the host's player list
     flags whenever they change. Expect "QUIET" at every map load; that's normal.
+  - (1.2) once a second in an online match ("net:"): the network clock and the
+    other values that decide whether the host sends and times players out.
 
   It checks the game's code before changing anything; if the exe isn't the
   expected one it changes nothing and says so in the log.
 
 INSTALL (everyone who plays together; the host matters most)
   Copy dsound.dll into the game's GameData folder, next to BattlefrontII.exe.
-  Updating from 1.0: just replace dsound.dll.
+  Updating from an older version: just replace dsound.dll.
   Linux / Steam Deck: the game won't load it unless you add this to the
   game's Steam launch options:  WINEDLLOVERRIDES="dsound=n,b" %command%
   (with gamescope, put it before gamescope, not after the --).
-  The log's first line should read "swbf2_netfix 1.1 loaded".
+  The log's first line should read "swbf2_netfix 1.3 loaded".
 
 WHEN SOMETHING BREAKS
   Note the time, finish playing, then send GameData/swbf2_netfix.log (and the

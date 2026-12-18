@@ -56,6 +56,7 @@ class ModernShell {
 			MapSelect.arrange(cast screen);
 			RememberedPicks.start(cast screen, name == InstantAction ? "sp" : "mp");
 			EraFilter.start();
+			InstantActionMaps.start();
 		});
 		Widescreen.place(screen);
 

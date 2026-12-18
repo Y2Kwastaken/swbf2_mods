@@ -25,6 +25,18 @@
  *     game stops sending to someone it still hears, or nothing arrives from
  *     anyone for 1.5 s), the last 160 packets: time, direction, size, the
  *     game code that sent it, and its first 16 bytes.
+ *  7. (1.2) Network clock. The game's network code runs on its own clock. If
+ *     Windows' timer ever steps back, that clock stands still until the timer
+ *     has caught up, and a clock that isn't a number stays that way. While it
+ *     stands still nobody times out, and the host stops sending once its send
+ *     budget (which only empties as the clock moves) is full. Both are put
+ *     right at once and logged. Seen in a real match 2026-12-17.
+ *  8. (1.2) Once a second while online: that clock and the other values the
+ *     host's sending and timeouts depend on, overall and per player.
+ *  9. (1.3) The game's built-in HUD editor pauses the match when it opens,
+ *     online too. On the host that stops all sending, and everyone else drops
+ *     15 s later. Online, the editor can no longer pause the match. Every
+ *     pause during an online match is logged.
  *
  * Addresses are for BattlefrontII.exe as shipped on Steam (PE32, base 0x400000).
  * See NOTES.md.
@@ -35,7 +47,7 @@
 #include <string.h>
 #include <intrin.h>
 
-#define VERSION "1.1"
+#define VERSION "1.3"
 
 /* ---------- log ---------- */
 
@@ -162,6 +174,7 @@ void lua_err_stub(void);
 static void dump(const char *why);
 static void lobby_watch(const char *when);
 static void patch_lobby(void);
+static void net_state(void);
 
 /* ---------- 3. player drops ---------- */
 
@@ -334,10 +347,10 @@ static void dump(const char *why)
 		for (j = 0; j < h->n; j++) snprintf(hex + 3 * j, 4, "%02x ", h->head[j]);
 		hex[3 * h->n] = 0;
 		if (h->out)
-			log_line("  %7.3f s  OUT peer %u  %4u B  from %06x %06x %06x  %s", -(now - h->t) / 1000.0,
+			log_line("  %7.3f s  OUT peer %u  %4u B  from %06x %06x %06x  %s", -(double)(now - h->t) / 1000.0,
 				h->peer + 1, h->size, h->ret[0], h->ret[1], h->ret[2], hex);
 		else
-			log_line("  %7.3f s  in  peer %u  %4u B  %s", -(now - h->t) / 1000.0, h->peer + 1, h->size, hex);
+			log_line("  %7.3f s  in  peer %u  %4u B  %s", -(double)(now - h->t) / 1000.0, h->peer + 1, h->size, hex);
 	}
 	log_line("history end");
 }
@@ -392,6 +405,7 @@ static void report(void)
 	} else if (now - g_lastInAny < 500) g_quietDumped = 0;
 	if (now - g_lastReport < 1000) return;
 	g_lastReport = now;
+	net_state();
 	for (i = 0; i < g_npeers; i++) {
 		struct peer *p = &g_peers[i];
 		DWORD quiet = now - p->lastIn;
@@ -539,6 +553,196 @@ __asm__(
 	"ret\n\t");
 void recv_stub(void);
 
+/* ---------- 7. network clock ---------- */
+
+/* 0x5b2750 moves the clock on: it adds the time since its last call (from
+   QueryPerformanceCounter) to a running total, and once the total is 10 ms past
+   the clock's last step, adds the difference to the clock. */
+#define CLOCK_BITS (*(volatile uint32_t *)0x1fa3d60) /* float, seconds */
+#define CLOCK_STEP (*(volatile uint64_t *)0x7ec248)  /* total at the last step */
+#define CLOCK_TOTAL (*(volatile uint64_t *)0x1ecd9e0)
+#define CLOCK_TOTAL_PTR (*(volatile uint32_t *)0x7ec250)
+
+static unsigned g_clockCalls, g_clockFixes;
+
+static float as_float(uint32_t bits)
+{
+	float f;
+	memcpy(&f, &bits, 4);
+	return f;
+}
+
+static int is_number(uint32_t bits) { return (bits & 0x7f800000) != 0x7f800000; }
+
+static void clock_fixed(const char *what)
+{
+	g_clockFixes++;
+	if (g_clockFixes <= 50) log_line("CLOCK: %s", what);
+	else if (g_clockFixes == 51) log_line("CLOCK: (more than 50 fixes, no longer logged)");
+}
+
+/* Called at the start of 0x5b2750, on the game's thread. */
+__attribute__((used)) static void __cdecl on_clock(void)
+{
+	static uint32_t good, seen;
+	static uint64_t seenStep;
+	static DWORD movedAt;
+	static int stuckLogged;
+	DWORD now = GetTickCount();
+	uint64_t total = CLOCK_TOTAL, step = CLOCK_STEP;
+	uint32_t bits = CLOCK_BITS;
+	char what[160];
+
+	g_clockCalls++;
+	/* The total can only be behind the last step if the timer stepped back. */
+	if (total < step) {
+		LARGE_INTEGER f;
+		QueryPerformanceFrequency(&f);
+		CLOCK_STEP = total;
+		snprintf(what, sizeof what, "the timer stepped back %.3f ms, network clock restarted at %.2f s",
+			(double)(int64_t)(step - total) * 1000.0 / (double)f.QuadPart, as_float(bits));
+		clock_fixed(what);
+	}
+	if (is_number(bits)) good = bits;
+	else {
+		CLOCK_BITS = good;
+		snprintf(what, sizeof what, "the network clock was not a number (%08x), put back to %.2f s",
+			(unsigned)bits, as_float(good));
+		clock_fixed(what);
+		bits = good;
+	}
+	/* Standing still for any other reason: only logged. */
+	if (bits != seen || !movedAt) {
+		if (stuckLogged) log_line("CLOCK: moving again, at %.2f s", as_float(bits));
+		if (movedAt && as_float(bits) < as_float(seen))
+			log_line("clock: went from %.2f s to %.2f s (normal when a map loads)", as_float(seen), as_float(bits));
+		seen = bits;
+		seenStep = step;
+		movedAt = now;
+		stuckLogged = 0;
+	} else if (now - movedAt > 1000 && !stuckLogged) {
+		log_line("CLOCK: STUCK at %.2f s for %.1f s (timer steps %s)", as_float(bits),
+			(now - movedAt) / 1000.0, step != seenStep ? "continue" : "stopped too");
+		stuckLogged = 1;
+	}
+}
+
+/* entry of 0x5b2750: 55 8B EC 83 E4 F8 (the caller may keep values in the xmm
+   registers, so they are saved too) */
+__asm__(
+	".globl _clock_stub\n"
+	"_clock_stub:\n\t"
+	"pushal\n\t"
+	"pushfl\n\t"
+	"subl $128, %esp\n\t"
+	"movups %xmm0, (%esp)\n\t"
+	"movups %xmm1, 16(%esp)\n\t"
+	"movups %xmm2, 32(%esp)\n\t"
+	"movups %xmm3, 48(%esp)\n\t"
+	"movups %xmm4, 64(%esp)\n\t"
+	"movups %xmm5, 80(%esp)\n\t"
+	"movups %xmm6, 96(%esp)\n\t"
+	"movups %xmm7, 112(%esp)\n\t"
+	"call _on_clock\n\t"
+	"movups (%esp), %xmm0\n\t"
+	"movups 16(%esp), %xmm1\n\t"
+	"movups 32(%esp), %xmm2\n\t"
+	"movups 48(%esp), %xmm3\n\t"
+	"movups 64(%esp), %xmm4\n\t"
+	"movups 80(%esp), %xmm5\n\t"
+	"movups 96(%esp), %xmm6\n\t"
+	"movups 112(%esp), %xmm7\n\t"
+	"addl $128, %esp\n\t"
+	"popfl\n\t"
+	"popal\n\t"
+	"pushl %ebp\n\t"
+	"movl %esp, %ebp\n\t"
+	"andl $0xfffffff8, %esp\n\t"
+	"pushl $0x5b2756\n\t"
+	"ret\n\t");
+void clock_stub(void);
+
+static void patch_clock(void)
+{
+	if (bytes_are(0x5b2750, "\x55\x8B\xEC\x83\xE4\xF8\x83\xEC\x0C\x53\x56\x57", 12) &&
+		bytes_are(0x4199e0, "\x55\x8B\xEC\x51\x8B\x41\x08", 7) && CLOCK_TOTAL_PTR == 0x1ecd9e0) {
+		write_jmp(0x5b2750, (void *)clock_stub, 6);
+		log_line("clock fix: on");
+	} else log_line("clock fix: code not as expected, off");
+}
+
+/* ---------- 8. what sending and timeouts depend on ---------- */
+
+#define U8(a) (*(volatile uint8_t *)(a))
+#define U32(a) (*(volatile uint32_t *)(a))
+#define F32(a) ((double)*(volatile float *)(a))
+
+static void net_state(void)
+{
+	static unsigned lastCalls;
+	LARGE_INTEGER q;
+	uint64_t mask = *(volatile uint64_t *)0x1fa6598;
+	int i, shown = 0;
+	if (!U8(0x1e62ea9)) return; /* not in a network game */
+	QueryPerformanceCounter(&q);
+	log_line("net: clock %.2f (%u calls)  budget used %.0f of %u  tick %u  host no. %d  local %u  loading %x  match over %u  movie %u  paused %u  timer %llu",
+		F32(0x1fa3d60), g_clockCalls - lastCalls, F32(0x1e62e90), (unsigned)(U32(0x7e8024) / 20),
+		(unsigned)U32(0x1fa8798), (int)U32(0x1e62f0c), U8(0x1e57a0d), (unsigned)U32(0x1eaed34),
+		U8(0x1e5600a), (unsigned)U32(0x1e5616c), U8(0x1e5605e), (unsigned long long)q.QuadPart);
+	lastCalls = g_clockCalls;
+	for (i = 0; i < 0x40 && shown < 8; i++) {
+		uintptr_t c = 0x1ecc0c0 + i * 0x60, p = 0x1ecdaa0 + i * 0x208;
+		if (!U8(c)) continue;
+		shown++;
+		log_line("net:   player %d%s  last heard %.2f  next send tick %u  owner %d  in flight %u %u of %u  ping %.3f+%.3f  leaving %u",
+			i + 1, mask >> i & 1 ? "" : " (not in match)", F32(c + 0x3c), (unsigned)U32(p + 0x24),
+			(int)U32(p + 0x12c), (unsigned)U32(p + 0x1b4), (unsigned)U32(p + 0x1b8), (unsigned)U32(p + 0x1b0),
+			F32(p + 0x1c4), F32(p + 0x1c8), U8(p + 0x14d));
+	}
+}
+
+/* ---------- 9. pause ---------- */
+
+/* 0x5334d0 is the game's "pause": it only sets 0x1e5605e to 1. The HUD editor
+   calls it from 0x546d30. */
+__attribute__((used)) static void __cdecl on_pause(uintptr_t ret)
+{
+	int editor = ret >= 0x546d30 && ret < 0x546f60;
+	if (U8(0x1e62ea9)) { /* in a network game */
+		static uintptr_t lastRet;
+		static DWORD lastAt;
+		DWORD now = GetTickCount();
+		if (ret != lastRet || now - lastAt > 5000)
+			log_line("PAUSE: %s (from 0x%x)", editor ? "the HUD editor tried to pause the match, blocked" :
+				"the game paused the match", (unsigned)ret);
+		lastRet = ret;
+		lastAt = now;
+		if (editor) return;
+	}
+	U8(0x1e5605e) = 1;
+}
+
+__asm__(
+	".globl _pause_stub\n"
+	"_pause_stub:\n\t"
+	"pushal\n\t"
+	"pushfl\n\t"
+	"pushl 36(%esp)\n\t"      /* return address */
+	"call _on_pause\n\t"
+	"addl $4, %esp\n\t"
+	"popfl\n\t"
+	"popal\n\t"
+	"ret\n\t");
+void pause_stub(void);
+
+static void patch_pause(void)
+{
+	if (bytes_are(0x5334d0, "\xC6\x05\x5E\x60\xE5\x01\x01\xC3", 8)) {
+		write_jmp(0x5334d0, (void *)pause_stub, 8);
+		log_line("pause fix: on");
+	} else log_line("pause fix: code not as expected, off");
+}
+
 static void install(void)
 {
 	if (!bytes_are(0x400000, "MZ", 2) || !bytes_are(0x617bb0, "\xFF\x15\x90\xB0\x76\x00\x85\xC0", 8)) {
@@ -560,6 +764,8 @@ static void install(void)
 		write_jmp(0x5b2af0, (void *)close_stub, 6);
 		log_line("connection-close log: on");
 	} else log_line("connection-close log: code not as expected, off");
+	patch_clock();
+	patch_pause();
 	if (bytes_are(0x618250, "\x55\x8B\xEC\x83\xE4\xF8", 6)) {
 		write_jmp(0x618250, (void *)recv_stub, 6);
 		log_line("packet log: on (starts with the first online match)");
@@ -670,6 +876,6 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved)
 		open_log(inst);
 		log_line("swbf2_netfix " VERSION " loaded");
 		install();
-	}
+	} else if (reason == DLL_PROCESS_DETACH) log_line("game closed");
 	return TRUE;
 }

@@ -12,6 +12,8 @@ class Settings {
 		StartScreen => "cards",
 		Background => "modern",
 		RememberPicks => "on",
+		InstantActionSpace => "show",
+		InstantActionEras => "",
 		HudSize => "70",
 		HudPanels => "off",
 	];

@@ -5,6 +5,10 @@ enum abstract Setting(String) to String {
 	var StartScreen = "start";
 	var Background = "background";
 	var RememberPicks = "remember";
+	var InstantActionSpace = "ia_space";
+
+	/** Those that are hidden, see `HiddenEras`. **/
+	var InstantActionEras = "ia_eras_hidden";
 
 	// (dinput8.dll reads these two itself)
 	var HudSize = "hud";

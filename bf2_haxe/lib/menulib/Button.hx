@@ -29,6 +29,9 @@ extern class Button extends Element {
 	@:native("link_left") var left:Null<String>;
 	@:native("link_right") var right:Null<String>;
 
+	/** In a pop-up: leaves it out, and the next one takes its place. **/
+	@:native("hidden") var skipped:LuaValue;
+
 	extern inline function setText(text:String):Void
 		MenuFunctions.RoundIFButtonLabel_fnSetUString(this, MenuFunctions.ScriptCB_tounicode(text));
 

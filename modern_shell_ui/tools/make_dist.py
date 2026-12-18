@@ -7,7 +7,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-VERSION = "1.3"
+VERSION = "1.4"
 NAME = "Modern_Shell_UI"
 TOP = "Modern Shell UI"
 
@@ -93,9 +93,11 @@ WHAT IT CHANGES
   - "Last played" tag, tidier lists, Options order, compact Profile screen,
     new warm charcoal background.
   - Pause menu, in-game options, class select and end-of-match stats restyled.
-  - Options > Modern UI: accent colour (amber, blue, green, red), start
+  - Options > Modern UI: accent color (amber, blue, green, red), start
     screen (mode cards or Instant Action), background (modern or the game's
     own), remember map picks.
+  - (1.4) Options > Modern UI can hide the space maps, and eras you don't
+    play, in Instant Action. Create Game still lists everything.
   - Instant Action and Create Game remember your ticked modes, eras and
     playlist. Save setup / Load setup keep three named setups, shared
     between the two.

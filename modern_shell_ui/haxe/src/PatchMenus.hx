@@ -22,7 +22,15 @@ extern class PatchMenus {
 	static function missionlist_ExpandEralist(mapLuaFile:String):LuaList<MapEra>;
 
 	/** The map list. **/
-	static final missionselect_listbox_contents:Null<LuaList<MapEntry>>;
+	static var missionselect_listbox_contents:Null<LuaList<MapEntry>>;
+
+	/** Every era the patch knows. **/
+	static final gMapEras:Null<LuaList<PatchEra>>;
+
+	static final gMapModes:Null<LuaList<PatchMode>>;
+
+	/** All of Instant Action's maps. **/
+	static final sp_missionselect_listbox_contents:Null<LuaList<MapEntry>>;
 
 	static var gPickedMapList:Null<LuaList<PlaylistEntry>>;
 	static final ifs_mspc_PlayList_layout:Null<ListLayout>;
@@ -172,6 +180,27 @@ extern class PlaylistEntry {
 	@:native("Team1") final team1:Null<String>;
 	@:native("Team2") final team2:Null<String>;
 	@:native("bIsRemoveAll") final isRemoveAll:LuaValue;
+}
+
+extern class PatchEra {
+	/** Such as "era_c": a map with this era has that. **/
+	final key:String;
+
+	/** Such as "c": a map with conquest in this era has "mode_con_c". **/
+	@:native("subst") final letter:String;
+
+	@:native("showstr") final nameKey:String;
+}
+
+extern class PatchMode {
+	/** Such as "mode_con" **/
+	final key:String;
+}
+
+/** What an addon wants an era to be called on its map. **/
+extern class EraChange {
+	/** A key into the game's text, or the name itself. **/
+	final name:Null<String>;
 }
 
 extern class MapEra {
