@@ -207,7 +207,7 @@ def pack(cfg, missions, b):
     if not os.path.isdir(tools): stop("Mod Tools not found at %s (BF2_MODTOOLS in build.local)" % mt)
     if not G: stop("set SWBF2_GAMEDATA in build.local (the game's own text is read from there)")
     prefix = os.path.expanduser("~/.wine-bf2modtools")
-    if not os.path.exists(prefix + "/drive_c/windows/syswow64/kernel32.dll"): stop("run modern_shell_ui/build.sh once first (it makes the Wine prefix)")
+    if not os.path.exists(prefix + "/drive_c/windows/syswow64/kernel32.dll"): stop("run vanilla_plus_menus/build.sh once first (it makes the Wine prefix)")
     env = dict(os.environ, WINEPREFIX=prefix, WINEDEBUG="-all", WINEDLLOVERRIDES="mscoree,mshtml=;winex11.drv,winewayland.drv=")
     out = b + "/addon/" + cfg["id"]
     for d in ("mission", "munged", "addme", "addon/%s/data/_LVL_PC" % cfg["id"]): os.makedirs(b + "/" + d)

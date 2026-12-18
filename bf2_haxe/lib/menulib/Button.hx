@@ -76,6 +76,9 @@ extern class ButtonLabel extends Text {
 	@:native("bgright") var backgroundRight:String;
 	@:native("bg_width") var backgroundWidth:Float;
 
+	/** Moves the background right, or left if negative. For before the screen is added. **/
+	@:native("bgoffsetx") var backgroundX:Null<Float>;
+
 	/** Its own text, instead of `key`. For before the screen is added. **/
 	@:native("ustring") var text:Null<UnicodeText>;
 

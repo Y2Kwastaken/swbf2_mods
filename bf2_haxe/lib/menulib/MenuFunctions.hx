@@ -143,6 +143,9 @@ extern class Window extends Element {
 
 extern class WindowTitle extends Text {
 	@:native("bg_width") var backgroundWidth:Float;
+
+	/** Moves its background right, or left if negative. For before the screen is added. **/
+	@:native("bgoffsetx") var backgroundX:Null<Float>;
 }
 
 /** The box a list is in. Its rows are in it too: `LuaList.of(window)`. **/

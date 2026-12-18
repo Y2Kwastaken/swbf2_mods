@@ -9,7 +9,8 @@ What was learned while building this repo. Most of it was seen in the running ga
 what is only likely says so. The game is the Steam/GOG PC version with the unofficial 1.3 patch, r129, run through Proton.
 
 `GameData` below is the folder with `BattlefrontII.exe`. `README.md` files in each folder say how to build and use them,
-`netfix/NOTES.md` has the network findings, `modern_shell_ui/docs/COMPATIBILITY.md` how the menus get along with other mods.
+`netfix/NOTES.md` has the network findings. An earlier menu mod, Modern Shell UI, is only in the git history: `git show 6979a64:modern_shell_ui/...`
+(its `docs/COMPATIBILITY.md` says how the menus get along with other mods).
 
 ## Words
 
@@ -30,7 +31,7 @@ Use the game's own: **addon** (a folder in `GameData/addon`), **map** (an entry 
   `sp_missionselect_listbox_contents` / `mp_missionselect_listbox_contents`, and never hand the game a list with an `n` field.
 - Pass variable arguments on with `unpack(arg)`. Padding a call with extra nils crashed the game at startup
   (`ScriptCB_DoFile`).
-- The scripts cannot open files: `io` exists, `io.open` is nil. Saving needs a DLL (`modern_shell_ui/src/dll`).
+- The scripts cannot open files: `io` exists, `io.open` is nil. Saving needs a DLL (`vanilla_plus_menus/src/dll`).
 - `print` goes nowhere in the normal game, see *Testing*.
 - A script error while a file loads stops that file only. The game carries on without the rest of it.
 - The shell and a match are separate Lua states. The shell's is made anew after every match, so globals do not survive
@@ -44,7 +45,7 @@ Use the game's own: **addon** (a folder in `GameData/addon`), **map** (an entry 
   `ScriptCB_DoFile("name")` runs a loaded script. `ScriptCB_IsFileExist("x.lvl") == 0` means missing.
 - Give your own textures and scripts a prefix of their own: names are shared by everything that is loaded.
 - Read other people's files with `tools/lvlscan.py` (list, extract scripts), `tools/luaread.py` (print a compiled script
-  readably) and `modern_shell_ui/tools/dis50.py` (bytecode, exact). The Mod Tools have source for most of the stock game,
+  readably) and `tools/dis50.py` (bytecode, exact). The Mod Tools have source for most of the stock game,
   **but the 1.3 patch replaces many menu scripts**: check the patched `shell.lvl`, not the Mod Tools, before trusting it.
 - PC versions of menu scripts are in the Mod Tools' `assets/Shell/scripts/PC` and `assets/scripts/PC`; the ones beside
   those folders are often for consoles.
@@ -54,7 +55,7 @@ Use the game's own: **addon** (a folder in `GameData/addon`), **map** (an entry 
 ## Mod Tools under Wine
 
 - `BF2_ModTools/ToolsFL/bin`: `ScriptMunge.exe`, `pc_TextureMunge.exe`, `LevelPack.exe`. They run on Linux with Wine, one
-  after the other: munge into one folder, then pack with a `.req` that lists what goes in. `modern_shell_ui/build.sh` is a
+  after the other: munge into one folder, then pack with a `.req` that lists what goes in. `vanilla_plus_menus/build.sh` is a
   complete example; run it once before `bf2_haxe`, it makes the Wine prefix.
 - Paths in their arguments are relative and with backslashes: `-inputfile 'scripts\*.lua' -sourcedir . -outputdir '..\munged'`.
 - They return 0 on errors. Read their output and the `.log` files, and check that the `.lvl` exists.
@@ -69,7 +70,7 @@ Use the game's own: **addon** (a folder in `GameData/addon`), **map** (an entry 
   It stops at the first missing number. 10 is its own.
 - **In a match**: the same with `user_script_N.lvl`, on every map, at the start of `game_interface.lua`.
 - So two mods cannot both be 11, and a gap hides everything after it. Dark Times II uses `custom_gc_11`. Ship small loader
-  files for many numbers and let the installer pick (`modern_shell_ui/tools/make_stubs.py`, `install.sh`).
+  files for many numbers and let the installer pick (`vanilla_plus_menus/tools/make_stubs.py`, `install.sh`).
 - `custom_gc_N` runs after `interface_util` and `ifelem_*`, and before any screen is made. `user_script_N` runs *before*
   `interface_util`, so colors set there are overwritten: hook `ScriptCB_DoFile` and set them again after it.
 - Its era and mode code is in `ifs_era_handler` (`custom_*` functions). Both Instant Action (`ifs_missionselect`) and
@@ -132,7 +133,7 @@ are the globals `gSelectedTextColor`, `gUnselectedTextColor`, `gTitleTextColor` 
 
 - The menus are laid out on 800x600 and shown in a 4:3 box. With `/resolution 1920 1080` after the program in the launch
   options they get the whole screen, but at one unit per pixel, so tiny.
-- The fix in `modern_shell_ui` is to scale at the border: wrap the engine functions that take positions and sizes
+- The fix in `vanilla_plus_menus` is to scale at the border: wrap the engine functions that take positions and sizes
   (`SetPos`, `SetRect`, `CreateHotSpot`, `SetTextBox`, `SetTextScale`...) and divide what the getters return. Screens not made
   for it are built as if the screen were 800 wide and centered.
 - Parts in the "safe zone" sit 4% of the width in and 30 down. `UseSafezone = 0` (tabs, backgrounds) turns that off.
@@ -141,7 +142,7 @@ are the globals `gSelectedTextColor`, `gUnselectedTextColor`, `gTitleTextColor` 
 ### HUD
 
 - The HUD is a `hud_` chunk, loaded by the engine. Loading a second one draws both, so a replacement has to be swapped in
-  while the game loads its own: `dinput8.dll` does that. `modern_shell_ui/tools/make_hud.py` edits the compiled chunk.
+  while the game loads its own: `dinput8.dll` does that. `vanilla_plus_menus/tools/make_hud.py` edits the compiled chunk.
 - The patch's HUD differs from the Mod Tools' source.
 
 ## Missions and addons
@@ -195,10 +196,10 @@ logs an error in your code without stopping the menu. A function that is not def
 scripts define theirs as they load, so hook after `ScriptCB_DoFile` of the script in question.
 `after` is enough for most; `around` sees and changes everything a function is given and gives back, and can replace it.
 
-### Where things are in modern_shell_ui
+### Where things are in vanilla_plus_menus
 
-All of it is Haxe: `ModernShell.hx` (main menus) and `InGame.hx` (in a match) start the rest. Each screen passes
-through `ModernShell.addScreen` just before the game adds it. Every start of the menus, also after a match, is a fresh
+All of it is Haxe: `VanillaPlus.hx` starts the rest, only in the main menus. Each screen passes
+through `VanillaPlus.addScreen` just before the game adds it. Every start of the menus, also after a match, is a fresh
 Lua state.
 
 ## DLLs
@@ -216,9 +217,8 @@ Lua state.
 
 ## Testing
 
-- **Log**: with `dinput8.dll` installed, an existing (empty) `GameData/Modern_Shell_UI_lua.log` gets everything scripts
-  print, and load errors. It starts over each time the game starts, and stops at 8 MB. `debug=1` in `Modern_Shell_UI.cfg`
-  logs what the mouse is over.
+- **Log**: with `dinput8.dll` installed, an existing (empty) `GameData/Vanilla_Plus_Menus_lua.log` gets everything scripts
+  print, and load errors. It starts over each time the game starts, and stops at 8 MB.
 - **Offline**: a menu script runs under `luajit` with stand-ins for the game's functions. When replacing code, run old and new
   through the same few hundred random sessions and compare every call: this found more than playing did. Also run the
   new one with `table.getn`, `unpack` and the library cut down to 5.0.

@@ -1,5 +1,5 @@
 """Compile a Haxe project (a folder with a build.hxml) to one script the game can run.
-build.py uses this for addons, modern_shell_ui/build.sh for the menus.
+build.py uses this for addons, vanilla_plus_menus/build.sh for the menus.
     haxelua.py project out.lua"""
 import os, re, subprocess, sys
 TOOLS = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, TOOLS)

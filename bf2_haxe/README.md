@@ -23,7 +23,7 @@ in it), `Maps.hx` (the maps) and `DarkTimesNames.hx` (names of files, posts and 
 ## Building
 
 Needs Haxe 4.3, Python 3, luajit, Wine and the Mod Tools. Each mission is tried out
-before packing. Run `modern_shell_ui/build.sh` once first, it sets Wine up.
+before packing. Run `vanilla_plus_menus/build.sh` once first, it sets Wine up.
 
 	./build.py examples/taris             # makes examples/taris/build/addon/BHX
 	./build.py examples/taris --install   # and copies it to the game
@@ -168,10 +168,10 @@ Only the stock game:
 
 ## What is in lib/menulib
 
-For the main menus, which run in the same Lua as missions. So far it covers what
-`../modern_shell_ui/haxe` uses: changing screens that already exist, screens of your own
-under the game's tabs, buttons and pop-up windows. `SettingsPage.hx` and
-`CardScreen.hx` there are whole screens to learn from.
+For the main menus, which run in the same Lua as missions. It covers
+changing screens that already exist, screens of your own under the game's tabs, buttons
+and pop-up windows. `../vanilla_plus_menus/haxe` uses it; `SettingsPage.hx` there is a
+whole screen to learn from.
 
 | File | |
 | --- | --- |
