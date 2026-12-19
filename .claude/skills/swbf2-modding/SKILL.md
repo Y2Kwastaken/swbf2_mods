@@ -12,6 +12,18 @@ what is only likely says so. The game is the Steam/GOG PC version with the unoff
 `netfix/NOTES.md` has the network findings. An earlier menu mod, Modern Shell UI, is only in the git history: `git show 6979a64:modern_shell_ui/...`
 (its `docs/COMPATIBILITY.md` says how the menus get along with other mods).
 
+## What is in the repo
+
+| Folder | Addon id, or where it goes | |
+| --- | --- | --- |
+| `bf2_haxe` | | Haxe library and `build.py` for addons |
+| `bf2_tools` | | read and write `.lvl` files and scripts |
+| `conversion_lite` | `CVL` | 21 land maps of the Conversion Pack, Conquest, stock and BFX eras |
+| `dt_bfx_addon` | `BDX` | BFX eras on 13 Dark Times II maps (`BDT`) |
+| `vanilla_plus_menus` | `custom_gc_N.lvl`, `dinput8.dll` | menus |
+| `netfix` | `dsound.dll` | online fixes |
+| `mods/` (not in git) | | unpacked copies of other people's mods, read by builds |
+
 ## Words
 
 Use the game's own: **addon** (a folder in `GameData/addon`), **map** (an entry in the map list, id of 3-4 characters),
@@ -40,12 +52,20 @@ Use the game's own: **addon** (a folder in `GameData/addon`), **map** (an entry 
 ## Files
 
 - A `.lvl` is a tree of chunks: 4 character tag, little-endian size, body, padded to 4 bytes. `scr_` is a compiled script
-  (`NAME`, `INFO`, `BODY`), `tex_` a texture, `hud_` a HUD, `Locl` text.
+  (`NAME`, `INFO`, `BODY`), `tex_` a texture, `hud_` a HUD, `Locl` text, `wrld` a world, `lvl_` a layer: the number of its
+  name, the size of the rest, then chunks. Layers are what the extra names of `ReadDataFile` pick.
+- **Names are stored as numbers** in many places (layers, text keys, properties): 32-bit FNV-1a over the bytes, each with
+  `| 0x20`, so upper and lower case are the same. `fnv` in `bf2_tools/lvltext.py`. Unknown ones can only be guessed and compared.
+- A `tex_` can hold the same picture several times (`FMT_` chunks), compressed (DXT) and not. Keeping only the first compressed
+  one, with the list in the texture's `INFO` cut to match, saves a lot: part of why Conversion Lite is so much smaller than the pack.
+- A world is `wrld` → `inst` for each object → `INFO` (`TYPE`, `NAME`) and `PROP` (number of the property, then its value as text,
+  ending in a zero). Properties can be rewritten in place like this: `world` in `bf2_haxe/tools/assets.py`.
+- Sound `.lvl` files are read with a bank: `ReadDataFile("sound\\spa.lvl;spa1gcw")`. Copy them whole, do not trim them.
 - `ReadDataFile("x.lvl")` loads everything in one, `ReadDataFile("x.lvl", "a", "b")` only the named parts.
   `ScriptCB_DoFile("name")` runs a loaded script. `ScriptCB_IsFileExist("x.lvl") == 0` means missing.
 - Give your own textures and scripts a prefix of their own: names are shared by everything that is loaded.
-- Read other people's files with `tools/lvlscan.py` (list, extract scripts), `tools/luaread.py` (print a compiled script
-  readably) and `tools/dis50.py` (bytecode, exact). The Mod Tools have source for most of the stock game,
+- Read other people's files with `bf2_tools/lvlscan.py` (list, extract scripts), `bf2_tools/luaread.py` (print a compiled script
+  readably) and `bf2_tools/dis50.py` (bytecode, exact). The Mod Tools have source for most of the stock game,
   **but the 1.3 patch replaces many menu scripts**: check the patched `shell.lvl`, not the Mod Tools, before trusting it.
 - PC versions of menu scripts are in the Mod Tools' `assets/Shell/scripts/PC` and `assets/scripts/PC`; the ones beside
   those folders are often for consoles.
@@ -153,30 +173,59 @@ are the globals `gSelectedTextColor`, `gUnselectedTextColor`, `gTitleTextColor` 
 - Addon folders load in alphabetical order: to extend another addon's maps, sort after it (`BDX` after `BDT`).
 - A mission has `ScriptInit` (load files, teams, memory pools) and `ScriptPostLoad` (objectives, rules).
 - **While an addon's map runs, the game uses the addon's `core.lvl` in place of its own.** It must hold all of the game's
-  text too, or the loading screen says `[NULL]`. `tools/lvltext.py` builds one. Text from `ReadDataFile` only adds new keys.
+  text too, or the loading screen says `[NULL]`. `bf2_tools/lvltext.py` builds one. Text from `ReadDataFile` only adds new keys.
 - Paths into the game from a mission: `SIDE\\rep.lvl` is the game's, `dc:SIDE\\rep.lvl` the addon's own. Other addons' files are
   reached with `..\\..\\addon\\...`; `AddonFiles` in `bf2lib` writes those.
 - A class has to be loaded from the side file it is in before a team can use it. A wrong name is a crash on loading, not
   an error: this is what the generated names in `bf2_haxe` are for.
-- A repaint (a side layer that changes a unit) needs the original unit loaded first.
+- Locals (Wookiees, Gungans...) are a third and fourth team: `LandMission.locals`.
+- A repaint (a side layer that changes a unit) needs the original unit loaded first. The other way around most likely crashes the
+  game while loading (BFX's Empire snow units on Fest and Mon Calamari). `build.py` checks the order.
 - Likely, not tested here: a `SetMemoryPoolSize` that is too small shows as crashes or missing units on big rosters. Copy
   the numbers of a stock mission of the same kind.
 - A black soldier on the spawn screen is a class that is not unlocked yet, not a broken model.
 - Battlefront Extreme (BFX) only adds files: units in `data/_lvl_pc/side/BFX`, its eras are the letters `a` (Clone Wars) and
   `b` (Civil War).
+- BFX 2.2 adds no maps of its own, only its two eras on the stock ones. Converted maps with BFX eras came from separate addons.
+- BFX gives some stock units other names, and **the first text read for a key stays**. An addon with both stock and BFX eras
+  has to leave those keys out of its `core.lvl` and read them in each mission: `bfxlib.MixedAddon`.
+- `AddDownloadableContent` for a mission that needs a missing addon must not run, or the player picks a mission that crashes. Here
+  each mission has `needs()`, and `addme` checks that those addons' `mission.lvl` exist.
+- A map's color in the list is `.color({red, green, blue})` in `bf2lib`. In use: orange other addons, yellow Dark Times II, red
+  picked, green and light blue Conversion Lite.
 - Change only what you need. A mission that reads another addon's world in place needs no copy of it, and must not ship
   other people's files.
+
+### Vehicles
+
+- Where they stand is in the map: objects of type `com_item_vehicle_spawn` with `ClassRepATK`, `ClassRepDEF` (and `Cis`, `All`, `Imp`),
+  `ControlZone` and so on. What is named there must be loaded by the mission, or the spot stays empty.
+- From a script: `SetProperty(spot, "ClassRepATK", class)` in `ScriptPostLoad`. It needs the spot's name, and maps often use one name
+  for several spots. For a copied map, rewrite the world instead (`addon.replaceVehicle`).
+- Walkers need room: `AddWalkerType(legPairs, count)`, 0 for droidekas, 1 AT-ST, AT-XT and kaadu, 2 AT-AT and spider walker,
+  3 AT-TE. The AT-TE also needs the pool `CommandWalker`.
+- The stock `_sc` fighters have the same takeoff and landing values as ones made for land, but are faster, and BFX's are about twice as
+  fast again. `SetClassProperty(class, "MinSpeed" / "MidSpeed" / "MaxSpeed" / "BoostSpeed", n)`; 20 / 45 / 75 / 95 is about what the
+  Conversion Pack has on land. They sound right with a bank of `sound\\spa.lvl` (`spa2cw`, `spa1gcw`). All of this: not yet seen in the game.
+- Leave out on land: `*_gunship_sc`, the stock `cis_fly_droidgunship` and `imp_fly_trooptrans`. They are big command ships with 25000 health.
+- `rep_fly_gunship` is in the stock `rep.lvl` but not in BFX's; `gun_walk_kaadu` only in the stock `gun.lvl`. Load those from the stock file in BFX eras too.
+- A turret on a map can be a building of its own, not a vehicle spot: `bes_bldg_aaa_turret` on Bespin: Platforms. Its class has to be loaded for the map.
 
 ## Haxe instead of Lua
 
 `bf2_haxe` compiles Haxe to Lua the game can run. **New scripts here are written in Haxe**, menus included; typed names
 instead of raw strings, and as little as possible to write for a normal case.
 
-- Steps: `haxe` (Lua 5.1 output) → `tools/lua50.py` (turns syntax into 5.0, or stops the build) → `tools/shim.lua` in front
-  (missing library functions) → ScriptMunge. `tools/haxelua.py <project> <out.lua>` does the first three.
+- Steps: `haxe` (Lua 5.1 output) → `bf2_haxe/tools/lua50.py` (turns syntax into 5.0, or stops the build) → `bf2_haxe/tools/shim.lua` in front
+  (missing library functions) → ScriptMunge. `bf2_haxe/tools/haxelua.py <project> <out.lua>` does the first three.
 - The output runs in its own environment, so its classes do not clash with the game's globals. To share something with
   Lua, set it in `_G`.
 - `bf2lib`: the stock game. `bfxlib`: BFX. `menulib`: menus. Anything about one mod stays out of `bf2lib`.
+- After a change in `lib/` or `build.py`, check every addon: `conversion_lite`, `dt_bfx_addon` and `bf2_haxe/examples/taris`. `--check` empties the
+  project's `build/`, not `dist/` or the installed copy.
+- The simulator finds missing files, layers, classes and command posts, and script errors. It does not know speeds, memory or
+  looks: only the real game shows those.
+- Class names must differ between projects (they share the editor setup): `ConversionMaps`, not a second `Maps`.
 - `build.py <project> --check` compiles an addon and runs every mission against a simulated game. Do that before `--install`.
 - Strings have no methods in Lua 5.0 (`s:sub(1)` is an error, `string.sub(s, 1)` works). Haxe's own library has a few of
   those; `lua50.py` fixes `startsWith` and `endsWith`. "attempt to index a string value" in the log is another one.
@@ -230,11 +279,13 @@ Lua state.
 - Under gamescope, `gamescopectl screenshot file.png` takes pictures and `xdotool` works on its display (`DISPLAY` of the game's process, such as
   `:2`): `keydown`, wait 0.15 seconds, `keyup`. Mouse events did not reach the game.
 - Space, Enter, Esc or a click skip the logos at the start. The first page (the rating, 5 seconds) cannot be skipped.
+- A map that does not show in the list may only be hidden by *Options > Vanilla Plus* (eras, space maps): look there first.
 - Install only while the game is closed; check with `pgrep -f '[G]ameData.BattlefrontII'` (the brackets keep it from
   finding itself).
 - Before replacing or deleting anything in `GameData`, keep a copy outside `addon/`, or the game loads the copy too.
 
 ## Publishing
 
-Releases hold only our own files. Other people's units, worlds and scripts are read from where the player installed
-them. `build/`, `dist/`, `build.local`, logs (they can hold player ids) and the game's program stay out of git.
+Releases hold only our own files, with one exception. Other people's units, worlds and scripts are read from where the player
+installed them. The exception is `conversion_lite`: its zip has the Conversion Pack team's maps, and no permission to reuse them was
+found in the pack's documents. Ask the team before making it public. Credit in readmes is one link, no lists of names. `build/`, `dist/`, `build.local`, logs (they can hold player ids) and the game's program stay out of git.

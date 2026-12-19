@@ -1,5 +1,5 @@
-Conversion Lite  v0.3
-=====================
+Conversion Lite  v0.3.1
+=======================
 
 21 land maps from the Star Wars Battlefront Conversion Pack, Conquest only, with the
 game's own units and vehicles. Every map also gets the two Battlefront Extreme eras.

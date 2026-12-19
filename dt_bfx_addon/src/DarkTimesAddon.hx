@@ -10,7 +10,7 @@ class DarkTimesAddon {
 	static function main() {
 		final addon = new BfxAddon(AddonId.BfxForDarkTimes, {
 			title: "BFX for Dark Times",
-			version: "0.2",
+			version: "0.2.1",
 			needs: [AddonId.DarkTimes],
 		});
 

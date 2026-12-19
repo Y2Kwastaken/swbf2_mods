@@ -1,4 +1,4 @@
-# tools
+# bf2_tools
 
 Small Python scripts for looking inside `.lvl` files, and one that writes game text. They need Python 3 and
 nothing else. Run them from the root of the repo. None of them changes the file it reads.
@@ -10,21 +10,23 @@ nothing else. Run them from the root of the repo. None of them changes the file 
 | `dis50.py`    | Prints an extracted script as bytecode, one line for each instruction |
 | `lvltext.py`  | Reads and writes a `core.lvl` with text. Not a command: `bf2_haxe/build.py` uses it |
 
+`bf2_haxe/tools/` is something else: the parts of the Haxe build.
+
 ## Reading a script
 
 The game's scripts are compiled. First get them out of the `.lvl`, then read them with one of the other two:
 
 ```
-python3 tools/lvlscan.py some.lvl                        # what is in it?
-python3 tools/lvlscan.py -x /tmp/scripts some.lvl        # extract everything
-python3 tools/luaread.py /tmp/scripts/some_script.luac
+python3 bf2_tools/lvlscan.py some.lvl                        # what is in it?
+python3 bf2_tools/lvlscan.py -x /tmp/scripts some.lvl        # extract everything
+python3 bf2_tools/luaread.py /tmp/scripts/some_script.luac
 ```
 
 ## lvlscan.py
 
 ```
-python3 tools/lvlscan.py <file.lvl> [more files]
-python3 tools/lvlscan.py -x <folder> <file.lvl> [more files]
+python3 bf2_tools/lvlscan.py <file.lvl> [more files]
+python3 bf2_tools/lvlscan.py -x <folder> <file.lvl> [more files]
 ```
 
 Lists each script's name and size in bytes:
@@ -44,7 +46,7 @@ With `-x` it also writes each one to `<folder>/<name>.luac`.
 ## luaread.py
 
 ```
-python3 tools/luaread.py <script.luac> [more files]
+python3 bf2_tools/luaread.py <script.luac> [more files]
 ```
 
 The one to start with. It puts whole expressions back together:
@@ -66,7 +68,7 @@ goto 25
 ## dis50.py
 
 ```
-python3 tools/dis50.py <script.luac>
+python3 bf2_tools/dis50.py <script.luac>
 ```
 
 Longer and harder to read, but it shows exactly what the game runs. It takes one file at a time.
@@ -88,7 +90,7 @@ text too. This makes one. `bf2_haxe/build.py` does it for you when it builds an 
 
 ```python
 import sys
-sys.path.insert(0, "tools")
+sys.path.insert(0, "bf2_tools")
 from lvltext import core_lvl, fnv, read_texts
 
 game = "<game folder>/GameData"
@@ -99,7 +101,9 @@ print(fnv("mapname.name.ABC") in read_texts("core.lvl")["english"])   # True
 ```
 
 - `core_lvl(texts, gamedata, borrowed)` gives back the file's contents: the game's text with yours added, or in its place,
-  in every language. `borrowed` is optional, a list of `(another addon's core.lvl, map id)` whose map names to take over.
+  in every language. Optional: `borrowed`, a list of `(another addon's core.lvl, map id)` whose map names to take over;
+  `extra`, entries by language and key number for what the game has no text for; `without`, keys to leave out.
+- `names_lvl(keys, gamedata)` gives back a small file with only the game's text for these keys, for a mission to read.
 - `read_texts(file)` gives the text of a `core.lvl` by language. Keys are stored as numbers; `fnv(key)` turns a key into
   its number. It stops with an error if it finds too little English text, so it only reads complete `core.lvl` files.
 

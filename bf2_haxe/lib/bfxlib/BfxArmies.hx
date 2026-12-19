@@ -322,7 +322,7 @@ class BfxArmies {
 		};
 	}
 
-	/** Hoth. Use together with `empireSnow`: this one reads the snow units of both. **/
+	/** Hoth **/
 	public static function rebelsSnow():Army return {
 		faction: Alliance,
 		load: () -> {
@@ -330,11 +330,8 @@ class BfxArmies {
 				all_inf_rifleman, all_inf_rocketeer, all_inf_engineer, all_inf_sniper, all_inf_officer, all_inf_mercenary,
 				all_inf_recon, all_inf_wookiee, all_inf_commander_alt, all_hero_luke_pilot,
 			]);
-			BfxSides.snow.load([
-				all_inf_rifleman_snow, all_inf_rocketeer_snow, all_inf_sniper_snow, all_inf_officer_snow, imp_inf_rifleman_snow,
-				imp_inf_rocketeer_snow, imp_inf_sniper_snow, imp_inf_engineer_snow, imp_inf_officer_snow, imp_inf_recon_snow,
-				imp_inf_commando_snow,
-			], [all_inf_recon_snow, all_inf_mercenary_snow, all_inf_wookiee_snow]);
+			BfxSides.snow.load([all_inf_rifleman_snow, all_inf_rocketeer_snow, all_inf_sniper_snow, all_inf_officer_snow],
+				[all_inf_recon_snow, all_inf_mercenary_snow, all_inf_wookiee_snow]);
 		},
 		soldier: BfxSnow.all_inf_rifleman_snow,
 		assault: BfxSnow.all_inf_rocketeer_snow,
@@ -346,13 +343,20 @@ class BfxArmies {
 		hero: BfxAll.all_hero_luke_pilot,
 	};
 
-	/** Hoth. Only together with `rebelsSnow`. **/
+	/** Hoth **/
 	public static function empireSnow():Army return {
 		faction: Empire,
-		load: () -> BfxSides.imp.load([
-			imp_inf_dark_trooper, imp_inf_rifleman, imp_inf_rocketeer, imp_inf_sniper, imp_inf_pilot, imp_inf_officer, imp_inf_recon,
-			imp_inf_commando, imp_inf_commander_alt, imp_hero_darthvader,
-		]),
+		load: () -> {
+			BfxSides.imp.load([
+				imp_inf_dark_trooper, imp_inf_rifleman, imp_inf_rocketeer, imp_inf_sniper, imp_inf_pilot, imp_inf_officer, imp_inf_recon,
+				imp_inf_commando, imp_inf_commander_alt, imp_hero_darthvader,
+			]);
+			// (after the units above, which these are made from: so never the other way around)
+			BfxSides.snow.load([
+				imp_inf_rifleman_snow, imp_inf_rocketeer_snow, imp_inf_sniper_snow, imp_inf_engineer_snow, imp_inf_officer_snow,
+				imp_inf_recon_snow, imp_inf_commando_snow,
+			]);
+		},
 		soldier: BfxSnow.imp_inf_rifleman_snow,
 		assault: BfxSnow.imp_inf_rocketeer_snow,
 		engineer: BfxSnow.imp_inf_engineer_snow,

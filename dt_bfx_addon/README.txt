@@ -1,5 +1,5 @@
-BFX for Dark Times  v0.2
-========================
+BFX for Dark Times  v0.2.1
+==========================
 
 Adds the two Battlefront Extreme eras to the 13 land maps of Dark Times II, in Conquest:
 Sullust, Taris, Korriban, Kashyyyk Treetops, Raxus Prime, Imdaar, Fest, Nar Shaddaa,

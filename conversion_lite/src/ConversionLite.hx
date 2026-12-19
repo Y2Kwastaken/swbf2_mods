@@ -16,7 +16,7 @@ import bfxlib.names.*;
 class ConversionLite {
 	static final addon = new MixedAddon("CVL", {
 		title: "Conversion Lite",
-		version: "0.3",
+		version: "0.3.1",
 		copyFrom: [
 			"../mods/ConversionPack/app/addon/BF1/data/_LVL_PC",
 			"../mods/ConversionPack/app/DATA/_LVL_PC",

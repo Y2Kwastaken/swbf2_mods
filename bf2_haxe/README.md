@@ -19,6 +19,7 @@ class MyMission extends Mission {
 `examples/taris` is a full mission pair (both BFX eras on Dark Times' Taris);
 `../dt_bfx_addon` is a whole addon with 26 missions on 13 maps: `DarkTimesAddon.hx` (what is
 in it), `Maps.hx` (the maps) and `DarkTimesNames.hx` (names of files, posts and so on).
+`../conversion_lite` has 21 maps of its own, with stock and BFX eras.
 
 ## Building
 
@@ -222,7 +223,24 @@ An addon can carry files of another mod, if its authors allow it. Name the folde
 
 Whatever the missions read with `AddonFiles.own` is then copied from there, with only the layers they name and
 without the uncompressed copies of textures (`tools/assets.py`). Names of the copied vehicles come along.
-`conversion_lite` works like this.
+
+Vehicle spots in a copied map can get another vehicle, for that side. The missions then load that one:
+
+    addon.replaceVehicle(Republic, "rep_fly_v19", BfxRep.rep_fly_vwing);
+
+`../conversion_lite` works like this; its `Replacements.hx` has the whole table.
+
+## What is in tools
+
+| File | |
+| --- | --- |
+| `haxelua.py`, `lua50.py`, `shim.lua` | Haxe to Lua the game can run |
+| `sim.lua` | the simulated game that tries each mission out |
+| `assets.py` | copies and trims files of other mods |
+| `gen_names.py` | writes `names/` from side files, or lists command posts |
+| `check_names.py` | confirms that the functions in `Game.hx` and `Events.hx` exist in the game |
+
+`../bf2_tools` has scripts for reading the game's files; the build takes the addon's text from `lvltext.py` there.
 
 ## Good to know
 

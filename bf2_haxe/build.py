@@ -8,7 +8,7 @@
 
 Paths come from build.local next to this file (see README.md)."""
 import functools, os, re, shutil, struct, subprocess, sys, zipfile
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE + "/tools", HERE + "/../tools"]
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE + "/tools", HERE + "/../bf2_tools"]
 from haxelua import compile_haxe
 from lvltext import core_lvl, fnv, names_lvl, read_texts
 import assets
@@ -190,6 +190,32 @@ def layers(f):                         # hashes of the lvl_ chunks in a file
             p += 8 + ((n + 3) & ~3)
     return out
 
+@functools.lru_cache(None)
+def classes_in(f):
+    """Classes of a side file with what each is made from, in order: outside of layers, and by layer."""
+    b = open(f, "rb").read(); base, by_layer = [], {}
+    def look(s, e, out):
+        for t, x, y in assets.chunks(b, s, e):
+            if t not in (b"entc", b"wpnc", b"ordc", b"expc"): continue
+            d = {k: b[p:q].split(b"\0")[0].decode("latin1").lower() for k, p, q in assets.chunks(b, x, y) if k in (b"TYPE", b"BASE")}
+            out.append((d[b"TYPE"], d[b"BASE"]))
+    for t, s, e in assets.chunks(b, 8, len(b)):
+        if t == b"lvl_": look(s + 8, e, by_layer.setdefault(struct.unpack_from("<I", b, s)[0], []))
+    look(8, len(b), base)
+    return base, by_layer
+
+def too_early(reads):
+    """Classes that are read before the class they are made from: [(class, made from)]"""
+    order = []
+    for file, names in reads:
+        base, by_layer = classes_in(file)
+        order += base + [c for l in ([by_layer.get(fnv(x), []) for x in names] if names else by_layer.values()) for c in l]
+    all_, seen, out = {c for c, _ in order}, set(), []
+    for c, made_from in order:
+        if made_from in all_ and made_from not in seen and made_from != c: out.append((c, made_from))
+        seen.add(c)
+    return out
+
 def try_out(cfg, missions, b):
     """Run each mission in luajit and look up the files and layers it reads."""
     bad = []; folders = cfg["copy"]; assets_of = cfg["assets"]
@@ -200,7 +226,7 @@ def try_out(cfg, missions, b):
             r = subprocess.run(["luajit", HERE + "/tools/sim.lua", b + "/scripts", n, seed], capture_output=True, text=True)
             calls = [l.split("\t") for l in r.stdout.splitlines()]
             if r.returncode: bad.append("%s stops with: %s" % (n, r.stderr.strip())); break
-            loaded, used, world = set(), set(), []
+            loaded, used, world, sides = set(), set(), [], []
             for f, *a in calls:
                 if f in ("AddUnitClass", "SetHeroClass"): used.add(a[1].lower())
                 if f == "SetProperty" and a[1].lower().startswith("class"): used.add(a[2].lower())
@@ -223,10 +249,12 @@ def try_out(cfg, missions, b):
                     elif not a[1:]: use[1] = None
                     elif use[1] is not None: use[1] |= {x.lower() for x in a[1:]}
                 if f == "ReadDataFile" and "side" not in path.lower() and (a[1:] or own) and not bank and "load" not in path.lower(): world.append((file, *a[1:]) if a[1:] else file)
+                if f == "ReadDataFile" and not bank and "side" in path.lower(): sides.append((file, a[1:]))
                 if f == "ReadDataFile" and a[1:] and "side" in path.lower(): loaded |= units_in(file, *a[1:])
                 for k in ([bank] if bank else []) + (a[1:] if f == "ReadDataFile" else []):
                     # (most Dark Times sky files lack the layer their own missions name)
                     if fnv(k) not in layers(file) and "sky" not in path.lower(): bad.append("%s: no %s in %s" % (n, k, path))
+            bad += ["%s: %s is loaded before %s, which it is made from" % (n, *c) for c in too_early(sides)]
             bad += ["%s: %s is used but not loaded" % (n, u) for u in sorted(used - loaded)]
         else: print("== %s runs: %d calls to the game, %d unit classes" % (n, len(calls), len(used)))
     if bad: stop("\n!! ".join(dict.fromkeys(bad)))
