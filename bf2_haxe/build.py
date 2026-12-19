@@ -101,12 +101,13 @@ def describe(code, b):
     cfg = {"needs": [], "maps": [], "texts": {}, "copy": [], "later": [], "replace": {}, "assets": {}}
     for kind, *a in (l.split("\x1f") for l in r.stdout.split("\x1e") if l):
         a += [""] * (5 - len(a))
-        if kind == "scriptmod": cfg.update(script_mod={"id": a[0], "title": a[1] or a[0], "version": a[2] or "0.1", "guns": {}})
+        if kind == "scriptmod": cfg.update(script_mod={"id": a[0], "title": a[1] or a[0], "version": a[2] or "0.1", "guns": {}, "units": []})
         elif kind == "menumod": cfg.update(menu_mod={"id": a[0], "title": a[1] or a[0], "version": a[2] or "1.0", "variable": a[3] or slots.variable(a[0])})
         elif kind == "gun":
             if a[0] in cfg["script_mod"]["guns"]: stop("the gun %s is made twice" % a[0])
             cfg["script_mod"]["guns"][a[0]] = {"name": a[0], "file": a[1], "parent": a[2], "label": a[3], "weapon": {}, "ordnance": {}, "give": []}
         elif kind == "set": cfg["script_mod"]["guns"][a[0]][a[1]][a[2]] = a[3]
+        elif kind == "unitset": cfg["script_mod"]["units"].append((a[0], a[1], a[2], a[3]))
         elif kind == "give": cfg["script_mod"]["guns"][a[0]]["give"].append((a[1], int(a[2])))
         elif kind == "addon": cfg.update(id=a[0], title=a[1] or a[0], version=a[2] or "0.1")
         elif kind == "need": cfg["needs"].append(a[0])
@@ -363,11 +364,11 @@ def menu_mod(cfg, code, b):
     package(b, mod, code, "menus", mod["title"], mod["variable"])
     print("== built", b + "/out")
 
-def play_matches(guns, lua, b):
+def play_matches(guns, units, lua, b):
     """Runs matches against the script (sim_match.lua): each one reads a unit of a gun's file, and the guns that
     belong to it have to be read after the sides and before the first unit class of a team, and be given."""
     norm = lambda x: x.replace("/", "\\").lower()
-    reads = sorted({(g["file"], u) for g in guns for u, _ in g["give"]}) + [("SIDE\\zzz_none.lvl", "none")]
+    reads = sorted({(g["file"], u) for g in guns for u, _ in g["give"]} | {(f, u) for f, u, _, _ in units}) + [("SIDE\\zzz_none.lvl", "none")]
     r = subprocess.run(["luajit", TOOLS + "/sim_match.lua", lua] + ["%s|%s" % x for x in reads], capture_output=True, text=True)
     if r.returncode: stop("the script stops in a simulated match: " + r.stderr.strip())
     matches = [[l.split("\t") for l in part.strip().splitlines()] for part in r.stdout.split("== ")[1:]]
@@ -378,13 +379,16 @@ def play_matches(guns, lua, b):
         side = next(i for i, c in enumerate(calls) if c[0] == "ReadDataFile" and len(c) > 1 and c[1] == file)
         got = [(i, c[1]) for i, c in enumerate(calls) if c[0] == "ReadDataFile" and c[1] not in ("ingame.lvl", file)]
         want = {g["name"] + ".lvl" for g, _ in wanted}
+        tweaks = [(p, v) for f, u, p, v in units if (norm(f), u.lower()) == (norm(file), unit.lower())]
         if sorted(f for _, f in got) != sorted(want): stop("a match that reads %s of %s should read the gun files %s, it reads %s" % (unit, file, sorted(want) or "none", [f for _, f in got] or "none"))
         if any(not side < i < first for i, _ in got): stop("a gun file is read at the wrong time in a match that reads %s: it has to come after the side file and before the first unit class" % unit)
         sets = [tuple(c[1:]) for c in calls if c[0] == "SetClassProperty"]
         for g, slot in wanted:
             for pair in ((unit, "WEAPONSECTION", str(slot)), (unit, "WeaponName", g["name"])):
                 if pair not in sets: stop("%s is not given to %s in a match that reads it: missing SetClassProperty%s" % (g["name"], unit, pair))
-        if len(sets) != 2 * len(wanted): stop("a match that reads %s sets %d properties, %d expected" % (unit, len(sets), 2 * len(wanted)))
+        for p, v in tweaks:
+            if (unit, p, v) not in sets: stop("%s is not set to %s in a match that reads %s: missing SetClassProperty%s" % (p, v, unit, (unit, p, v)))
+        if len(sets) != 2 * len(wanted) + len(tweaks): stop("a match that reads %s sets %d properties, %d expected" % (unit, len(sets), 2 * len(wanted) + len(tweaks)))
     print("== %d simulated matches: each gun is read and given only where its units are" % len(reads))
 
 def script_mod(cfg, code, b):
@@ -396,9 +400,14 @@ def script_mod(cfg, code, b):
         for n in [id + ".lvl", *(g["name"] + ".lvl" for g in guns)]:
             if os.path.exists(L + "/" + n): os.remove(L + "/" + n); print("removed " + n)
         return
-    files = weapons.make(guns, modtools.game_folder("the guns are copies of ones in the game's files"), id)
+    gamedata = modtools.game_folder("the guns are copies of ones in the game's files")
+    files = weapons.make(guns, gamedata, id)
+    for file, unit in sorted({(f, u) for f, u, _, _ in mod["units"]}):
+        source = weapons.find([gamedata + "/data/_lvl_pc"], file.replace("\\", "/"))
+        if not source: stop("%s: there is no side file %s" % (unit, file))
+        if weapons.fnv(unit) not in weapons.scan(source)[2]: stop("%s is no unit of %s" % (unit, file))
     lua = b + "/scripts/%s.lua" % id; open(lua, "w").write(code)
-    play_matches(guns, lua, b)
+    play_matches(guns, mod["units"], lua, b)
     if "--check" in sys.argv: return
     package(b, mod, code, "match", mod["title"], var, files)
     print("== built", b + "/out")

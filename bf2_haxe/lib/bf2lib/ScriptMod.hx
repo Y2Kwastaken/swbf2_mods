@@ -19,6 +19,7 @@ class ScriptMod {
 	final id:String;
 	final options:ScriptModOptions;
 	final guns:Array<Gun<Dynamic>> = [];
+	final tweaks:Array<UnitTweak> = [];
 
 	/** `id` is the mod's name for files and classes: letters, digits and `_`, short, and nobody else's. **/
 	public function new(id:String, ?options:ScriptModOptions) {
@@ -42,8 +43,34 @@ class ScriptMod {
 		return gun;
 	}
 
+	/** Changes values of a unit class (health, speed...) with `SetClassProperty`, in the matches that read
+		`unit` from `file`. Soldiers that spawn after the match starts have them. **/
+	public function unit<U, P, W>(file:SideFile<U, P, W>, unit:U, spec:UnitSpec):Void {
+		final values:Array<{property:String, value:String}> = [];
+		function add(property:String, value:Null<Float>)
+			if (value != null) values.push({property: property, value: Std.string(value)});
+		add("MaxHealth", spec.health);
+		add("MaxSpeed", spec.speed);
+		add("MaxStrafeSpeed", spec.strafeSpeed);
+		add("Acceleration", spec.acceleration);
+		add("JumpHeight", spec.jumpHeight);
+		add("EnergyBar", spec.energy);
+		final extra = spec.properties ?? new Map();
+		final names = [for (name in extra.keys()) name];
+		names.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
+		for (name in names) values.push({property: name, value: Std.string(extra[name])});
+		tweaks.push({file: file, unit: cast unit, values: values});
+	}
+
 	/** Runs in each match, once its units are loaded. **/
 	function apply():Void {
+		for (tweak in tweaks) {
+			if (!Match.wasReadNamed(tweak.file, tweak.unit)) continue;
+			for (v in tweak.values) {
+				Game.SetClassProperty(tweak.unit, v.property, v.value);
+				Log.print(id + ": " + tweak.unit + " " + v.property + " = " + v.value);
+			}
+		}
 		for (gun in guns) {
 			final wanted = gun.gives.filter(give -> Match.wasReadNamed(gun.file, give.unit));
 			if (wanted.length == 0 || !read(gun.name + ".lvl")) continue;
@@ -71,6 +98,9 @@ class ScriptMod {
 		function tell(kind:String, fields:Array<String>)
 			untyped __lua__("{0}({1}, unpack(BF2HX_list({2})))", say, kind, fields);
 		tell("scriptmod", [id, options.title ?? id, options.version ?? "0.1"]);
+		for (tweak in tweaks)
+			for (v in tweak.values)
+				tell("unitset", [tweak.file, tweak.unit, v.property, v.value]);
 		for (gun in guns) {
 			tell("gun", [gun.name, gun.file, gun.parent, gun.spec.label ?? ""]);
 			for (property => value in gun.weaponValues())
@@ -88,6 +118,33 @@ typedef ScriptModOptions = {
 	var ?title:String;
 
 	var ?version:String;
+}
+
+typedef UnitTweak = {
+	final file:String;
+	final unit:String;
+	final values:Array<{property:String, value:String}>;
+}
+
+/** New values for a unit class. Leave out what stays. **/
+typedef UnitSpec = {
+	/** `MaxHealth` **/
+	final ?health:Float;
+
+	/** `MaxSpeed`, meters per second (stock soldiers 7.0). **/
+	final ?speed:Float;
+
+	final ?strafeSpeed:Float;
+	final ?acceleration:Float;
+
+	/** `JumpHeight`, meters (stock 1.78). **/
+	final ?jumpHeight:Float;
+
+	/** `EnergyBar` **/
+	final ?energy:Float;
+
+	/** Any other single-valued property, with the ODF's name: `["JumpForwardSpeedFactor" => 1.5]`. **/
+	final ?properties:Map<String, PropertyValue>;
 }
 
 /** What is different about a new weapon. Everything else is the parent's. **/

@@ -1,0 +1,8 @@
+# The test mod's one script. Built by ./build.py
+--class-path ../../lib
+--class-path src
+--main UnitTest
+--lua build/haxe.lua
+-D lua-vanilla
+-D lua-ver=5.1
+--dce full
