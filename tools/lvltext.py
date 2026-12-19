@@ -36,10 +36,19 @@ def entry(key, text):
     t = text.encode("utf-16-le") + b"\0\0"; t += b"\0" * (-(len(t) + 6) % 4)
     return struct.pack("<IH", fnv(key), len(t) + 6) + t
 
-def core_lvl(texts, gamedata, borrowed=()):
-    """texts: {key: text}; borrowed: [(another addon's core.lvl, id of its map)]"""
+def chunk(tag, data): return tag + struct.pack("<I", len(data)) + data + b"\0" * (-len(data) % 4)
+def locl(language, entries): return chunk(b"Locl", chunk(b"NAME", language.encode() + b"\0") + chunk(b"BODY", b"".join(entries) + b"\0" * 8))
+
+def names_lvl(keys, gamedata):
+    """The game's own text for these keys alone, for missions to read."""
+    texts = read_texts(os.path.join(gamedata, "data/_lvl_pc/core.lvl"))
+    return chunk(b"ucfb", b"".join(locl(l, [t[fnv(k)] for k in keys if fnv(k) in t]) for l, t in texts.items()))
+
+def core_lvl(texts, gamedata, borrowed=(), extra={}, without=()):
+    """texts: {key: text}; borrowed: [(another addon's core.lvl, id of its map)];
+    extra: {language: {key hash: entry}} where the game has none; without: keys to leave out"""
     files = {f: read_texts(f) for f, _ in borrowed}
-    def chunk(tag, data): return tag + struct.pack("<I", len(data)) + data + b"\0" * (-len(data) % 4)
+    without = {fnv(k) for k in without}
     own = {fnv(k): entry(k, t) for k, t in texts.items()}; out = b""
     for language, game in read_texts(os.path.join(gamedata, "data/_lvl_pc/core.lvl")).items():
         names = {}
@@ -47,6 +56,5 @@ def core_lvl(texts, gamedata, borrowed=()):
             there = files[f].get(language, {})
             for k in (fnv("mapname.name." + m), fnv("mapname.description." + m)):
                 if k in there: names[k] = there[k]
-        body = b"".join({**game, **own, **names}.values()) + b"\0" * 8
-        out += chunk(b"Locl", chunk(b"NAME", language.encode() + b"\0") + chunk(b"BODY", body))
+        out += locl(language, [t for k, t in {**extra.get(language, extra.get("english", {})), **game, **own, **names}.items() if k not in without])
     return chunk(b"ucfb", out)

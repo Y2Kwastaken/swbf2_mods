@@ -19,6 +19,8 @@ class Addon {
 	final options:AddonOptions;
 	final maps:Array<AddonMap> = [];
 	final texts:Array<{key:String, text:String}> = [];
+	final later:Array<String> = [];
+	final replaced:Array<{side:String, vehicle:String, by:String}> = [];
 
 	/** `folder` is the addon's name in GameData/addon. Folders load in alphabetical order:
 		to extend another addon's map it has to come after that one. **/
@@ -50,6 +52,14 @@ class Addon {
 	public function text(key:String, text:String):Void
 		texts.push({key: key, text: text});
 
+	/** Where a copied map (`copyFrom`) names this vehicle for that side, the build writes another one. **/
+	public function replaceVehicle(side:Faction, vehicle:String, by:String):Void
+		replaced.push({side: side, vehicle: vehicle, by: by});
+
+	/** The game's own text for this key is not put in the addon's text, so a mission can read
+		another one first. **/
+	function laterText(key:String):Void later.push(key);
+
 	/** Runs in the game: the small script of each mission calls this. **/
 	function start(name:String):Void {
 		for (map in maps)
@@ -57,7 +67,10 @@ class Addon {
 				if (map.id + entry.era + "_" + entry.mode == name) {
 					final mission = entry.mission;
 					// (plain functions: the game calls these two globals itself)
-					final init = () -> mission.init();
+					final init = () -> {
+						prepare(mission);
+						mission.init();
+					};
 					final postLoad = () -> mission.postLoad();
 					untyped __lua__("_G.ScriptInit = {0}", init);
 					untyped __lua__("_G.ScriptPostLoad = {0}", postLoad);
@@ -65,6 +78,9 @@ class Addon {
 				}
 		throw 'no mission called $name';
 	}
+
+	/** Runs before a mission's `init`. **/
+	function prepare(mission:Mission):Void {}
 
 	/** Runs in the build: tells it what to write. **/
 	function describe(say:haxe.Constraints.Function):Void {
@@ -78,16 +94,26 @@ class Addon {
 			if (map.rgb != null)
 				tell("color", '${map.rgb.red}', '${map.rgb.green}', '${map.rgb.blue}');
 			for (entry in map.missions)
-				tell("mission", entry.era, entry.mode);
+				tell("mission", entry.era, entry.mode, entry.mission.needs().join(" "));
 		}
+		for (folder in options.copyFrom ?? [])
+			tell("copy", folder);
 		for (t in texts)
 			tell("text", t.key, t.text);
+		for (r in replaced)
+			tell("replace", r.side, r.vehicle, r.by);
+		for (key in later)
+			tell("later", key);
 	}
 }
 
 typedef AddonOptions = {
 	/** Other addons whose files you read. Without them the maps stay out of the menu. **/
 	var ?needs:Array<String>;
+
+	/** Folders with other mods' files, seen from the project. What missions read with `AddonFiles.own`
+		is copied from the first of these that has it, without layers nobody reads. **/
+	var ?copyFrom:Array<String>;
 
 	/** Names the release zip, together with the version. **/
 	var ?title:String;

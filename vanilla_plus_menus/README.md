@@ -44,9 +44,6 @@ keep hidden maps.
 
 Uninstall with `Install.bat /uninstall "<...>\GameData"` or `bash install.sh --uninstall "<...>/GameData"`.
 
-It can't be installed next to Modern Shell UI, which changes the same menus. The first install takes over
-the setups saved there.
-
 It adds `vanilla_plus_menus*.lvl` and a small loader, `custom_gc_<N>.lvl`, to `data/_lvl_pc`, and
 `dinput8.dll` to `GameData`. The DLL saves the settings in `Vanilla_Plus_Menus.cfg` and swaps the HUD.
 The 1.3 patch loads the numbers in order and stops at the first one missing, so run the installer again

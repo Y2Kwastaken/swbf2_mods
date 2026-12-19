@@ -8,12 +8,13 @@ import bf2lib.Types;
 class BfxAddon extends Addon {
 	public function new(folder:String, ?options:AddonOptions) {
 		final o = options ?? {};
-		super(folder, {title: o.title, version: o.version, needs: (o.needs ?? []).concat(["BFX"])});
+		super(folder, {title: o.title, version: o.version, needs: (o.needs ?? []).concat([Bfx.ADDON])});
 		for (key => name in RENAMED) text(key, name);
 	}
 
 	/** Stock names BFX changes, because it uses those classes for something else. They have
 		to be in the addon's own text: what a mission reads later cannot replace a name. **/
+	@:allow(bfxlib.MixedAddon)
 	static final RENAMED = [
 		"entity.all.inf_marine" => "SpecForce Marine",
 		"entity.all.inf_engineer" => "Rebel Pilot",

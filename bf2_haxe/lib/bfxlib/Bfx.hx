@@ -6,8 +6,10 @@ import bf2lib.Pools;
 
 /** What a mission needs to use units of Battlefront Extreme 2.2. **/
 class Bfx {
+	public static inline final ADDON = "BFX";
+
 	/** BFX's own addon folder. Its side files are in `BfxSides`. **/
-	public static final files = new AddonFiles("BFX");
+	public static final files = new AddonFiles(ADDON);
 
 	/** The names of BFX's units. Call early in `init`. **/
 	public static function readUnitNames():Void files.read("core.lvl");

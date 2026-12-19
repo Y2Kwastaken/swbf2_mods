@@ -22,7 +22,7 @@ extern class Game {
 	static function GetWorldFilename():String;
 
 	// Teams --------------------------------------------------------------------
-	static function SetTeamName(team:Team, name:Faction):Void;
+	static function SetTeamName(team:Team, name:String):Void;
 	static function SetTeamIcon(team:Team, icon:String, ?reinforcementIcon:String, ?flagIcon:String):Void;
 	static function SetAttackingTeam(team:Team):Void;
 	static function SetTeamAsEnemy(team:Team, other:Team):Void;

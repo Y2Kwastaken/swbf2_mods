@@ -6,6 +6,9 @@ package bf2lib;
 abstract class Mission {
 	public function new() {}
 
+	/** Addons whose files this one mission reads. Players without them get the map without it. **/
+	public function needs():Array<String> return [];
+
 	/** ScriptInit: load files, set up the teams, sounds and camera. **/
 	public abstract function init():Void;
 
