@@ -55,7 +55,7 @@ You need the BF2 Mod Tools, Haxe, Wine, Python 3 and, for the DLL, `i686-w64-min
 `build.local` (`BF2_MODTOOLS`, `SWBF2_GAMEDATA`).
 
 ```
-./build.sh             # into build/out
+./build.sh             # into haxe/build/out
 ./build.sh --install   # and into the game
 ./build.sh --dist      # and the release zips, into dist/
 ```

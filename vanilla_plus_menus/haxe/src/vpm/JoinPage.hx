@@ -1,7 +1,7 @@
 package vpm;
 
 import menulib.Button;
-import menulib.Call;
+import bf2lib.Call;
 import menulib.Element;
 import menulib.LuaMap;
 import menulib.MenuFunctions;

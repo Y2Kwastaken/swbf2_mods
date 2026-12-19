@@ -2,7 +2,7 @@ package bf2lib.names;
 
 import bf2lib.Types;
 
-// Written by tools/gen_names.py
+// Written by bf2_tools/gen_names.py
 /** Units in SIDE\imp.lvl **/
 enum abstract Imp(String) to String {
 	/** Probe Droid **/

@@ -17,8 +17,9 @@ what is only likely says so. The game is the Steam/GOG PC version with the unoff
 | Folder | Addon id, or where it goes | |
 | --- | --- | --- |
 | `bf2_haxe` | | Haxe library and `build.py` for addons |
-| `bf2_tools` | | read and write `.lvl` files and scripts |
+| `bf2_tools` | | read and write `.lvl` files and scripts; `modtools.py` (settings, the Mod Tools under Wine), `slots.py` (loaders), `lvl.py` (chunks) |
 | `conversion_lite` | `CVL` | 21 land maps of the Conversion Pack, Conquest, stock and BFX eras |
+| `bf2_haxe/examples/weapon` | `user_script_N.lvl` | test mod: a new gun for the clone rifleman, stock and BFX (seen working for BFX clones) |
 | `dt_bfx_addon` | `BDX` | BFX eras on 13 Dark Times II maps (`BDT`) |
 | `vanilla_plus_menus` | `custom_gc_N.lvl`, `dinput8.dll` | menus |
 | `netfix` | `dsound.dll` | online fixes |
@@ -59,7 +60,7 @@ Use the game's own: **addon** (a folder in `GameData/addon`), **map** (an entry 
 - A `tex_` can hold the same picture several times (`FMT_` chunks), compressed (DXT) and not. Keeping only the first compressed
   one, with the list in the texture's `INFO` cut to match, saves a lot: part of why Conversion Lite is so much smaller than the pack.
 - A world is `wrld` → `inst` for each object → `INFO` (`TYPE`, `NAME`) and `PROP` (number of the property, then its value as text,
-  ending in a zero). Properties can be rewritten in place like this: `world` in `bf2_haxe/tools/assets.py`.
+  ending in a zero). Properties can be rewritten in place like this: `world` in `bf2_tools/assets.py`.
 - Sound `.lvl` files are read with a bank: `ReadDataFile("sound\\spa.lvl;spa1gcw")`. Copy them whole, do not trim them.
 - `ReadDataFile("x.lvl")` loads everything in one, `ReadDataFile("x.lvl", "a", "b")` only the named parts.
   `ScriptCB_DoFile("name")` runs a loaded script. `ScriptCB_IsFileExist("x.lvl") == 0` means missing.
@@ -75,8 +76,8 @@ Use the game's own: **addon** (a folder in `GameData/addon`), **map** (an entry 
 ## Mod Tools under Wine
 
 - `BF2_ModTools/ToolsFL/bin`: `ScriptMunge.exe`, `pc_TextureMunge.exe`, `LevelPack.exe`. They run on Linux with Wine, one
-  after the other: munge into one folder, then pack with a `.req` that lists what goes in. `vanilla_plus_menus/build.sh` is a
-  complete example; run it once before `bf2_haxe`, it makes the Wine prefix.
+  after the other: munge into one folder, then pack with a `.req` that lists what goes in. `bf2_tools/modtools.py` runs them (and
+  makes the Wine prefix on first use); `bf2_haxe/build.py` is the example.
 - Paths in their arguments are relative and with backslashes: `-inputfile 'scripts\*.lua' -sourcedir . -outputdir '..\munged'`.
 - They return 0 on errors. Read their output and the `.log` files, and check that the `.lvl` exists.
 - They need a prefix with 32-bit support (`syswow64`) and no display (`WINEDLLOVERRIDES="winex11.drv,winewayland.drv="`).
@@ -90,7 +91,7 @@ Use the game's own: **addon** (a folder in `GameData/addon`), **map** (an entry 
   It stops at the first missing number. 10 is its own.
 - **In a match**: the same with `user_script_N.lvl`, on every map, at the start of `game_interface.lua`.
 - So two mods cannot both be 11, and a gap hides everything after it. Dark Times II uses `custom_gc_11`. Ship small loader
-  files for many numbers and let the installer pick (`vanilla_plus_menus/tools/make_stubs.py`, `install.sh`).
+  files for many numbers and let the installer pick (`bf2_tools/slots.py` writes them, `vanilla_plus_menus/tools/install.sh` picks).
 - `custom_gc_N` runs after `interface_util` and `ifelem_*`, and before any screen is made. `user_script_N` runs *before*
   `interface_util`, so colors set there are overwritten: hook `ScriptCB_DoFile` and set them again after it.
 - Its era and mode code is in `ifs_era_handler` (`custom_*` functions). Both Instant Action (`ifs_missionselect`) and
@@ -211,16 +212,27 @@ are the globals `gSelectedTextColor`, `gUnselectedTextColor`, `gTitleTextColor` 
 - `rep_fly_gunship` is in the stock `rep.lvl` but not in BFX's; `gun_walk_kaadu` only in the stock `gun.lvl`. Load those from the stock file in BFX eras too.
 - A turret on a map can be a building of its own, not a vehicle spot: `bes_bldg_aaa_turret` on Bespin: Platforms. Its class has to be loaded for the map.
 
+## Guns
+
+Seen working in a match for BFX's clone rifle: a new gun given with `WEAPONSECTION` + `WeaponName` after the units load, 5 shots and 1,000 damage (`research/weapon-modding.md`, `weapon_test`). Its name in the menu is the text key `weapons.` + class name with its first two `_` as `.` (`rep_weap_inf_rifle` is `weapons.rep.weap.inf_rifle`); a `Locl` chunk in the gun file adds it, placed before the guns: a weapon looks its name up once while it loads.
+
+- A gun is three classes with parents: the unit (`WEAPONSECTION` / `WeaponName`), the weapon (`wpnc`: clip, delay, model) and the
+  ordnance (`ordc`: damage, speed, color). Damage is in the ordnance. Many guns share `com_...` parents.
+- `SetClassProperty` only finds units, vehicles and objects, so it cannot change a weapon's values. A new gun is a file with a
+  `wpnc`/`ordc` chunk that names its parent (`BASE`) and itself (`TYPE`); `bf2_tools/weapons.py` writes it.
+- The first class under a name stays, and the parent must be loaded already: read the file after the units, only when they
+  are in the match. `user_script_N` runs before the mission reads anything: wait for the first `AddUnitClass` (`bf2lib.Match`). In Haxe: `ScriptMod` in `bf2lib` (`mod.gun(side file, parent weapon, {...}).giveTo(unit)`); `build.py` makes the files and loaders (`--install`, `--uninstall`).
+
 ## Haxe instead of Lua
 
 `bf2_haxe` compiles Haxe to Lua the game can run. **New scripts here are written in Haxe**, menus included; typed names
 instead of raw strings, and as little as possible to write for a normal case.
 
-- Steps: `haxe` (Lua 5.1 output) → `bf2_haxe/tools/lua50.py` (turns syntax into 5.0, or stops the build) → `bf2_haxe/tools/shim.lua` in front
-  (missing library functions) → ScriptMunge. `bf2_haxe/tools/haxelua.py <project> <out.lua>` does the first three.
+- Steps: `haxe` (Lua 5.1 output) → `bf2_tools/lua50.py` (turns syntax into 5.0, or stops the build) → `bf2_tools/shim.lua` in front
+  (missing library functions) → ScriptMunge. `bf2_tools/haxelua.py <project> <out.lua>` does the first three.
 - The output runs in its own environment, so its classes do not clash with the game's globals. To share something with
   Lua, set it in `_G`.
-- `bf2lib`: the stock game. `bfxlib`: BFX. `menulib`: menus. Anything about one mod stays out of `bf2lib`.
+- `bf2lib`: the stock game, and what missions, menus and matches share (`Hooks`, `Match`, `ScriptMod`). `bfxlib`: BFX. `menulib`: menus. Anything about one mod stays out of `bf2lib`.
 - After a change in `lib/` or `build.py`, check every addon: `conversion_lite`, `dt_bfx_addon` and `bf2_haxe/examples/taris`. `--check` empties the
   project's `build/`, not `dist/` or the installed copy.
 - The simulator finds missing files, layers, classes and command posts, and script errors. It does not know speeds, memory or
@@ -240,7 +252,7 @@ instead of raw strings, and as little as possible to write for a normal case.
 
 ### Hooks
 
-Use `menulib.Hooks`, not a wrapper by hand. It keeps the original, does not hook twice when scripts load again, and
+Use `bf2lib.Hooks`, not a wrapper by hand. It keeps the original, does not hook twice when scripts load again, and
 logs an error in your code without stopping the menu. A function that is not defined yet cannot be hooked: the game's
 scripts define theirs as they load, so hook after `ScriptCB_DoFile` of the script in question.
 `after` is enough for most; `around` sees and changes everything a function is given and gives back, and can replace it.

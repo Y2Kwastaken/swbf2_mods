@@ -16,6 +16,8 @@ extern class Game {
 		layers or classes; for sides prefer `Sides.rep.load([...])`. **/
 	static function ReadDataFile(path:String, names:Rest<String>):Void;
 	static function ScriptCB_DoFile(script:String):Void;
+	/** 0 if the file is not there, 1 if it is. **/
+	static function ScriptCB_IsFileExist(file:String):Int;
 	static function StealArtistHeap(bytes:Int):Void;
 	static function SetPS2ModelMemory(bytes:Int):Void;
 	static function SetMemoryPoolSize(pool:String, size:Int):Void;

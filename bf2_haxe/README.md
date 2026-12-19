@@ -31,7 +31,7 @@ before packing. Run `vanilla_plus_menus/build.sh` once first, it sets Wine up.
 	./build.py examples/taris --check     # quick: compile and try out only
 	./build.py examples/taris --dist      # and zips it, with README.txt, into dist/
 
-Paths go in `build.local`:
+Paths go in `build.local` at the root of the repo (one file for every project; the environment works too):
 
 	BF2_MODTOOLS="$HOME/BF2_ModTools"
 	SWBF2_GAMEDATA="/path/to/GameData"
@@ -163,10 +163,29 @@ Only the stock game:
 | `ConquestMission.hx`, `StockArmies.hx` | a whole Conquest mission from a map and two armies |
 | `LandMission.hx` | what `ConquestMission` is built on: vehicles, walkers, `locals` (a third side, such as Wookiees) |
 | `Army.hx`, `Sounds.hx` | a team's units; the sound setup every mission repeats |
+| `MenuMod.hx` | a mod that is the main menus' script: `new MenuMod("my_menus", {title: "My Menus"})` |
 | `Addon.hx`, `Mission.hx` | what the addon holds, and one mission |
 | `AddonFiles.hx` | reads another addon's files: `new AddonFiles("BDT").read("TIS/TIS.lvl", "TIS_conquest")` |
 | `Pools.hx`, `Regions.hx` | memory sizes for land maps; code that runs when somebody enters a region |
-| `names/` | every unit in the stock side files, with its in-game name (generated). `...Parts` are repaints and packs: they can be loaded, not put on a team |
+| `Hooks.hx` | `Hooks.after("custom_ShowHideEra", screen -> ...)` runs your code after one of the game's own functions, `redirect` changes what it is given. `around` gets the whole call: all it is given, what it gives back, and `skip()` to run yours instead. `share` makes yours callable from Lua. The menus and the matches both use it |
+| `Call.hx`, `LuaValues.hx`, `Log.hx` | what `Hooks.around` gives you; `Log.print(text)` |
+| `Match.hx` | for a script that runs in every match: `Match.whenUnitsLoaded(() -> ...)` runs once in each, when the first team gets a unit class; `Match.wasRead(Sides.rep, Rep.rep_inf_ep3_rifleman)` says whether the mission read it |
+| `ScriptMod.hx` | a mod that is a script run in every match (no maps), from `user_script_N.lvl`; see below |
+| `names/` | every unit and weapon in the stock side files, with its in-game name (generated). `...Parts` are repaints and packs: they can be loaded, not put on a team. `...Weapons` are the guns of that file |
+
+### ScriptMod and guns
+
+```haxe
+final mod = new ScriptMod("my_mod", {title: "My Mod", version: "0.1"});
+mod.gun(BfxSides.rep, BfxRepWeapons.rep_weap_DC_15_Blaster_Carbine,
+	{name: "rifle", label: "My Rifle", damage: 1000, clip: 5}).giveTo(BfxRep.rep_inf_ep3_rifleman);
+```
+
+`./build.py <project>` makes the script, a file for each gun and the loaders for `user_script_11` to `20`, plays simulated matches against
+the script, and with `--install` / `--uninstall` puts it in the game and takes it out. A gun is a copy of an old one with a few values
+changed (`../bf2_tools/weapons.py` writes the file); `SetClassProperty` cannot change a gun's values, only give a unit another gun. The build stops when the
+units that get the gun do not carry its parent (the game would crash), or a name is taken. A gun is read only in a match that read one of its units.
+The same class in stock and BFX is two guns, each from its own side file (`Sides` / `BfxSides`).
 
 ## What is in lib/menulib
 
@@ -181,16 +200,13 @@ whole screen to learn from.
 | `Button.hx`, `TextBox.hx` | `Button.create({tag, x, y, width, height})`; its clicks arrive at the screen with its tag |
 | `Screen.hx`, `Group.hx`, `ScreenName.hx` | `Screen.create({section, tabs, tab})`, then `screen.center.add(name, ...)` for what is on it and `screen.add(name)`. For every screen: `onEnter`, `onExit`, `onUpdate`, `onClick`, `onKey`, `onLeftRight`: your code next to the screen's own. `Screen.open(InstantAction)` goes to one |
 | `ListPopup.hx`, `TextPopup.hx` | windows to choose from a list or type something: `popup.choose(title, names, 0, choice -> ...)`, `popup.ask(title, "Save", text, answer -> ...)` |
-| `Hooks.hx` | `Hooks.after("custom_ShowHideEra", screen -> ...)` runs your code after one of the menus' own functions, `redirect` changes what it is given. `around` gets the whole call: all it is given, what it gives back, and `skip()` to run yours instead. `share` makes yours callable from Lua |
 | `LuaList.hx`, `LuaMap.hx`, `LuaValue.hx` | the game's own tables: lists that start at 1, named entries, and 1 / nil for yes / no |
-| `Log.hx` | `Log.print(text)` |
-| `Call.hx`, `LuaValues.hx` | what `Hooks.around` gives you |
 | `MenuFunctions.hx` | the game's menu functions, under their own names, and its windows and lists |
 
 To use the parts of someone else's screen, describe them in an `extern class`, with the
 real name in `@:native`. Only the names and types, no code; see `PatchMenus.hx` there.
 
-A project without an `Addon` is compiled with `tools/haxelua.py <project> <out.lua>`.
+A project without an `Addon` is compiled with `../bf2_tools/haxelua.py <project> <out.lua>`.
 
 ## What is in lib/bfxlib
 
@@ -209,8 +225,8 @@ Another mod can get a library of its own next to it in the same way.
 
 After a side file changes, or to list a map's command posts:
 
-	python3 -I tools/gen_names.py <GameData>
-	python3 -I tools/gen_names.py --posts MyPost map.lvl map_conquest
+	python3 -I ../bf2_tools/gen_names.py <GameData>
+	python3 -I ../bf2_tools/gen_names.py --posts MyPost map.lvl map_conquest
 
 A function that is missing from `Game.hx` can be added there in one line, or called with
 `untyped __lua__("TheFunction({0})", value)`. Use `UnitClass.named("x")` for your own units.
@@ -222,7 +238,7 @@ An addon can carry files of another mod, if its authors allow it. Name the folde
     new Addon("CVL", {copyFrom: ["../mods/ConversionPack/app/addon/BF1/data/_LVL_PC"]});
 
 Whatever the missions read with `AddonFiles.own` is then copied from there, with only the layers they name and
-without the uncompressed copies of textures (`tools/assets.py`). Names of the copied vehicles come along.
+without the uncompressed copies of textures (`../bf2_tools/assets.py`). Names of the copied vehicles come along.
 
 Vehicle spots in a copied map can get another vehicle, for that side. The missions then load that one:
 
@@ -230,7 +246,19 @@ Vehicle spots in a copied map can get another vehicle, for that side. The missio
 
 `../conversion_lite` works like this; its `Replacements.hx` has the whole table.
 
-## What is in tools
+## Kinds of project
+
+`build.py` asks the compiled script what it is (it runs `main` once against a simulated game):
+
+| `main` makes | Builds |
+| --- | --- |
+| `Addon` | an addon folder: maps, missions, text (`--install`, `--dist`) |
+| `ScriptMod` | a script for every match and its guns, with loaders for `user_script_11` to `20` (`--install`, `--uninstall`) |
+| `MenuMod` | the main menus' script and loaders for `custom_gc_11` to `20`. The release (HUDs, DLL, installers) is made by `vanilla_plus_menus/build.sh` |
+
+## What is in ../bf2_tools
+
+The build's own parts are there, next to the tools for reading files (`README.md` there).
 
 | File | |
 | --- | --- |
@@ -238,14 +266,19 @@ Vehicle spots in a copied map can get another vehicle, for that side. The missio
 | `sim.lua` | the simulated game that tries each mission out |
 | `assets.py` | copies and trims files of other mods |
 | `gen_names.py` | writes `names/` from side files, or lists command posts |
+| `sim_match.lua` | plays matches against a `ScriptMod` for `build.py` |
+| `weapons.py` | writes files of new guns for `ScriptMod`; `weapons.py show <side.lvl> <gun>` shows a gun and its parents with their values |
+| `modtools.py` | the settings (`build.local`), the Wine prefix, and ScriptMunge / LevelPack |
+| `slots.py` | the loader files for `custom_gc_N` and `user_script_N`, free number, uninstall |
+| `lvl.py` | chunks, names as numbers (`fnv`), finding a file whatever its case |
 | `check_names.py` | confirms that the functions in `Game.hx` and `Events.hx` exist in the game |
 
-`../bf2_tools` has scripts for reading the game's files; the build takes the addon's text from `lvltext.py` there.
+`lvlscan.py`, `luaread.py` and `dis50.py` there read the game's files; the build takes the addon's text from `lvltext.py`.
 
 ## Good to know
 
-- The game runs Lua 5.0. Haxe writes 5.1, so `tools/lua50.py` converts the result
-  and `tools/shim.lua` adds the missing functions. Bit operations (`&`, `<<`) are not
+- The game runs Lua 5.0. Haxe writes 5.1, so `../bf2_tools/lua50.py` converts the result
+  and `../bf2_tools/shim.lua` adds the missing functions. Bit operations (`&`, `<<`) are not
   available and stop the build.
 - Numbers are 32-bit floats: whole numbers are exact up to about 16 million.
 - Regular expressions (`EReg`), files and threads do not work in the game.

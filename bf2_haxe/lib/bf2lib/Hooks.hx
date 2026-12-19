@@ -1,4 +1,4 @@
-package menulib;
+package bf2lib;
 
 /** Adds to what the menus' own functions do, without replacing them. An error in what you
 	add goes to the log and does not stop the menu.
@@ -33,7 +33,7 @@ class Hooks {
 
 	/** Runs `f`. An error in it goes to the log, with `what` in front. **/
 	public static function attempt(what:String, f:() -> Void):Void
-		untyped __lua__("local ok, problem = pcall({0}); if not ok then print('menulib: ' .. {1} .. ': ' .. tostring(problem)) end", f, what);
+		untyped __lua__("local ok, problem = pcall({0}); if not ok then print('bf2lib: ' .. {1} .. ': ' .. tostring(problem)) end", f, what);
 
 	static function add(name:String, what:Dynamic, run:Call->Null<() -> Void>):Void {
 		final additions = hooked[name] ?? [];
@@ -61,8 +61,8 @@ class Hooks {
 	static function install(name:String, before:LuaValues->Call, after:Call->Void):Void
 		untyped __lua__("
 			local name, before, after = {0}, {1}, {2}
-			local all = _G.menulib_hooks or {}
-			_G.menulib_hooks = all
+			local all = _G.bf2lib_hooks or {}
+			_G.bf2lib_hooks = all
 			local now, last = _G[name], all[name]
 			if type(now) ~= 'function' or (last and last.hook == now and last.owner == {3}) then return end
 			local original = (last and last.hook == now) and last.original or now

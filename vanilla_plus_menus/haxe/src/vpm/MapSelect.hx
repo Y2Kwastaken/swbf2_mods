@@ -3,7 +3,7 @@ package vpm;
 import bf2lib.LuaTools;
 import menulib.Button;
 import menulib.Element;
-import menulib.Hooks;
+import bf2lib.Hooks;
 import menulib.Image;
 import menulib.LuaList;
 import menulib.LuaValue;

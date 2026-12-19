@@ -2,7 +2,7 @@ package bfxlib.names;
 
 import bf2lib.Types;
 
-// Written by tools/gen_names.py
+// Written by bf2_tools/gen_names.py
 /** Not units themselves, only for `load`: SIDE\BFX\327.lvl **/
 enum abstract Bfx327Parts(String) to String {
 	/** repaint, only textures **/

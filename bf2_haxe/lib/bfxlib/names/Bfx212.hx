@@ -2,7 +2,7 @@ package bfxlib.names;
 
 import bf2lib.Types;
 
-// Written by tools/gen_names.py
+// Written by bf2_tools/gen_names.py
 /** Units in SIDE\BFX\212.lvl **/
 enum abstract Bfx212(String) to String {
 	/** Anakin Skywalker **/

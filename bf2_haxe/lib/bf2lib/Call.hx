@@ -1,4 +1,4 @@
-package menulib;
+package bf2lib;
 
 /** One call of a function that is hooked with `Hooks.around`. **/
 @:keep class Call {
@@ -8,10 +8,10 @@ package menulib;
 	/** What it gave back, which you can change too. Empty until it has run. **/
 	public var results(default, null):LuaValues;
 
-	@:allow(menulib.Hooks) final after:Array<() -> Void> = [];
+	@:allow(bf2lib.Hooks) final after:Array<() -> Void> = [];
 	var skipped = false;
 
-	@:allow(menulib.Hooks) function new(arguments:LuaValues) {
+	@:allow(bf2lib.Hooks) function new(arguments:LuaValues) {
 		this.arguments = arguments;
 		results = LuaValues.none();
 	}

@@ -1,7 +1,7 @@
 package vpm;
 
-import menulib.Hooks;
-import menulib.Log;
+import bf2lib.Hooks;
+import bf2lib.Log;
 
 /** The settings file, Vanilla_Plus_Menus.cfg: a line of name=value for each `Setting`.
 

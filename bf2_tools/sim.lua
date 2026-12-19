@@ -60,9 +60,10 @@ setmetatable(_G, { __index = function(_, k)
 	end
 end })
 
+if describe then BF2HX_DESCRIBING = true end -- (a script that only asks what is in it does not hook the game)
 ScriptCB_DoFile(what)
 if describe then
-	if not BF2HX_describe then error("main() does not make an Addon") end
+	if not BF2HX_describe then error("main() does not make an Addon or a ScriptMod") end
 	BF2HX_describe(function(...) write(concat({ ... }, "\31"), "\30") end)
 	exit(0)
 end

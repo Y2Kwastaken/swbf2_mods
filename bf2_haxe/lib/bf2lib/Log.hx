@@ -1,4 +1,4 @@
-package menulib;
+package bf2lib;
 
 /** The game's log. **/
 class Log {

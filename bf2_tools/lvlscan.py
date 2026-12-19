@@ -1,12 +1,9 @@
 """List the scr_ chunks (name, size) in a ucfb .lvl; -x DIR extracts bodies."""
-import sys, struct, os
-def walk(b, s, e):
-    p = s
-    while p + 8 <= e:
-        t = b[p:p+4]; n = struct.unpack_from('<I', b, p+4)[0]
-        if p + 8 + n > e: break
-        yield t, p+8, p+8+n
-        p += 8 + ((n+3) & ~3)
+import struct
+import os, sys
+sys.path[:0] = [os.path.dirname(os.path.abspath(__file__))]
+from lvl import chunks
+walk = lambda b, s, e: chunks(b, s, e, False)
 out = None; args = sys.argv[1:]
 if args[0] == '-x': out = args[1]; args = args[2:]
 for f in args:

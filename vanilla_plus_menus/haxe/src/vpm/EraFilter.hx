@@ -1,7 +1,7 @@
 package vpm;
 
 import vpm.PatchMenus;
-import menulib.Hooks;
+import bf2lib.Hooks;
 import menulib.LuaValue;
 
 /** With several maps picked, the patch shows every era it knows, under its own names (Dark

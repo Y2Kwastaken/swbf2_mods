@@ -1,7 +1,7 @@
 package vpm;
 
 import vpm.PatchMenus;
-import menulib.Hooks;
+import bf2lib.Hooks;
 import menulib.LuaList;
 import menulib.LuaMap;
 import menulib.LuaValue;

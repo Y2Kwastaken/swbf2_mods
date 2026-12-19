@@ -1,4 +1,4 @@
-package menulib;
+package bf2lib;
 
 /** What a function is given or gives back, however many that are. The first one is 0. **/
 abstract LuaValues(Dynamic) {

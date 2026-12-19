@@ -1,8 +1,8 @@
 package vpm;
 
 import menulib.Button;
-import menulib.Call;
-import menulib.Hooks;
+import bf2lib.Call;
+import bf2lib.Hooks;
 import menulib.LuaValue;
 import menulib.Text;
 

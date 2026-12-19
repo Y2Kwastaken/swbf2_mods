@@ -2,7 +2,7 @@ package bfxlib.names;
 
 import bf2lib.Types;
 
-// Written by tools/gen_names.py
+// Written by bf2_tools/gen_names.py
 /** Units in SIDE\BFX\shk.lvl **/
 enum abstract BfxShk(String) to String {
 	/** Republic Commando **/

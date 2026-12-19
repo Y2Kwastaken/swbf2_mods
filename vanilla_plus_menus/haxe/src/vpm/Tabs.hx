@@ -1,8 +1,8 @@
 package vpm;
 
 import bf2lib.LuaTools;
-import menulib.Call;
-import menulib.Hooks;
+import bf2lib.Call;
+import bf2lib.Hooks;
 import menulib.LuaList;
 import menulib.LuaMap;
 import menulib.LuaValue;

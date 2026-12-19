@@ -2,7 +2,7 @@ package bf2lib.names;
 
 import bf2lib.Types;
 
-// Written by tools/gen_names.py
+// Written by bf2_tools/gen_names.py
 /** Not units themselves, only for `load`: SIDE\cis.lvl **/
 enum abstract CisParts(String) to String {
 	/** only a model **/

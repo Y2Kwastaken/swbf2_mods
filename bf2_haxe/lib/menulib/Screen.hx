@@ -1,5 +1,6 @@
 package menulib;
 
+import bf2lib.Hooks;
 import bf2lib.LuaTools;
 
 /** A menu screen. Its parts are variables of it: extend this class to name them.

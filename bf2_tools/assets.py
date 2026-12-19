@@ -9,18 +9,9 @@
 
 Used by bf2_haxe/build.py."""
 import os, struct
-from lvltext import fnv
+from lvl import chunk, chunks, find, fnv
 
 COMPRESSED = {b"DXT1", b"DXT3", b"DXT5"}
-
-def chunks(b, p, e):
-    while p + 8 <= e:
-        n = struct.unpack_from("<I", b, p + 4)[0]
-        if p + 8 + n > e: raise ValueError("chunk %r at %d is cut off" % (b[p:p+4], p))
-        yield b[p:p+4], p + 8, p + 8 + n
-        p += 8 + ((n + 3) & ~3)
-
-def chunk(tag, body): return tag + struct.pack("<I", len(body)) + body + b"\0" * (-len(body) % 4)
 
 def texture(b, s, e, name=None):
     """The body of a tex_ chunk without the copies after the first compressed one."""
@@ -94,12 +85,3 @@ def loading_screen(source):
     if not found: raise SystemExit("!! no picture in " + source)
     return chunk(b"ucfb", chunk(b"tex_", found[0]))
 
-def find(folders, path):
-    """A file in the first of these folders that has it; upper and lower case do not matter."""
-    for d in folders:
-        for p in path.replace("\\", "/").split("/"):
-            m = [x for x in os.listdir(d) if x.lower() == p.lower()] if os.path.isdir(d) else []
-            if not m: break
-            d = os.path.join(d, m[0])
-        else: return d
-    return None

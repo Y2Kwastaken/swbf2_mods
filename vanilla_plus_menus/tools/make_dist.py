@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Makes the release zips in dist/ from a finished build:
    Vanilla_Plus_Menus_v<ver>.zip         installers + files/ (data .lvl files, slot loaders, dinput8.dll)
-   Vanilla_Plus_Menus_v<ver>_source.zip  scripts, req file, tools, build script
+   Vanilla_Plus_Menus_v<ver>_source.zip  scripts, tools, build script and what builds it
 Usage: make_dist.py <mod folder>"""
 import sys
 import zipfile
@@ -12,7 +12,7 @@ NAME = "Vanilla_Plus_Menus"
 TOP = "Vanilla Plus Menus"
 
 root = Path(sys.argv[1]).resolve()
-out = root / "build" / "out"
+out = root / "haxe" / "build" / "out"
 dist = root / "dist"
 
 huds = sorted(out.glob("vanilla_plus_menus_hud*.lvl"))
@@ -93,13 +93,12 @@ source = dist / f"{NAME}_v{VERSION}_source.zip"
 sources = [root / n for n in ("README.md", "LICENSE", "build.sh", ".gitignore", "haxe/build.hxml")]
 sources += sorted((root / "tools").glob("*.py"))
 sources += [root / "tools" / "install.sh", root / "tools" / "Install.bat"]
-for pattern in ("src/*.req", "src/dll/*.c", "src/hud/*.lvl", "haxe/src/vpm/*.hx"):
+for pattern in ("src/dll/*.c", "src/hud/*.lvl", "haxe/src/vpm/*.hx"):
     sources += sorted(root.glob(pattern))
 # what the Haxe part is built with; build.sh looks for it next to the source folder
 bf2_haxe = root.parent / "bf2_haxe"
-shared = [bf2_haxe / "tools" / n for n in ("haxelua.py", "lua50.py", "shim.lua")]
-shared += [bf2_haxe / "lib" / "bf2lib" / n for n in ("LuaTools.hx", "Types.hx")]
-shared += sorted((bf2_haxe / "lib" / "menulib").glob("*.hx"))
+shared = [bf2_haxe / "build.py"] + sorted((root.parent / "bf2_tools").glob("*.py")) + sorted((root.parent / "bf2_tools").glob("*.lua"))
+shared += sorted((bf2_haxe / "lib" / "bf2lib").glob("*.hx")) + sorted((bf2_haxe / "lib" / "menulib").glob("*.hx"))
 with zipfile.ZipFile(source, "w", zipfile.ZIP_DEFLATED) as z:
     for f in sources:
         z.write(f, f"{TOP} source/{f.relative_to(root)}")

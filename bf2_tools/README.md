@@ -1,16 +1,18 @@
 # bf2_tools
 
-Small Python scripts for looking inside `.lvl` files, and one that writes game text. They need Python 3 and
-nothing else. Run them from the root of the repo. None of them changes the file it reads.
+Small Python scripts for looking inside `.lvl` files, and the parts that `bf2_haxe/build.py` builds with. They need Python 3 and
+nothing else (the build also needs Haxe, luajit and Wine). Run them from the root of the repo. The readers do not change the file they read.
 
 | Tool          | What it does                                                          |
 | ------------- | --------------------------------------------------------------------- |
 | `lvlscan.py`  | Lists the scripts in a `.lvl`, or extracts them                       |
 | `luaread.py`  | Prints an extracted script so that it reads almost like Lua           |
 | `dis50.py`    | Prints an extracted script as bytecode, one line for each instruction |
-| `lvltext.py`  | Reads and writes a `core.lvl` with text. Not a command: `bf2_haxe/build.py` uses it |
-
-`bf2_haxe/tools/` is something else: the parts of the Haxe build.
+| `lvl.py`      | Chunks, names as numbers, finding files. Not a command: every other script here uses it |
+| `lvltext.py`  | Reads and writes a `core.lvl` with text. Not a command |
+| `modtools.py`, `slots.py` | Settings and the Mod Tools under Wine; loader files for the 1.3 patch. Not commands |
+| `haxelua.py`, `lua50.py`, `shim.lua`, `sim.lua`, `sim_match.lua` | Haxe to Lua the game can run, and the simulated game; see `bf2_haxe/README.md` |
+| `assets.py`, `weapons.py`, `gen_names.py`, `check_names.py` | Copying and trimming files, guns, the typed names (`bf2_haxe/README.md`) |
 
 ## Reading a script
 

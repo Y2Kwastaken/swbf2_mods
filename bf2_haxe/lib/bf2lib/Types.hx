@@ -49,9 +49,9 @@ abstract UnitClass(String) to String {
 		return new UnitClass(name);
 }
 
-/** A side's .lvl file: its units, and its parts (repaints, scenery, packs). A
+/** A side's .lvl file: its units, its parts (repaints, scenery, packs) and its weapons. A
 	class cannot be read from the wrong file. **/
-abstract SideFile<U, P>(String) to String {
+abstract SideFile<U, P, W>(String) to String {
 	public inline function new(path:String)
 		this = path;
 
@@ -65,6 +65,8 @@ abstract SideFile<U, P>(String) to String {
 abstract NoUnits(String) {}
 
 abstract NoParts(String) {}
+
+abstract NoWeapons(String) {}
 
 /** A soldier, vehicle, building or other object in the world. **/
 extern class GameObject {}
