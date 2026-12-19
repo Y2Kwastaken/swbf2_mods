@@ -4,7 +4,7 @@
 --class-path lib
 --class-path examples/taris/src
 --class-path ../dt_bfx_addon/src
---class-path ../bfx_recolored_addon/src
+--class-path ../conversion_lite/src
 --class-path ../vanilla_plus_menus/haxe/src
 
 bf2lib.Addon

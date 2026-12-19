@@ -1,6 +1,6 @@
 swbf2_netfix 1.3
 For Star Wars Battlefront II (2005) Classic, Steam version. Separate from any
-other mod; works with or without the Unofficial 1.3 patch and Modern Shell UI.
+other mod; works with or without the Unofficial 1.3 patch.
 
 WHAT IT DOES
   Fix:

@@ -160,6 +160,7 @@ Only the stock game:
 | `Types.hx` | teams, eras, timers, characters, objects, ... |
 | `Objectives.hx` | the stock conquest, CTF, one-flag and deathmatch scripts |
 | `ConquestMission.hx`, `StockArmies.hx` | a whole Conquest mission from a map and two armies |
+| `LandMission.hx` | what `ConquestMission` is built on: vehicles, walkers, `locals` (a third side, such as Wookiees) |
 | `Army.hx`, `Sounds.hx` | a team's units; the sound setup every mission repeats |
 | `Addon.hx`, `Mission.hx` | what the addon holds, and one mission |
 | `AddonFiles.hx` | reads another addon's files: `new AddonFiles("BDT").read("TIS/TIS.lvl", "TIS_conquest")` |
@@ -198,6 +199,7 @@ BFX itself. Leave it alone and your addon has nothing to do with BFX.
 | File | |
 | --- | --- |
 | `BfxAddon.hx` | use it in place of `Addon`: it needs BFX and gives the units BFX's names. Also has the eras `BfxCloneWars` (`a`) and `BfxCivilWar` (`b`) |
+| `MixedAddon.hx` | for maps with both stock and BFX eras: players without BFX get them with the stock eras only |
 | `BfxConquest.hx`, `BfxArmies.hx` | a Conquest mission with BFX units, and the armies from BFX's own missions |
 | `Bfx.hx` | the rest a mission with BFX units has to set up |
 | `names/` | BFX's units: `BfxSides.rep.load([rep_hero_yoda])`, `BfxRep.rep_hero_yoda` |
@@ -211,6 +213,16 @@ After a side file changes, or to list a map's command posts:
 
 A function that is missing from `Game.hx` can be added there in one line, or called with
 `untyped __lua__("TheFunction({0})", value)`. Use `UnitClass.named("x")` for your own units.
+
+## Files of another mod
+
+An addon can carry files of another mod, if its authors allow it. Name the folders they are in:
+
+    new Addon("CVL", {copyFrom: ["../mods/ConversionPack/app/addon/BF1/data/_LVL_PC"]});
+
+Whatever the missions read with `AddonFiles.own` is then copied from there, with only the layers they name and
+without the uncompressed copies of textures (`tools/assets.py`). Names of the copied vehicles come along.
+`conversion_lite` works like this.
 
 ## Good to know
 

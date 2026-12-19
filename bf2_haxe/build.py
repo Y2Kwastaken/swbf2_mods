@@ -10,7 +10,8 @@ Paths come from build.local next to this file (see README.md)."""
 import functools, os, re, shutil, struct, subprocess, sys, zipfile
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE + "/tools", HERE + "/../tools"]
 from haxelua import compile_haxe
-from lvltext import core_lvl, fnv, read_texts
+from lvltext import core_lvl, fnv, names_lvl, read_texts
+import assets
 
 SHARED = ["setup_teams", "Objective", "MultiObjectiveContainer", "ObjectiveConquest", "ObjectiveCTF", "ObjectiveOneFlagCTF", "ObjectiveTDM", "ObjectiveAssault", "SoundEvent_ctf"]
 
@@ -34,7 +35,7 @@ local function Installed(addons)
 	if Missing("@ID@") then return 1 end -- it cannot even find us, so do not trust it
 	for _, addon in ipairs(addons) do
 		if Missing(addon) then
-			print("@ID@: addon " .. addon .. " is not installed, no maps added")
+			print("@ID@: addon " .. addon .. " is not installed, so not everything here is in the menu")
 			return nil
 		end
 	end
@@ -73,12 +74,21 @@ end
 def addme(cfg):
     q = lambda items: "{ %s }" % ", ".join('"%s"' % i for i in items)
     o = ADDME.replace("@ID@", cfg["id"]) + "if Installed(%s) then\n" % q(cfg["needs"])
-    for m in cfg["maps"]:
-        flags = ["era_" + e for e, _ in m["missions"]] + ["mode_%s_%s" % (MENU_MODE.get(d, d), e) for e, d in m["missions"]]
-        o += '\t%s("%s", { %s }, %s)\n' % ("AddMap" if m["name"] else "ExtendMap", m["id"], ", ".join([f + " = 1" for f in dict.fromkeys(flags)] + ["%s = %s" % c for c in zip(("red", "green", "blue"), m.get("color", ()))]), q(names(m)))
+    for m, missions, needs in [(m, *part) for m in cfg["maps"] for part in parts(m)]:
+        if needs: o += "\tif Installed(%s) then\n\t" % q(needs)
+        flags = ["era_" + e for e, _ in missions] + ["mode_%s_%s" % (MENU_MODE.get(d, d), e) for e, d in missions]
+        o += '\t%s("%s", { %s }, %s)\n' % ("AddMap" if m["name"] and missions == parts(m)[0][0] else "ExtendMap", m["id"], ", ".join([f + " = 1" for f in dict.fromkeys(flags)] + ["%s = %s" % c for c in zip(("red", "green", "blue"), m.get("color", ()))]), q([m["id"] + e + "_" + d for e, d in missions]))
+        if needs: o += "\tend\n"
     o += "end\n"
     if any(m["name"] for m in cfg["maps"]): o += 'ReadDataFile("..\\\\..\\\\addon\\\\%s\\\\data\\\\_LVL_PC\\\\core.lvl")\n' % cfg["id"]
     return o
+
+def parts(m):
+    """A map's missions by the addons they need: [(missions, needs)], those without needs first."""
+    by = {(): []} if not m["missions"] else {}
+    for x in sorted(m["missions"], key=lambda x: m["needs"].get(x, ())): by.setdefault(m["needs"].get(x, ()), []).append(x)
+    if m["name"] and len(by) > 1 and () not in by: stop("map %s: every mission needs another addon; put it in needs of the Addon" % m["id"])
+    return [(v, k) for k, v in by.items()]
 
 MENU_MODE = {"ass": "assault"}         # the one mode with two names
 
@@ -90,15 +100,20 @@ def describe(code, b):
     r = subprocess.run(["luajit", HERE + "/tools/sim.lua", b + "/scripts", "addon", "describe"], capture_output=True, text=True)
     os.remove(b + "/scripts/addon.lua")
     if r.returncode: stop("the addon cannot be set up: " + re.sub(r"^luajit: (\S+:\d+: )*", "", r.stderr.split("\nstack traceback")[0].strip()))
-    cfg = {"needs": [], "maps": [], "texts": {}}
+    cfg = {"needs": [], "maps": [], "texts": {}, "copy": [], "later": [], "replace": {}, "assets": {}}
     for kind, *a in (l.split("\x1f") for l in r.stdout.split("\x1e") if l):
         a += [""] * (3 - len(a))
         if kind == "addon": cfg.update(id=a[0], title=a[1] or a[0], version=a[2] or "0.1")
         elif kind == "need": cfg["needs"].append(a[0])
-        elif kind == "map": cfg["maps"].append({"id": a[0], "name": a[1], "about": a[2], "missions": []})
+        elif kind == "map": cfg["maps"].append({"id": a[0], "name": a[1], "about": a[2], "missions": [], "needs": {}})
         elif kind == "color": cfg["maps"][-1]["color"] = a
-        elif kind == "mission": cfg["maps"][-1]["missions"].append((a[0], a[1]))
+        elif kind == "mission": 
+            cfg["maps"][-1]["missions"].append((a[0], a[1]))
+            if a[2]: cfg["maps"][-1]["needs"][a[0], a[1]] = tuple(sorted(set(a[2].split())))
         elif kind == "text": cfg["texts"][a[0]] = a[1]
+        elif kind == "copy": cfg["copy"].append(a[0])
+        elif kind == "replace": cfg["replace"][a[0], a[1].lower()] = a[2]
+        elif kind == "later": cfg["later"].append(a[0])
     # mistakes the compiler cannot see
     if not re.fullmatch(r"\w+", cfg["id"]): stop("addon folder %r: use letters and digits only" % cfg["id"])
     if not cfg["maps"]: stop("%s has no maps" % cfg["id"])
@@ -151,7 +166,12 @@ def find(path):                        # case-insensitive, with ".."
     return cur
 
 @functools.lru_cache(None)
-def blob(f): return open(f, "rb").read().lower()
+def blob(f):
+    """What a mission gets from a map: the file's base and the layers it names, not other modes' layers."""
+    f, *wanted = f if isinstance(f, tuple) else (f,); b = open(f, "rb").read()
+    if not wanted: return b.lower()
+    hashes = {fnv(w) for w in wanted}
+    return b"".join(b[s:e] for t, s, e in assets.chunks(b, 8, len(b)) if t != b"lvl_" or struct.unpack_from("<I", b, s)[0] in hashes).lower()
 
 @functools.lru_cache(None)
 def has(f, name):                      # the name on its own, ending in a zero byte
@@ -172,8 +192,10 @@ def layers(f):                         # hashes of the lvl_ chunks in a file
 
 def try_out(cfg, missions, b):
     """Run each mission in luajit and look up the files and layers it reads."""
-    bad = []; needs = [x.upper() for x in cfg["needs"]]
+    bad = []; folders = cfg["copy"]; assets_of = cfg["assets"]
+    wants = {m["id"] + e + "_" + d: m["needs"].get((e, d), ()) for m in cfg["maps"] for e, d in m["missions"]}
     for n in missions:
+        needs = [x.upper() for x in [*cfg["needs"], *wants[n]]]
         for seed in "123":
             r = subprocess.run(["luajit", HERE + "/tools/sim.lua", b + "/scripts", n, seed], capture_output=True, text=True)
             calls = [l.split("\t") for l in r.stdout.splitlines()]
@@ -183,23 +205,66 @@ def try_out(cfg, missions, b):
                 if f in ("AddUnitClass", "SetHeroClass"): used.add(a[1].lower())
                 if f == "SetProperty" and a[1].lower().startswith("class"): used.add(a[2].lower())
                 # command posts, regions and objects have to be in one of the map's files
-                if f in ("CommandPost", "OnEnterRegion", "SetProperty") and world and not any(has(w, a[0]) for w in world):
+                if f in IN_MAP and world and not any(has(w, a[0]) for w in world):
                     bad.append("%s: the map has no %s" % (n, a[0]))
                 if f not in ("ReadDataFile", "OpenAudioStream"): continue
                 path, _, bank = a[0].partition(";")
                 if f == "ReadDataFile": loaded |= {x.lower() for x in a[1:]}
-                if not G or path.startswith("dc:"): continue
+                if not G: continue
+                own = path.lower().startswith("dc:")
+                if own and path[3:].lower() in OWN: continue
                 other = re.match(r"\.\.\\\.\.\\addon\\([^\\]+)", path)
                 if other and other[1].upper() not in needs: bad.append('%s: reads files of addon %s, add it to "needs" of your Addon' % (n, other[1]))
-                file = find(path)
-                if not file: bad.append("%s: the game has no file %s" % (n, path)); continue
-                if f == "ReadDataFile" and a[1:] and "side" not in path.lower(): world.append(file)
+                file = assets.find(folders, path[3:]) if own else find(path)
+                if not file: bad.append("%s: there is no file %s" % (n, path)); continue
+                if own:                # goes into the addon, see copy_assets
+                    use = assets_of.setdefault(file, [path[3:], set()])
+                    if bank or f != "ReadDataFile": use[1] = "sound"
+                    elif not a[1:]: use[1] = None
+                    elif use[1] is not None: use[1] |= {x.lower() for x in a[1:]}
+                if f == "ReadDataFile" and "side" not in path.lower() and (a[1:] or own) and not bank and "load" not in path.lower(): world.append((file, *a[1:]) if a[1:] else file)
+                if f == "ReadDataFile" and a[1:] and "side" in path.lower(): loaded |= units_in(file, *a[1:])
                 for k in ([bank] if bank else []) + (a[1:] if f == "ReadDataFile" else []):
                     # (most Dark Times sky files lack the layer their own missions name)
                     if fnv(k) not in layers(file) and "sky" not in path.lower(): bad.append("%s: no %s in %s" % (n, k, path))
             bad += ["%s: %s is used but not loaded" % (n, u) for u in sorted(used - loaded)]
         else: print("== %s runs: %d calls to the game, %d unit classes" % (n, len(calls), len(used)))
     if bad: stop("\n!! ".join(dict.fromkeys(bad)))
+
+# what has to be in the map: command posts, regions, objects
+IN_MAP = ("CommandPost", "OnEnterRegion", "SetProperty", "KillObject", "DisableBarriers", "AddDeathRegion")
+OWN = ("core.lvl", "mission.lvl", "stock_names.lvl")   # made by pack
+
+# Files of other mods --------------------------------------------------------
+def class_names(b, s, e):
+    for t, x, y in assets.chunks(b, s, e):
+        if t == b"lvl_": yield from class_names(b, x + 8, y)
+        elif t in (b"entc", b"wpnc", b"ordc"): yield from (b[p:q].split(b"\0")[0].decode("latin1") for c, p, q in assets.chunks(b, x, y) if c == b"TYPE")
+
+@functools.lru_cache(None)
+def units_in(f, *wanted):              # a layer can hold units with other names than its own
+    b = open(f, "rb").read(); hashes = {fnv(w) for w in wanted}; out = set()
+    for t, s, e in assets.chunks(b, 8, len(b)):
+        if t == b"lvl_" and struct.unpack_from("<I", b, s)[0] in hashes: out |= {n.lower() for n in class_names(b, s + 8, e)}
+    return out
+
+def copy_assets(cfg, data):
+    """What the missions read with AddonFiles.own, and the names of the units in it."""
+    before = after = 0; known = set()
+    for source, (path, layer) in sorted(cfg["assets"].items()):
+        kind = path.replace("\\", "/").split("/")[0].lower()
+        if kind == "load": new = assets.loading_screen(source)
+        elif layer == "sound": new = open(source, "rb").read()
+        else: new = assets.trim(source, layer, None if kind == "side" else cfg["replace"])
+        if kind == "side":
+            for n in class_names(new, 8, len(new)):
+                a, _, rest = n.partition("_")
+                known |= {fnv("entity.%s.%s" % (a, rest)), fnv("weapons.%s.%s" % (a, rest.replace("_", ".", 1)))}
+        to = os.path.join(data, path.replace("\\", "/")); os.makedirs(os.path.dirname(to), exist_ok=True)
+        open(to, "wb").write(new); before += os.path.getsize(source); after += len(new)
+    if cfg["assets"]: print("== copied %d files, %.0f MB of %.0f MB" % (len(cfg["assets"]), after / 1e6, before / 1e6))
+    text = assets.find(cfg["copy"], "core.lvl")
+    return {lang: {k: v for k, v in t.items() if k in known} for lang, t in read_texts(text).items()} if text and known else {}
 
 # Packing ---------------------------------------------------------------------
 def pack(cfg, missions, b):
@@ -234,7 +299,9 @@ def pack(cfg, missions, b):
     texts = dict(sorted(cfg["texts"].items()))
     for m in cfg["maps"]:
         if m["name"]: texts["mapname.name." + m["id"]] = m["name"]; texts["mapname.description." + m["id"]] = m["about"]
-    open(out + "/data/_LVL_PC/core.lvl", "wb").write(core_lvl(texts, G, [(m["names_from"], m["id"]) for m in cfg["maps"] if m["names_from"]]))
+    extra = copy_assets(cfg, out + "/data/_LVL_PC")
+    open(out + "/data/_LVL_PC/core.lvl", "wb").write(core_lvl(texts, G, [(m["names_from"], m["id"]) for m in cfg["maps"] if m["names_from"]], extra, cfg["later"]))
+    if cfg["later"]: open(out + "/data/_LVL_PC/stock_names.lvl", "wb").write(names_lvl(cfg["later"], G))
     lvl = out + "/data/_LVL_PC/mission.lvl"
     for n in [cfg["script"]] + missions:                # (the tools can fail without saying so)
         if not os.path.exists(b + "/munged/%s.script" % n): stop("%s.lua did not compile" % n)
@@ -252,6 +319,9 @@ def main():
         if not shutil.which(tool): stop("%s is not installed" % tool)
     shutil.rmtree(b, ignore_errors=True); os.makedirs(b + "/scripts")
     code = compile_haxe(project); cfg = describe(code, b)
+    cfg["copy"] = [os.path.normpath(os.path.join(project, d)) for d in cfg["copy"]]
+    for d in cfg["copy"]:
+        if not os.path.isdir(d): stop("copyFrom: no folder " + d)
     missions = write_scripts(cfg, code, b)
     try_out(cfg, missions, b)
     if "--check" in sys.argv: return
