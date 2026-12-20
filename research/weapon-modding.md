@@ -1,6 +1,6 @@
 # Changing guns, stock and BFX
 
-December 19, 2026. Read from the side files and from `BattlefrontII.exe` (addresses below). Nothing has been tried in the game.
+December 19, 2026. Read from the side files and from `BattlefrontII.exe` (addresses below). The gun swap and soldier stat changes are confirmed in the game.
 
 ## Answers
 
@@ -55,20 +55,3 @@ Method A, as `bf2_haxe/examples/weapon` with `bf2lib.ScriptMod` / `Match` and `b
 - The script runs from `user_script_N` and waits for the mission's first `AddUnitClass`, when all sides are read. A hook on `ReadDataFile` tells whether BFX's or the stock clones are in the match, because a gun file whose parent is not loaded most likely crashes the game.
 - The build checks that every parent is in the side file, that no name is taken and that an ordnance comes before its weapon.
 - Open: the name text, the stock clones, and what the other repaints (501st and so on) need. The HUD shows no icon for the rifle, as the original has no `IconTexture`.
-
-## What the library needs (was)
-
-1. A writer for `wpnc` and `ordc` chunks: done, `../bf2_tools/weapons.py`.
-2. `gen_names.py` also listing weapons: done, `...Weapons` files for `bf2lib` and `bfxlib`.
-3. Haxe types for a changed gun and for giving it to a unit: done, `ScriptMod.gun(...).giveTo(...)`.
-4. A build for `user_script_N.lvl`: done, `bf2_haxe/build.py` builds a `ScriptMod` project.
-5. In the simulator: `../bf2_tools/sim_match.lua` plays matches (what is read, when); that a parent is loaded before its child is checked at build time by `weapons.make`.
-
-## Test first (this is `bf2_haxe/examples/weapon`)
-
-One gun, the BFX clone rifle: child ordnance with damage 1000, child weapon with a clip of 5, given to `rep_inf_ep3_rifleman`.
-The clip shows on the HUD and the damage in one shot. Then the same for the stock clone, on a second map.
-
-Repainted units are classes of their own and need the swap too. Online, everyone needs the same version.
-
-This also answers the weapon question in `bfx-cis-balance.md`: the droideka's shield and gun need one of these ways.

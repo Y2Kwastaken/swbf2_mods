@@ -3,7 +3,7 @@ Unit test
 
 Test mod, not for release. Changes soldier classes with SetClassProperty, no new files but the script:
   - the clone rifleman (stock Republic and BFX): 2000 health, run speed 12 (stock 7), jump height 5 (stock 1.78)
-  - BFX's basic battle droid: 450 health (was 350), the fix suggested in research/bfx-cis-balance.md
+  - BFX's basic battle droid: 450 health (was 350), the fix suggested in research/bfx-cis-overhaul-plan.md
 See research/unit-attributes.md.
 
 Needs the unofficial 1.3 patch. BFX 2.2 is only needed for the BFX parts.

@@ -7,6 +7,7 @@
 --class-path ../conversion_lite/src
 --class-path ../vanilla_plus_menus/haxe/src
 --class-path examples/weapon/src
+--class-path ../bfx_cis_plus/src
 
 bf2lib.Addon
 --lua build/editor.lua

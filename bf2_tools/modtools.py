@@ -45,12 +45,12 @@ def prefix():
     if r.returncode or not os.path.exists(kernel): stop("Wine prefix setup failed:\n" + (r.stdout + r.stderr)[-1500:])
     return prefix()
 
-def run(cwd, exe, *args):
+def run(cwd, exe, *args, platform=True):
     """A Mod Tools program (ScriptMunge.exe, LevelPack.exe...) in `cwd`; prints only its errors and warnings.
-    They return 0 even when they fail: check that the file was made."""
+    They return 0 even when they fail: check that the file was made. ZenAsset is the one that knows no -platform."""
     bin = TOOLS + "/ToolsFL/bin"
     if not os.path.isdir(bin): stop("Mod Tools not found at %s (BF2_MODTOOLS in build.local)" % TOOLS)
-    r = subprocess.run(["wine", bin + "/" + exe, *args, "-platform", "PC"], cwd=cwd, env=prefix(), capture_output=True, text=True, errors="replace")
+    r = subprocess.run(["wine", bin + "/" + exe, *args, *(["-platform", "PC"] if platform else [])], cwd=cwd, env=prefix(), capture_output=True, text=True, errors="replace")
     t = "\n".join(l for l in (r.stdout + r.stderr).replace("\r", "").splitlines() if re.search(r"error|warning", l, re.I) and not re.search(r"\b0 errors|^MESA|egl", l, re.I))
     if t: print(t)
 
