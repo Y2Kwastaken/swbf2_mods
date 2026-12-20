@@ -220,8 +220,17 @@ Seen working in a match for BFX's clone rifle: a new gun given with `WEAPONSECTI
   ordnance (`ordc`: damage, speed, color). Damage is in the ordnance. Many guns share `com_...` parents.
 - `SetClassProperty` only finds units, vehicles and objects, so it cannot change a weapon's values. A new gun is a file with a
   `wpnc`/`ordc` chunk that names its parent (`BASE`) and itself (`TYPE`); `bf2_tools/weapons.py` writes it.
+- **Gun and sword on one soldier: the sword's `WEAPONSECTION` goes last.** The game gives weapons their keys in the order of the sections
+  (BattlefrontII.exe 0x4dedc0): those of channel 1 (grenades) after a `melee` weapon of channel 0 get the reload key, those before it the grenade
+  key. Which key settings a player gets depends on section 1 alone: Jedi if it is `melee`, else soldier (0x61a388). Read in the program, and
+  seen working on the BX Captain. `ForceMode` has nothing to do with it.
 - The first class under a name stays, and the parent must be loaded already: read the file after the units, only when they
   are in the match. `user_script_N` runs before the mission reads anything: wait for the first `AddUnitClass` (`bf2lib.Match`). In Haxe: `ScriptMod` in `bf2lib` (`mod.gun(side file, parent weapon, {...}).giveTo(unit)`); `build.py` makes the files and loaders (`--install`, `--uninstall`).
+
+- **An addon's map borrows the game's sound banks**, so a bank says which map it is only on the game's own maps. `Match.onMap` knows an addon's map by
+  its loading screen instead (`"load:at4"`), which its mission reads before `ingame.lvl`.
+- A memory pool that is too small grows by itself (0x6dc370): not a likely cause of a crash.
+- `build.py <ScriptMod> --dist` makes a zip with installers for Windows and Linux (`bf2_tools/installer`).
 
 ## Haxe instead of Lua
 

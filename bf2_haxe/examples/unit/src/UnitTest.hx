@@ -7,7 +7,7 @@ import bfxlib.names.BfxCis;
 import bfxlib.names.BfxSides;
 
 /** Test mod: the clone rifleman is tough, fast and jumps high, in the stock Republic and in BFX's, and
-	BFX's basic battle droid gets the 450 health that research/bfx-cis-balance.md suggests. It shows
+	BFX's basic battle droid gets the 450 health that research/bfx-cis-overhaul-plan.md suggests. It shows
 	whether `SetClassProperty` changes a soldier class. **/
 class UnitTest {
 	static function main() {

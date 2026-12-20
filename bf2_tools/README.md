@@ -11,8 +11,9 @@ nothing else (the build also needs Haxe, luajit and Wine). Run them from the roo
 | `lvl.py`      | Chunks, names as numbers, finding files. Not a command: every other script here uses it |
 | `lvltext.py`  | Reads and writes a `core.lvl` with text. Not a command |
 | `modtools.py`, `slots.py` | Settings and the Mod Tools under Wine; loader files for the 1.3 patch. Not commands |
-| `haxelua.py`, `lua50.py`, `shim.lua`, `sim.lua`, `sim_match.lua` | Haxe to Lua the game can run, and the simulated game; see `bf2_haxe/README.md` |
+| `units.py` (unit classes: show, write), `textures.py` (textures as pictures), `haxelua.py`, `lua50.py`, `shim.lua`, `sim.lua`, `sim_match.lua`, `sim_lineup.lua` | Haxe to Lua the game can run, and the simulated game; see `bf2_haxe/README.md` |
 | `assets.py`, `weapons.py`, `gen_names.py`, `check_names.py` | Copying and trimming files, guns, the typed names (`bf2_haxe/README.md`) |
+| `modl.py`, `anims.py`, `combos.py`, `textures.py` | Compiled models, animation banks, melee combos and textures back to the `.msh`, `.combo` and `.png` files they are made from |
 
 ## Reading a script
 

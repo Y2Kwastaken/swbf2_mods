@@ -28,7 +28,7 @@ def stop(msg): sys.exit("!! " + msg)
 def gun_class(kind, name, parent, values):
     """The chunk of one class: its parent, its name, and the values that differ."""
     body = chunk(b"BASE", parent.encode() + b"\0") + chunk(b"TYPE", name.encode() + b"\0")
-    for key, value in values.items():
+    for key, value in (values.items() if isinstance(values, dict) else values):   # pairs where a key comes twice (NEXTCHARGE)
         body += chunk(b"PROP", struct.pack("<I", fnv(key)) + str(value).encode() + b"\0")
     return chunk(KINDS[kind], body)
 

@@ -33,6 +33,12 @@ typedef DroidOptions = {
 	var ?sniper:BfxCis;
 	var ?spy:BfxCis;
 
+	/** MagnaGuard if left out. **/
+	var ?elite:BfxCis;
+
+	/** More rows after the commander (1 to 2 bots each), for a tenth class on the spawn screen. **/
+	var ?more:Array<BfxCis>;
+
 	/** Painted for Kashyyyk. **/
 	var ?jungle:Bool;
 }
@@ -248,13 +254,16 @@ class BfxArmies {
 		final special = o.special ?? cis_inf_droideka;
 		final sniper = o.sniper ?? cis_inf_sniper;
 		final spy = o.spy ?? cis_inf_recon;
+		final elite = o.elite ?? cis_inf_magnaguard;
+		final more:Array<BfxCis> = o.more ?? [];
 		return {
 			faction: CIS,
 			load: () -> {
-				BfxSides.cis.load([
-					cis_inf_rifleman, cis_inf_rocketeer, cis_inf_engineer, cis_inf_officer, cis_inf_magnaguard, cis_inf_commander,
-					sniper, special, spy, hero,
-				]);
+				final units:Array<BfxCis> = [
+					cis_inf_rifleman, cis_inf_rocketeer, cis_inf_engineer, cis_inf_officer, cis_inf_commander,
+					sniper, special, spy, elite, hero,
+				];
+				BfxSides.cis.load(units.concat(more));
 				if (o.jungle) BfxSides.jungle.load([], [cis_inf_kas_rifleman, cis_inf_kas_rocketeer, cis_inf_kas_sniper]);
 			},
 			soldier: BfxCis.cis_inf_rifleman,
@@ -263,7 +272,7 @@ class BfxArmies {
 			sniper: sniper,
 			officer: BfxCis.cis_inf_officer,
 			special: special,
-			extra: elites(spy, BfxCis.cis_inf_magnaguard, BfxCis.cis_inf_commander),
+			extra: elites(spy, elite, BfxCis.cis_inf_commander).concat([for (m in more) Army.slot(m, 1, 2)]),
 			hero: hero,
 		};
 	}

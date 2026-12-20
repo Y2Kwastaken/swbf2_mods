@@ -1,6 +1,6 @@
 # Changing unit attributes (health, speed, jump, energy)
 
-December 19, 2026. Read from the Mod Tools' ODFs and stock scripts and from this repo's notes. Nothing has been tried in the game.
+December 19, 2026. Read from the Mod Tools' ODFs and stock scripts and from this repo's notes. `SetClassProperty` on soldiers is confirmed in the game.
 
 ## Answers
 
@@ -24,13 +24,13 @@ A unit is an ODF class that inherits from a parent: `rep_inf_ep3_rifleman` → `
 | Camera | `CAMERASECTION` blocks (repeated) |
 | Speed by posture | `ControlSpeed` lines for stand, crouch, prone, sprint, jet, jump, roll, tumble (repeated) |
 
-Values are in meters and seconds. Health numbers match `bfx-cis-balance.md` (clone 520, B1 droid 350).
+Values are in meters and seconds. 
 
 ## Three ways
 
 | | How | Good for | Unknown |
 | --- | --- | --- | --- |
-| **A. `SetClassProperty`** | `SetClassProperty(class, "MaxHealth", 450)` from a script | Single-value properties on any unit class | Not yet seen on a soldier here |
+| **A. `SetClassProperty`** | `SetClassProperty(class, "MaxHealth", 450)` from a script | Single-value properties on any unit class | Confirmed on soldiers in the game (December 19, 2026) |
 | **B. New gun file** | `ScriptMod.gun(...).giveTo(unit)`, built and seen working | Damage, clip, fire rate, shields (weapon side) | Stock clones |
 | **C. Edit the side `.lvl`** | Rewrite the ODF values in the player's files | Anything, repeated properties too | Replaces BFX's files; avoid |
 
@@ -54,14 +54,7 @@ Values are in meters and seconds. Health numbers match `bfx-cis-balance.md` (clo
 
 - **Repeated properties** (`ControlSpeed`, `DropItemClass`, `CAMERASECTION`): a script call probably cannot pick one entry.
   Sprint speed through `ControlSpeed` is untested. `MaxSpeed` and `RollSpeedFactor` are single-valued.
-- **Shields and guns** are weapons; see `weapon-modding.md` and the droideka section of `bfx-cis-balance.md`.
+- **Shields and guns** are weapons; see `weapon-modding.md`.
 - **Online:** everyone in the match needs the same version.
 - **Hero stats** from stock scripts are set per mission, so a mod that runs earlier may be overwritten by a mission that
   sets the same property. Check by reading the mission script.
-
-## Suggested build
-
-1. Add a thin `ScriptMod` layer: `mod.unit(cls).health(450).speed(8)`, wrapping `SetClassProperty` with typed names.
-2. First test: BFX B1 droid to 450 health and the CIS commander to 600 (the fix suggested in `bfx-cis-balance.md`). Check
-   the health in a match, then the repainted units.
-3. Test sprint (`ControlSpeed`) separately, to see whether a repeated property can be set at all.
