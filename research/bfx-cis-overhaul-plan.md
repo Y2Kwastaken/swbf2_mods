@@ -1,10 +1,22 @@
 # Plan: overhauling the BFX CIS
 
 December 19, 2026. Numbers are read from BFX 2.2's `cis.lvl`, `rep.lvl`, `all.lvl`, `imp.lvl`, the stock `cis.lvl`, BFX's 37
-Conquest-type missions and Battlefront Redux Snapshot 4 (`mods/`). Soldier stat changes and gun swaps are confirmed working
-in the game. **Steps A to E are built in `bfx_cis_plus` 1.0**; its README has the final numbers. Only the droideka has been played. Not built:
-F (reinforcements), the commander's armor buff, the Marine's rocket and more repaints. The sword clash feared in step C is none: BFX's
-`human_sabre` differs from Redux's in one animation, for using a throwable with the sword out; it is there, only shorter.
+Conquest-type missions and Battlefront Redux Snapshot 4 (`mods/`).
+
+**This is the plan as it was made, kept for its reasons. `bfx_cis_plus` 1.0 is the result**: its README has the final numbers,
+`bfx-cis-vs-republic.md` the comparison. What became of each step:
+
+| Step | Outcome |
+| --- | --- |
+| A. Stat pass | built as planned |
+| B. Sniper | built: the E-5s itself became a 650-damage rifle. No repeater in slot 2, no turret |
+| C. BX droids | built, with other weapons than below. The Commando was too close to the Assassin Droid as a marksman, so it got a burst rifle and a fast knife. The Captain has a rifle and a real combo sword, 800 health and a 400 shield |
+| D. Roles | Aerial Droid's jump, the Droid Marine on three maps. Not built: its rocket, the commander's armor buff, repaints |
+| E. Droideka | built and played, "polished" |
+| F. Reinforcements | not built, not needed so far |
+
+The sword clash feared in step C is none: BFX's `human_sabre` differs from Redux's in one animation, for using a throwable with the sword out; it is there,
+only shorter. The unknowns at the end are answered: new classes load, and no row was added.
 
 ## What is wrong
 
@@ -115,5 +127,5 @@ value.
 | `bf2_tools/assets.py`: lift named `modl`, `skel`, `tex_`, `zaf_`, `zaa_` from another `.lvl`, first DXT copy only, with a prefix | Redux assets |
 | `ScriptMod.swap` / `addClass`: a hook on `AddUnitClass` and `SetupTeams` | fill a slot with another class, or add one |
 
-Unknown: whether a new class loads, how many rows the spawn screen holds (the clones have 9), and whether the AI uses a 10th.
+Unknown at the time: whether a new class loads, how many rows the spawn screen holds (the clones have 9), and whether the AI uses a 10th.
 Memory pools may need a raise for the extra model, textures and animations. Online, all players need the mod.

@@ -36,7 +36,7 @@ Three classes, each with a parent it takes missing values from. BFX's clone rifl
   (0x5a9143, 0x5a930d). The slot is one number for the whole game, set by the last class or script that set it. `WeaponName`
   looks the gun up among the loaded weapons and stores it in the slot, an empty slot if there is none. So a script gives a unit
   another gun with `SetClassProperty(unit, "WEAPONSECTION", 1)` and then `SetClassProperty(unit, "WeaponName", gun)`.
-  Soldiers that spawn afterwards should have it. (Not seen in a match yet.)
+  Soldiers that spawn afterwards have it (seen in matches).
 
 ## Ways to do it
 
@@ -54,4 +54,6 @@ Method A, as `bf2_haxe/examples/weapon` with `bf2lib.ScriptMod` / `Match` and `b
 
 - The script runs from `user_script_N` and waits for the mission's first `AddUnitClass`, when all sides are read. A hook on `ReadDataFile` tells whether BFX's or the stock clones are in the match, because a gun file whose parent is not loaded most likely crashes the game.
 - The build checks that every parent is in the side file, that no name is taken and that an ordnance comes before its weapon.
-- Open: the name text, the stock clones, and what the other repaints (501st and so on) need. The HUD shows no icon for the rifle, as the original has no `IconTexture`.
+- The order of a unit's `WEAPONSECTION`s decides its keys when it has a sword: `battlefront-exe-soldiers.md`.
+- Since then `bfx_cis_plus` gives guns to six droid classes this way, and makes whole new weapons and units in a side file of its own (`ScriptMod.pack`).
+- Open: the stock clones, and what the other repaints (501st and so on) need. The HUD shows no icon for the rifle, as the original has no `IconTexture`.

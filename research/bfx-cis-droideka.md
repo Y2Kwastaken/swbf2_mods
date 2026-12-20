@@ -31,7 +31,7 @@ Same in all: range 24 / 64, no clip (heat-limited), reload 6.0, targets people a
 
 Health 550 and walk speed 2.5 are the same everywhere. Roll: vanilla `BallMoveSpeed` 6.0, sprint boost 2.0, ball jump 1.27, and
 sprint, jump and bowling each cost 30 of 100 energy. BFX has 8.0, boost 1.0, no jump, and everything free. Rolling is the
-crouch key (C), not sprint. `bfx_cis_plus` leaves all of this alone, and sets `PointsToUnlock` 12 to 0 for testing.
+crouch key (C), not sprint. `bfx_cis_plus` leaves all of this alone.
 
 ## Why BFX's gun plays like a toy
 
@@ -54,5 +54,6 @@ droideka's health is not changed.
 - If the droideka is still rooted, the shield's `ThrustFactor` is what holds it: comment the gun or the shield out in
   `bfx_cis_plus/src/BfxCisPlus.hx` and test them one at a time.
 - Play-tested and kept: spread 0.6 / 0.3 / 1.0 (raised once from 0.25, "feels a lot better"), damage 130 / 110 ("like it where it's at"),
-  vanilla heat 0.09 with cooling 0.5 ("the cooldown is much better"). Shield wear (-50) is a guess and can move.
+  vanilla heat 0.09 with cooling 0.5 ("the cooldown is much better"). Shield wear -50: "a slight shield drain" was asked for, as a price for
+  staying still, but less than vanilla's.
 - Not known: the heat model, the real spread angles, and what the shield's `ReloadTime` of 6.0 does.

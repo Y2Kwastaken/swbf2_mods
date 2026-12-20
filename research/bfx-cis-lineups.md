@@ -1,8 +1,18 @@
 # Plan: CIS lineups for each BFX map
 
 December 19, 2026. The lineups below are read from BFX 2.2's 18 Clone Wars Conquest missions (`SIDE\BFX` files and each
-mission's team setup). **Built in `bfx_cis_plus` 1.0**, with one change: no BFX mission has more than nine rows, so nothing
-adds a tenth; the BX Captain is on eight maps (the mod's README has the final list); on the Galactic Marine maps the Droid Marine takes the Super Battle Droid's row. It extends step D of `bfx-cis-overhaul-plan.md`.
+mission's team setup). It extends step D of `bfx-cis-overhaul-plan.md`.
+
+**Built in `bfx_cis_plus` 1.0. "How a lineup works" and the tables of BFX's maps are still right; the proposals are history.** What was decided:
+
+- **The BX droids are special: only named maps have them.** The list is in `lineups` in `BfxCisPlus.hx`, and in the mod's README. The
+  BX Commando (Shadow Droid's row) is on 11 of BFX's maps and 6 addon maps, the BX Captain (MagnaGuard's row) on 8 and 6.
+- **Nine rows stay nine.** No BFX mission has more, so nothing adds a tenth; a swap takes a row that is there.
+- **The Droid Marine takes the Super Battle Droid's slot** on Hoth, Mygeeto and Polis Massa, instead of being a second heavy.
+- **A map is told by its planet's sound bank** (`cor1cw`), and not by its world file, which a mission reads only after the teams are set up. Addon maps
+  borrow those banks, which at first gave the BX droids to 27 of our 34. They are now told by their loading screen (`load:at4`, `Match.onMap`).
+- **Our addons' missions were not changed.** The mod's hook does their lineups too, so there is one list and no `elite` option.
+- **Reading a class late works** (seen in the game with the BX units; the Droid Marine on Hoth, Mygeeto and Polis Massa only in the simulator).
 
 ## How a lineup works
 
@@ -175,7 +185,7 @@ What changes for them:
 - **Two places to keep in step.** Lineups on BFX's own maps (via the hook) and on ours (via `BfxArmies`) should use one table
   of rules, so the same rule applies. A list of class names per map kept in one Haxe file used by both is enough.
 
-## Unknown, and risks
+## Unknown, and risks, as seen before building
 
 - **Does a second class read work late?** If it crashes, tier 2 is replaced by the plan of a mod that re-ships the mission
   scripts, which is much more work (37 missions).

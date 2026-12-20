@@ -20,6 +20,8 @@ what is only likely says so. The game is the Steam/GOG PC version with the unoff
 | `bf2_tools` | | read and write `.lvl` files and scripts; `modtools.py` (settings, the Mod Tools under Wine), `slots.py` (loaders), `lvl.py` (chunks) |
 | `conversion_lite` | `CVL` | 21 land maps of the Conversion Pack, Conquest, stock and BFX eras |
 | `bf2_haxe/examples/weapon` | `user_script_N.lvl` | test mod: a new gun for the clone rifleman, stock and BFX (seen working for BFX clones) |
+| `bfx_cis_plus` | `user_script_N.lvl` | BFX's CIS rebalanced, two new BX droids with their own models (played) |
+| `research/` | | BFX's numbers, soldiers and keys in the program (`battlefront-exe-soldiers.md`), guns, unit values |
 | `dt_bfx_addon` | `BDX` | BFX eras on 13 Dark Times II maps (`BDT`) |
 | `vanilla_plus_menus` | `custom_gc_N.lvl`, `dinput8.dll` | menus |
 | `netfix` | `dsound.dll` | online fixes |
@@ -182,8 +184,7 @@ are the globals `gSelectedTextColor`, `gUnselectedTextColor`, `gTitleTextColor` 
 - Locals (Wookiees, Gungans...) are a third and fourth team: `LandMission.locals`.
 - A repaint (a side layer that changes a unit) needs the original unit loaded first. The other way around most likely crashes the
   game while loading (BFX's Empire snow units on Fest and Mon Calamari). `build.py` checks the order.
-- Likely, not tested here: a `SetMemoryPoolSize` that is too small shows as crashes or missing units on big rosters. Copy
-  the numbers of a stock mission of the same kind.
+- `SetMemoryPoolSize` is the size a pool starts with; copy the numbers of a stock mission of the same kind.
 - A black soldier on the spawn screen is a class that is not unlocked yet, not a broken model.
 - Battlefront Extreme (BFX) only adds files: units in `data/_lvl_pc/side/BFX`, its eras are the letters `a` (Clone Wars) and
   `b` (Civil War).
@@ -214,7 +215,7 @@ are the globals `gSelectedTextColor`, `gUnselectedTextColor`, `gTitleTextColor` 
 
 ## Guns
 
-Seen working in a match for BFX's clone rifle: a new gun given with `WEAPONSECTION` + `WeaponName` after the units load, 5 shots and 1,000 damage (`research/weapon-modding.md`, `weapon_test`). Its name in the menu is the text key `weapons.` + class name with its first two `_` as `.` (`rep_weap_inf_rifle` is `weapons.rep.weap.inf_rifle`); a `Locl` chunk in the gun file adds it, placed before the guns: a weapon looks its name up once while it loads.
+Seen working in a match for BFX's clone rifle: a new gun given with `WEAPONSECTION` + `WeaponName` after the units load, 5 shots and 1,000 damage (`research/weapon-modding.md`, `bf2_haxe/examples/weapon`). Its name in the menu is the text key `weapons.` + class name with its first two `_` as `.` (`rep_weap_inf_rifle` is `weapons.rep.weap.inf_rifle`); a `Locl` chunk in the gun file adds it, placed before the guns: a weapon looks its name up once while it loads.
 
 - A gun is three classes with parents: the unit (`WEAPONSECTION` / `WeaponName`), the weapon (`wpnc`: clip, delay, model) and the
   ordnance (`ordc`: damage, speed, color). Damage is in the ordnance. Many guns share `com_...` parents.
@@ -230,6 +231,20 @@ Seen working in a match for BFX's clone rifle: a new gun given with `WEAPONSECTI
 - **An addon's map borrows the game's sound banks**, so a bank says which map it is only on the game's own maps. `Match.onMap` knows an addon's map by
   its loading screen instead (`"load:at4"`), which its mission reads before `ingame.lvl`.
 - A memory pool that is too small grows by itself (0x6dc370): not a likely cause of a crash.
+- **A gun the HUD does not know is drawn huge**: set `HUDTag` to one it does (`cis_weap_inf_sniperrifle`).
+- Some values repeat, and all of them count: `WEAPONSECTION`, and `OrdnanceName` / `EnergyDrain` / `NEXTCHARGE` for the charges of a weapon such as BFX's knife
+  (`com_weap_melee_attack`, a `cannon` on channel 1). Never put them in a dict.
+
+### New units
+
+Seen in the game: BX Commando and BX Captain (`ScriptMod.pack`, `newUnit`, `lineup` in `bfx_cis_plus`).
+
+- A new class is a child of one the match has loaded. It can be read late, in the hook on `SetupTeams`, and then takes a row the mission has. Both teams have nine.
+- `SetupTeams` sets six slots; the mission adds its other rows with `AddUnitClass`. Its world file is read only after both.
+- Models, animations, combos and textures of a side file can be turned back into sources and built again (`modl.py`, `anims.py`, `combos.py`,
+  `textures.py`). Skeleton names are not unique: a model belongs to the `skel` just before it. Animations and combos keep only a number for a name.
+- A bank needs only its own movements, the rest come from the human ones. Check lifted ones: Redux's grenade throw was a 13-frame jab.
+- How long a stab takes is both the weapon (`InitialSalvoDelay`, `ShotDelay`) and the animation (`shoot_secondary2`, 41 frames).
 - `build.py <ScriptMod> --dist` makes a zip with installers for Windows and Linux (`bf2_tools/installer`).
 
 ## Haxe instead of Lua
@@ -286,6 +301,9 @@ Lua state.
   happen on servers hosted by players, not on dedicated ones.
 
 ## Testing
+
+- **After a crash**, copy the logs before the game starts again, it overwrites them: `swbf2_netfix.log`, `Vanilla_Plus_Menus_lua.log`, and `~/steam-6060.log`, which
+  has the address if `PROTON_LOG=1` is in the launch options. The last "This map's code" in the Lua log is the map.
 
 - **Log**: with `dinput8.dll` installed, an existing (empty) `GameData/Vanilla_Plus_Menus_lua.log` gets everything scripts
   print, and load errors. It starts over each time the game starts, and stops at 8 MB.

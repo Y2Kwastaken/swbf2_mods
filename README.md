@@ -10,7 +10,8 @@ My Star Wars Battlefront II (2005) mods. Each folder has a README.
 | `netfix/`             | `dsound.dll` that works around online drops and the victory-screen hang                              |
 | `dt_bfx_addon/`       | Battlefront Extreme eras on the Dark Times II maps, in Haxe (`bf2_haxe/build.py dt_bfx_addon`)       |
 | `conversion_lite/`    | The Conversion Pack's land maps alone, with stock and BFX eras (`bf2_haxe/build.py conversion_lite`) |
-| `bfx_cis_plus/`       | Fixes for BFX's CIS, a script run in every match; so far the droideka (`bf2_haxe/build.py ../bfx_cis_plus`) |
+| `bfx_cis_plus/`       | BFX's CIS on a level with the Republic, and two new BX droids (`bf2_haxe/build.py ../bfx_cis_plus`)  |
+| `research/`           | What was read from BFX and the game, with the numbers behind `bfx_cis_plus`                          |
 
 The test mod `bf2_haxe/examples/weapon` gives the clone rifleman a one-hit gun, stock and BFX.
 Settings (paths to the Mod Tools and the game) go in `build.local` here, at the root.

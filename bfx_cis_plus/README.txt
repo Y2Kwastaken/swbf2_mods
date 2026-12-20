@@ -41,7 +41,8 @@ The BX model, animations, sword and rifle are kinetossimpetus's, from Battlefron
 
 DEVELOPMENT
 
-One script run in every match by the 1.3 patch (user_script_N.lvl). Why: research/bfx-cis-droideka.md and bfx-cis-overhaul-plan.md.
+One script run in every match by the 1.3 patch (user_script_N.lvl). Why: research/bfx-cis-*.md;
+bfx-cis-vs-republic.md has where the two armies stand now. Which maps get the BX droids is one list, `lineups` in src/BfxCisPlus.hx.
 The BX units' source files are in assets/bx: models and animations (.msh), textures (.png), the sword's attacks and their damage
 (combos/bxsword.combo). The build makes the .lvl from them. assets/make_bx.py lifted them, and running it again overwrites them.
 
@@ -50,6 +51,12 @@ Build and try (in bf2_haxe):
   ./build.py ../bfx_cis_plus --install     build, then copy into GameData (close the game first)
   ./build.py ../bfx_cis_plus --dist        build, then zip it for others into dist/ (this file up to DEVELOPMENT, installers, files)
   ./build.py ../bfx_cis_plus --uninstall
+
+Open
+  - One crash on Mustafar, 1:45 into a hosted match; cause not found (netfix/NOTES.md).
+  - Not confirmed from playing: the burst rifle's pause between bursts, the faster knife, the grenade throw, the addon maps, the Droid Marine.
+  - Install.bat was tried under Wine only. Finding its own loader again (update, uninstall) did not work there, since Wine's findstr
+    does not read such files; a second loader does nothing.
 
 What to look for
   1. Coruscant as the CIS: the BX Commando Droid where the Shadow Droid was. No T-pose, both guns and the first-person arms show.

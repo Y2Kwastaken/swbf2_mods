@@ -169,7 +169,7 @@ Only the stock game:
 | `Pools.hx`, `Regions.hx` | memory sizes for land maps; code that runs when somebody enters a region |
 | `Hooks.hx` | `Hooks.after("custom_ShowHideEra", screen -> ...)` runs your code after one of the game's own functions, `redirect` changes what it is given. `around` gets the whole call: all it is given, what it gives back, and `skip()` to run yours instead. `share` makes yours callable from Lua. The menus and the matches both use it |
 | `Call.hx`, `LuaValues.hx`, `Log.hx` | what `Hooks.around` gives you; `Log.print(text)` |
-| `Match.hx` | for a script that runs in every match: `Match.whenUnitsLoaded(() -> ...)` runs once in each, when the first team gets a unit class; `Match.wasRead(Sides.rep, Rep.rep_inf_ep3_rifleman)` says whether the mission read it |
+| `Match.hx` | for a script that runs in every match: `Match.onMap("cor1cw")` says whether this is that map (an addon's map: `"load:at4"`, its loading screen); `Match.whenUnitsLoaded(() -> ...)` runs once in each, when the first team gets a unit class; `Match.wasRead(Sides.rep, Rep.rep_inf_ep3_rifleman)` says whether the mission read it |
 | `ScriptMod.hx` | a mod that is a script run in every match (no maps), from `user_script_N.lvl`; see below |
 | `names/` | every unit and weapon in the stock side files, with its in-game name (generated). `...Parts` are repaints and packs: they can be loaded, not put on a team. `...Weapons` are the guns of that file |
 
@@ -186,6 +186,25 @@ the script, and with `--install` / `--uninstall` puts it in the game and takes i
 changed (`../bf2_tools/weapons.py` writes the file); `SetClassProperty` cannot change a gun's values, only give a unit another gun. The build stops when the
 units that get the gun do not carry its parent (the game would crash), or a name is taken. A gun is read only in a match that read one of its units.
 The same class in stock and BFX is two guns, each from its own side file (`Sides` / `BfxSides`).
+
+`--dist` zips the mod for others: installers for Windows and Linux (`../bf2_tools/installer`), the files, a loader for every number, and the project's
+`README.txt` up to a line that starts with `DEVELOPMENT`.
+
+What else a `ScriptMod` can do; `../bfx_cis_plus` uses all of it:
+
+| | |
+| --- | --- |
+| `mod.unit(side, unit, {health: 450, speed: 8})` | changes values of a unit class |
+| `mod.pack("bx", BfxSides.cis)` | a side file of the mod's own, from the sources in `assets/bx/`: `models/*.msh`, `animations/<bank>/*.msh`, `combos/*.combo`, `textures/*.png` |
+| `mod.shot(...)`, `mod.weapon(...)`, `mod.newUnit(...)` | new classes in that file, each a copy of one of the game's with some values said again |
+| `mod.lineup(side, "cis", maps, {officer: ...})` | another class in a slot of the team on these maps; `swap` does it for the rows a mission adds itself, `more` adds a row |
+
+Things the build cannot check, learned from playing:
+
+- A new gun needs `HUDTag` set to a gun the HUD knows, or its picture fills the screen.
+- With a gun and a sword on one unit, the sword's `WEAPONSECTION` goes last, or the grenades move to the reload key.
+- A charged weapon repeats `OrdnanceName`, `EnergyDrain` and `NEXTCHARGE`: say all of them again, in order, to change one.
+- An animation bank only needs what differs; the game uses its human animations for the rest, if the bones are the same.
 
 ## What is in lib/menulib
 
@@ -253,7 +272,7 @@ Vehicle spots in a copied map can get another vehicle, for that side. The missio
 | `main` makes | Builds |
 | --- | --- |
 | `Addon` | an addon folder: maps, missions, text (`--install`, `--dist`) |
-| `ScriptMod` | a script for every match and its guns, with loaders for `user_script_11` to `20` (`--install`, `--uninstall`) |
+| `ScriptMod` | a script for every match and its guns, with loaders for `user_script_11` to `20` (`--install`, `--uninstall`, `--dist`) |
 | `MenuMod` | the main menus' script and loaders for `custom_gc_11` to `20`. The release (HUDs, DLL, installers) is made by `vanilla_plus_menus/build.sh` |
 
 ## What is in ../bf2_tools
@@ -266,7 +285,9 @@ The build's own parts are there, next to the tools for reading files (`README.md
 | `sim.lua` | the simulated game that tries each mission out |
 | `assets.py` | copies and trims files of other mods |
 | `gen_names.py` | writes `names/` from side files, or lists command posts |
-| `sim_match.lua` | plays matches against a `ScriptMod` for `build.py` |
+| `sim_match.lua`, `sim_lineup.lua` | play matches, and the start of missions on each map, against a `ScriptMod` for `build.py` |
+| `units.py`, `modl.py`, `anims.py`, `combos.py`, `textures.py` | write and read units, models, animations, combos and textures for `ScriptMod.pack` |
+| `installer/` | the installers that `--dist` puts in a `ScriptMod`'s zip |
 | `weapons.py` | writes files of new guns for `ScriptMod`; `weapons.py show <side.lvl> <gun>` shows a gun and its parents with their values |
 | `modtools.py` | the settings (`build.local`), the Wine prefix, and ScriptMunge / LevelPack |
 | `slots.py` | the loader files for `custom_gc_N` and `user_script_N`, free number, uninstall |

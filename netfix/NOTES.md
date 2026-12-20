@@ -159,3 +159,13 @@ disassembly (not kept, about 60 MB):
   high dword: a stray write to 0x7ec24c or 0x1ecd9e4 fits as well. 0x7ec24c and the editor mode 0x7e6900 are both in the
   game's static data, ~23 KB apart. Drops also happen with random hosts (user), so a game bug corrupting memory on the
   host fits better than one faulty PC. Unproven; next: catch the writer with hardware breakpoints on both addresses.
+
+## Crash on Mustafar (2026-12-19, logs/2026-12-19_mustafar_crash/, host on 1.2)
+- Not a drop. Host with one other player, BFX Clone Wars with `bfx_cis_plus` 1.0, sixth match of the session. The program closed
+  at 20:12:23, about 108 s after the match started. "net:" was normal until the last line 0.5 s before: the tick ran, the other player was heard.
+- The log has "game closed", so Windows told the DLL that the program ended. No script error near it (the four `CursorIdx` ones are the menus', 50 minutes earlier).
+- Cause not found, seen once. The map was the first of the session with the Neimoidian Sniper (`cis_inf_nem_sniper`) and his new gun; the other
+  suspects are the BX Commando's new knife animation, and the stray memory writes suspected above. Not the combo pools: pools grow
+  (`research/battlefront-exe-soldiers.md`), and Kamino has none set either.
+- For the next one: `PROTON_LOG=1` in the launch options writes `~/steam-6060.log` with the address. Read it before the game starts again.
+- 1.3 was installed on the host at 22:13 the same day.
