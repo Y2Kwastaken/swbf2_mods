@@ -21,6 +21,10 @@ import (
 	"bfplus/engine"
 )
 
+// How long the program stays after the install has finished. The "All done" page says what happened and has a Close button: it is
+// not needed for more than a read.
+const afterDone = 90 * time.Second
+
 //go:embed web/index.html
 var web embed.FS
 
@@ -35,6 +39,7 @@ type server struct {
 	mu       sync.Mutex
 	lastPing time.Time
 	pinged   bool
+	doneAt   time.Time // when the install finished: the program does not wait for ever after that
 	job      *job
 }
 
@@ -70,8 +75,22 @@ func Run(payloadDir string, openWindow bool) error {
 	go srv.Serve(ln)
 	url := fmt.Sprintf("http://%s/?t=%s", s.host, s.token)
 	fmt.Println("Battlefront Plus Pack: " + url)
+	logf("started on %s (%s/%s); the address is %s", s.host, runtime.GOOS, runtime.GOARCH, url)
+	if s.payloadErr != nil {
+		logf("the pack's files were not found: %v", s.payloadErr)
+	}
 	if openWindow {
 		openApp(url)
+		go func() { // no page asked for anything in a while: tell the player where it is
+			time.Sleep(12 * time.Second)
+			s.mu.Lock()
+			pinged := s.pinged
+			s.mu.Unlock()
+			if !pinged {
+				logf("no page has connected after 12 seconds")
+				notifyNoWindow(url)
+			}
+		}()
 	}
 	go func() { // the page pings; when it stops (the window was closed) so does the program
 		for {
@@ -82,8 +101,10 @@ func Run(payloadDir string, openWindow bool) error {
 				s.mu.Lock()
 				gone := s.pinged && time.Since(s.lastPing) > 20*time.Second
 				idle := !s.pinged && time.Since(s.lastPing) > 120*time.Second
+				over := !s.doneAt.IsZero() && time.Since(s.doneAt) > afterDone // (a tab left open on "All done" must not keep this running)
 				s.mu.Unlock()
-				if gone || idle {
+				if gone || idle || over {
+					logf("closing: window gone %v, nobody came %v, install finished a while ago %v", gone, idle, over)
 					s.stop()
 				}
 			}
@@ -304,6 +325,8 @@ func (s *server) apiApply(w http.ResponseWriter, r *http.Request) {
 			j.Error = err.Error()
 		}
 		j.Done = true
+		s.doneAt = time.Now()
+		logf("the install finished (error: %v); the program closes itself in %d seconds", err, int(afterDone/time.Second))
 	}()
 	reply(w, map[string]bool{"ok": true})
 }
@@ -324,10 +347,16 @@ func (s *server) apiBrowse(w http.ResponseWriter, r *http.Request) {
 	var err error
 	switch runtime.GOOS {
 	case "windows":
-		out, err = exec.Command("powershell", "-NoProfile", "-STA", "-Command",
-			"Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.FolderBrowserDialog; "+
-				"$d.Description = 'Pick the GameData folder of Star Wars Battlefront II (the one with BattlefrontII.exe)'; "+
-				"if ($d.ShowDialog() -eq 'OK') { $d.SelectedPath }").Output()
+		var picked string
+		picked, err = pickFolder("Pick the GameData folder of Star Wars Battlefront II (the one with BattlefrontII.exe)")
+		out = []byte(picked)
+		if err != nil { // no dialog in this system: PowerShell has one
+			logf("the folder dialog did not open (%v), trying PowerShell", err)
+			out, err = exec.Command("powershell", "-NoProfile", "-STA", "-Command",
+				"Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.FolderBrowserDialog; "+
+					"$d.Description = 'Pick the GameData folder of Star Wars Battlefront II (the one with BattlefrontII.exe)'; "+
+					"if ($d.ShowDialog() -eq 'OK') { $d.SelectedPath }").Output()
+		}
 	default:
 		if _, e := exec.LookPath("zenity"); e == nil {
 			out, err = exec.Command("zenity", "--file-selection", "--directory", "--title=Pick the GameData folder (the one with BattlefrontII.exe)").Output()
@@ -368,17 +397,32 @@ func openApp(url string) {
 		}
 	}
 	for _, c := range cands {
-		if cmd := exec.Command(c[0], c[1:]...); cmd.Start() == nil {
+		cmd := exec.Command(c[0], c[1:]...)
+		if err := cmd.Start(); err == nil {
+			logf("opened the window with %s", c[0])
 			go cmd.Wait()
 			return
+		} else {
+			logf("could not start %s: %v", c[0], err)
 		}
 	}
+	var cmd *exec.Cmd
 	switch runtime.GOOS { // the default browser
 	case "windows":
-		exec.Command("rundll32", "url.dll,FileProtocolHandler", url).Start()
+		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", url)
 	case "darwin":
-		exec.Command("open", url).Start()
+		cmd = exec.Command("open", url)
 	default:
-		exec.Command("xdg-open", url).Start()
+		cmd = exec.Command("xdg-open", url)
 	}
+	if err := cmd.Start(); err != nil {
+		logf("could not ask the system to open the page (%s): %v", filepath.Base(cmd.Path), err)
+		return
+	}
+	logf("asked the system to open the page (%s)", filepath.Base(cmd.Path))
+	go func() { // (a failure shows in what it says when it ends)
+		if err := cmd.Wait(); err != nil {
+			logf("%s ended with: %v", filepath.Base(cmd.Path), err)
+		}
+	}()
 }

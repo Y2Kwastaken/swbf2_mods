@@ -37,7 +37,7 @@ func main() {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
-		return
+		os.Exit(0) // (not a return: nothing may keep a Windows program alive, or Wine's server, after the window is done)
 	}
 	cmd, args := os.Args[1], os.Args[2:]
 	if cmd == "plan" && len(args) > 0 && !strings.HasPrefix(args[0], "-") {

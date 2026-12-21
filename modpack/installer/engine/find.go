@@ -2,6 +2,7 @@ package engine
 
 import (
 	"bufio"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -100,9 +101,34 @@ func FindGames() []string {
 	return out
 }
 
+// NormalizePath turns what the player typed or pasted into a path the program can open. Quotes and a file:// address (what a file
+// manager copies) are taken off. Under Wine the program is a Windows one and a Linux path such as /home/me/game means nothing to it:
+// it is the same place as Z:\home\me\game, so that is what it becomes ("goos" is "windows" for such a program).
+func NormalizePath(p, goos string) string {
+	p = strings.TrimSpace(strings.Trim(strings.TrimSpace(p), `"'`))
+	if strings.HasPrefix(p, "file://") {
+		p = strings.TrimPrefix(p, "file://")
+		if u, err := url.PathUnescape(p); err == nil {
+			p = u
+		}
+	}
+	if goos == "windows" {
+		if len(p) >= 3 && p[0] == '/' && p[2] == ':' { // /C:/Games from a file:///C:/Games
+			p = p[1:]
+		} else if strings.HasPrefix(p, "/") && !strings.HasPrefix(p, "//") {
+			p = "Z:" + p
+		}
+		p = strings.ReplaceAll(p, "/", `\`)
+	}
+	if len(p) > 1 {
+		p = strings.TrimRight(p, `/\`)
+	}
+	return p
+}
+
 // CheckFolder says whether a folder the player picked is the game's: it may be the folder above GameData, which is accepted too.
 func CheckFolder(p string) (string, bool) {
-	p = strings.TrimSpace(strings.Trim(p, `"`))
+	p = NormalizePath(p, runtime.GOOS)
 	for _, c := range []string{p, ci(p, "GameData")} {
 		if exists(ci(c, "BattlefrontII.exe")) && (Game{Root: c}).Valid() == nil {
 			return c, true

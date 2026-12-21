@@ -10,8 +10,8 @@ Conversion Lite and BFX for Dark Times. It is for people who are not technical: 
 - The 1.3 patch is a **need that the pack does not bring** (it replaces core game files).
 - It never touches `BattlefrontII.exe`, the 1.3 patch or other people's mods.
 
-Status: the engine, the window and the command line work and are tested (the window in a headless browser, the Windows program under
-Wine). **Not yet tried on a real Windows PC.** The pack version (`VERSION`) is not shown in the game's menus yet.
+Status: the engine, the window and the command line work and are tested (the window in headless Chromium and Firefox, the Windows program under
+Wine: scan, install into a throwaway game folder, Browse, close). **Not yet tried on a real Windows PC.** The pack version (`VERSION`) is not shown in the game's menus yet.
 
 ## Build
 
@@ -52,6 +52,13 @@ Browse), what to do, which parts (**everything is ticked by default**; a part th
 nothing can supply is grayed out), what will change (plain sentences, every step on request), progress, done. The last page shows the
 Steam launch options when the menus or the net fix went in: `WINEDLLOVERRIDES="dsound=n,b" %command% /resolution 1920 1080` on Linux
 and Steam Deck, only `/resolution 1920 1080` on Windows (the game takes the two numbers separated by a space).
+
+If the window does not open by itself, a box shows the address to paste into a browser (after 12 seconds), and what the program tried is in
+`Battlefront Plus Pack - start log.txt` beside it. **Under Wine** the program is a Windows one: Browse opens Wine's own folder dialog, and a
+Linux path pasted into the box (`/home/me/.../GameData`, quotes or `file://` are fine) is read as the same place on the `Z:` drive. A browser
+never tells a page where a dropped folder is, so dropping one only shows a hint (it used to end in Firefox's "may not load or link to file:///").
+The program ends when the window closes, when Close is pressed on the last page, or 90 seconds after an install has finished (a tab left
+open on "All done" would otherwise keep it, and under Wine the whole Wine server, running).
 
 Code: `installer/main.go` (modes, flags), `installer/gui/server.go` (API: `init`, `scan`, `plan`, `apply`, `progress`, `browse`, `ping`,
 `quit`) and `installer/gui/web/index.html` (one page, embedded with `go:embed`, no libraries; wording is plain English on purpose),
@@ -106,5 +113,15 @@ That is how it finds installs with no manifest. Rules worth knowing:
 - The window: start `--no-window --payload build/modpack_files`, then drive the page with headless Chromium over the DevTools protocol
   (`chromium-browser --headless=new --remote-debugging-port=...`, `Runtime.evaluate`, `Page.captureScreenshot`) at 920x760. The page's
   state is the global `S`; the buttons are `#next` and `#back`, modes `[data-m=...]`, parts `[data-c=...]`.
-- The Windows program ran under Wine (scan, plan, the window's server) only.
+- The Windows program runs under Wine (scan, plan, install, the window's server, Browse, Close, auto-close). Start it with `wine ./prog.exe --window --payload <folder>`
+  (`--payload` only counts after `--window` or `--no-window`; first it is a command). It is a window program, so its address is in
+  `Battlefront Plus Pack - start log.txt` beside it, not on a console. `wineserver -k` between runs; `WINEDEBUG=-all`.
+- An install can be tried in a throwaway game folder: `data/_lvl_pc/`, `addon/AAA-v1.3patch/` and an empty `BattlefrontII.exe`. The whole pack installs in seconds (hard links).
+  Under Wine a Linux path is `Z:\...`; the box takes a Linux path too (`engine.NormalizePath`).
+- To see what the real Firefox does, drive it over WebDriver BiDi: `firefox --headless --no-remote --profile <dir> --remote-debugging-port=9333`, then a websocket to
+  `/session` (`session.new`, `browsingContext.navigate`, `script.evaluate`, `log.entryAdded`); Node 22 has `WebSocket`. Firefox's `--screenshot` is taken at load, before the page's
+  first request ends, so it shows "Starting..." for a page that works.
+- Things that went wrong and are tested for: the list of games was `null` when none was found (JSON), and the page read its length and never left "Starting..." (a Windows PC
+  with the game in an unusual place would do the same; `TestFindGamesNoneIsEmptyList`); a dropped folder made Firefox say "may not load or link to file:///" (a page is never
+  told where a dropped folder is: the drop is stopped and a hint shows); Browse needed PowerShell, which Wine has no copy of (now shell32's folder dialog).
 - Install into the player's real game only while it is closed (`pgrep -f '[G]ameData.BattlefrontII'`), and only when the owner has said to.

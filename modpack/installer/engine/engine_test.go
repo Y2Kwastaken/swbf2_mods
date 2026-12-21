@@ -439,3 +439,24 @@ func TestFindGamesNoneIsEmptyList(t *testing.T) {
 		t.Fatal("FindGames gave nil when it found nothing; the page needs an empty list")
 	}
 }
+
+// What a player types for the game's folder, under Wine (a Windows program on a Linux disk) and anywhere else.
+func TestNormalizePath(t *testing.T) {
+	for _, c := range []struct{ in, goos, want string }{
+		{`/run/media/me/SteamLibrary/steamapps/common/Star Wars Battlefront II Classic/GameData`, "windows", `Z:\run\media\me\SteamLibrary\steamapps\common\Star Wars Battlefront II Classic\GameData`},
+		{`"/home/me/game/"`, "windows", `Z:\home\me\game`},
+		{`file:///home/me/Star%20Wars/GameData`, "windows", `Z:\home\me\Star Wars\GameData`},
+		{`file:///C:/Games/GameData`, "windows", `C:\Games\GameData`},
+		{`D:\Games\GameData\`, "windows", `D:\Games\GameData`},
+		{`C:/Games/GameData`, "windows", `C:\Games\GameData`},
+		{`\\server\share\game`, "windows", `\\server\share\game`},
+		{`/home/me/game/`, "linux", `/home/me/game`},
+		{`file:///home/me/a%20b`, "linux", `/home/me/a b`},
+		{`/`, "linux", `/`},
+		{``, "windows", ``},
+	} {
+		if got := NormalizePath(c.in, c.goos); got != c.want {
+			t.Errorf("NormalizePath(%q, %s) = %q, want %q", c.in, c.goos, got, c.want)
+		}
+	}
+}

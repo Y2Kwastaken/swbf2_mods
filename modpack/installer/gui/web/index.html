@@ -103,12 +103,34 @@ function render() {
   ({ folder, mode, choose, review, work })[S.page]();
 }
 
+// A folder dragged onto the window from a file manager: the browser would open it (and refuse: "may not load or link to file:///"),
+// so the drop is taken instead and its path goes in the box. Under Wine and on Windows a path in the game's own form is made of it.
+function pathFromDrop(uri, os) {
+  let p = (uri || '').split('\n')[0].trim();
+  if (!p) return '';
+  if (p.startsWith('file://')) { try { p = decodeURIComponent(p.slice(7)); } catch (e) { p = p.slice(7); } }
+  if (os === 'windows') {
+    if (/^\/[A-Za-z]:/.test(p)) p = p.slice(1); else if (p[0] === '/') p = 'Z:' + p;
+    p = p.replace(/\//g, '\\');
+  }
+  return p.replace(/[\\/]+$/, '');
+}
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => {
+  e.preventDefault(); // (or the browser opens the folder, and refuses: "may not load or link to file:///")
+  if (!$('#path')) return;
+  const p = pathFromDrop(e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain'), S.init && S.init.os);
+  if (p) { S.game = p; $('#path').value = p; $('#next').disabled = false; return; }
+  // a web page is never told where a dropped folder is, only its name: so say what to do instead
+  $('#fmsg').innerHTML = '<div class="msg warn">A browser does not tell this page where a dropped folder is. Press Browse and pick it, or paste its path into the box.</div>';
+});
+
 // 1. the game's folder
 function folder() {
   const games = S.init.games || [];
   const m = $('#main');
   m.innerHTML = '<h2>Where is your game?</h2><p class="lead">Pick the folder of Star Wars Battlefront II (the Classic version from 2005): the one that has <code>BattlefrontII.exe</code> in it.</p><div id="found"></div>' +
-    '<div class="row"><input type="text" id="path" placeholder="Paste the folder here, or press Browse"><button id="browse">Browse…</button></div><div id="fmsg"></div>';
+    '<div class="row"><input type="text" id="path" placeholder="Paste the folder path here, or press Browse"><button id="browse">Browse…</button></div><div id="fmsg"></div>';
   const found = $('#found');
   if (games.length) {
     found.innerHTML = '<p style="color:var(--good)">Found on this PC:</p>' + games.map((g, i) => '<label class="card ' + (S.game === g ? 'sel' : '') + '" data-g="' + esc(g) + '"><input type="radio" name="g"' + (S.game === g ? ' checked' : '') + '><div><div class="t">Star Wars Battlefront II (Classic)</div><div class="d">' + esc(g) + '</div></div></label>').join('');
@@ -226,6 +248,7 @@ async function review() {
   else html += '<ul class="sum">' + r.summary.map(l => l.startsWith('   ') ? '<li class="sub">' + esc(l.trim()) + '</li>' : '<li>' + esc(l) + '</li>').join('') + '</ul>';
   (r.warnings || []).forEach(w => html += '<div class="msg warn">' + esc(w) + '</div>');
   if (S.mode === 'reset' || S.mode === 'uninstall') html += '<label class="check"><input type="checkbox" id="ds"' + (S.deleteSettings ? ' checked' : '') + '>Also delete my Vanilla Plus Menus settings</label>';
+  html += '<p class="lead" style="color:var(--muted,#9aa6bb)">Press <b>Close</b> when you are done. The program closes itself a minute and a half after the install, too.</p>';
   html += '<details><summary>Show every step</summary><pre>' + esc((r.steps || []).map((s, i) => (i + 1) + '. ' + s).join('\n')) + '</pre></details>';
   html += '<p style="color:var(--dim);font-size:14px">The game program itself, the 1.3 patch and any mod that is not named above are not touched.</p>';
   $('#main').innerHTML = html;
@@ -268,7 +291,7 @@ function finished(j) {
   }
   html += '<details><summary>Show every step</summary><pre>' + esc((j.lines || []).join('\n')) + '</pre></details>';
   $('#main').innerHTML = html;
-  foot(null, async () => { await api('quit', {}); document.body.innerHTML = '<p style="padding:40px;color:#9aa6bb">You can close this window.</p>'; setTimeout(() => window.close(), 300); }, 'Close', false);
+  foot(null, async () => { await api('quit', {}).catch(() => {}); document.body.innerHTML = '<p style="padding:40px;color:#9aa6bb">You can close this window.</p>'; setTimeout(() => window.close(), 300); }, 'Close', false);
 }
 
 (async function () {
