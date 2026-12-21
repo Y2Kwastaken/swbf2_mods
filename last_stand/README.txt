@@ -16,7 +16,8 @@ what is left: the other side has to kill you.
   - Bot counts, bot slots and class limits are untouched.
 
 Needs the unofficial 1.3 patch. In an online match the host has to have it: the host's game decides when a team is beaten.
-Not for release: the first test in a game with more than one human on a team is still to come.
+Seen in matches (research/last-stand.md): the hold with one human, and a plain loss and win left alone. Not yet seen: two humans on one team,
+the end of a last stand (the human falls after a hold), online.
 
 Install: build with `../bf2_haxe/build.py ../last_stand --install` (close the game first), or use the Battlefront Plus Pack.
 Uninstall: `--uninstall`, or the pack. It adds last_stand.lvl and one user_script_N.lvl to GameData/data/_lvl_pc and

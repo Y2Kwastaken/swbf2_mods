@@ -22,6 +22,7 @@ what is only likely says so. The game is the Steam/GOG PC version with the unoff
 | `conversion_lite` | `CVL` | 21 land maps of the Conversion Pack, Conquest, stock and BFX eras |
 | `bf2_haxe/examples/weapon` | `user_script_N.lvl` | test mod: a new gun for the clone rifleman, stock and BFX (seen working for BFX clones) |
 | `bfx_cis_plus` | `user_script_N.lvl` | BFX's CIS rebalanced, two new BX droids with their own models (played) |
+| `last_stand` | `user_script_N.lvl` | a team is not beaten while a human on it is alive; the human is counted (seen working in matches, see *How a match is lost*) |
 | `research/` | | BFX's numbers, soldiers and keys in the program (`battlefront-exe-soldiers.md`), guns, unit values |
 | `dt_bfx_addon` | `BDX` | BFX eras on 13 Dark Times II maps (`BDT`) |
 | `vanilla_plus_menus` | `custom_gc_N.lvl`, `dinput8.dll` | menus |
@@ -222,6 +223,21 @@ are the globals `gSelectedTextColor`, `gUnselectedTextColor`, `gTitleTextColor` 
 - `rep_fly_gunship` is in the stock `rep.lvl` but not in BFX's; `gun_walk_kaadu` only in the stock `gun.lvl`. Load those from the stock file in BFX eras too.
 - A turret on a map can be a building of its own, not a vehicle spot: `bes_bldg_aaa_turret` on Bespin: Platforms. Its class has to be loaded for the map.
 
+## How a match is lost
+
+Read from the Mod Tools' `Objective.lua` and seen in the logs of real matches (`research/last-stand.md`).
+
+- **Every death takes a ticket from its team, a human's too** (`OnCharacterDeath` in `Objective.lua`: `AddReinforcements(team, -1)` while the count is above 0). The HUD number is that count.
+- **At 0 the match is lost on the spot**: `OnTicketCountChange` calls `MissionDefeat(team)`, a plain global, with the human and bots still alive. So a script can hold it back
+  by hooking `MissionDefeat` (`Hooks.around` and `call.skip()`) and set the count again with `SetReinforcementCount`. That is all `last_stand` does.
+- The ticket event comes after the death event, so a death handler sees the count from before the death. `GetNumTeamMembersAlive(team)` includes humans.
+- The game spawns no bot while the units alive are as many as the tickets (alive never went above tickets in 100+ readings); a human can still spawn above that, while the count is above 0.
+  So there is no need for `AllowAISpawn` to keep bots out of a last stand.
+- **Who is human and alive**: scan `GetTeamSize` / `GetTeamMember` / `IsCharacterHuman` / `GetCharacterUnit` (nil when not in the world). Counting spawn and death events drifted in a real
+  match (a human's death arrived as a bot's), so do not.
+- Capturing every command post ends a Conquest match another way (`Objective:Complete`, then `MissionVictory`): a mod that holds the ticket loss does not hold that one, on purpose.
+- `user_script_N` mods can hook the engine's globals once the match's units are loaded (`Match.whenUnitsLoaded`); wrap `ScriptPostLoad` (`Hooks.after`) to be sure the mission has set up.
+
 ## Guns
 
 Seen working in a match for BFX's clone rifle: a new gun given with `WEAPONSECTION` + `WeaponName` after the units load, 5 shots and 1,000 damage (`research/weapon-modding.md`, `bf2_haxe/examples/weapon`). Its name in the menu is the text key `weapons.` + class name with its first two `_` as `.` (`rep_weap_inf_rifle` is `weapons.rep.weap.inf_rifle`); a `Locl` chunk in the gun file adds it, placed before the guns: a weapon looks its name up once while it loads.
@@ -331,6 +347,7 @@ Lua state.
 - A map that does not show in the list may only be hidden by *Options > Vanilla Plus* (eras, space maps): look there first.
 - Install only while the game is closed; check with `pgrep -f '[G]ameData.BattlefrontII'` (the brackets keep it from
   finding itself).
+- A match log with every death and ticket change (`Vanilla_Plus_Menus_lua.log`) answers rules questions better than reading scripts: write a mod that only logs, have the owner play one match, read it.
 - Before replacing or deleting anything in `GameData`, keep a copy outside `addon/`, or the game loads the copy too.
 
 ## Publishing
