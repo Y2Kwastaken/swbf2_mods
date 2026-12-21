@@ -41,6 +41,13 @@ typedef DroidOptions = {
 
 	/** Painted for Kashyyyk. **/
 	var ?jungle:Bool;
+
+	/** The BX Commando Droid in the place of the Shadow Droid, if BFX CIS Plus is installed (`bfxlib.CisPlus`). Where it is not, the
+		Shadow Droid stays. Leave `spy` out. **/
+	var ?bxCommando:Bool;
+
+	/** The BX Captain in the place of the MagnaGuard, if BFX CIS Plus is installed. Leave `elite` out. **/
+	var ?bxCaptain:Bool;
 }
 
 typedef RebelOptions = {
@@ -253,17 +260,29 @@ class BfxArmies {
 		final hero = o.hero ?? cis_hero_countdooku;
 		final special = o.special ?? cis_inf_droideka;
 		final sniper = o.sniper ?? cis_inf_sniper;
-		final spy = o.spy ?? cis_inf_recon;
-		final elite = o.elite ?? cis_inf_magnaguard;
+		final spy:BfxCis = o.spy ?? cis_inf_recon;
+		final elite:BfxCis = o.elite ?? cis_inf_magnaguard;
 		final more:Array<BfxCis> = o.more ?? [];
+		// BFX CIS Plus's droids are only there when it is: asked here, in the match, and not on the disk
+		final plus = CisPlus.installed();
+		final commando = plus && o.bxCommando == true;
+		final captain = plus && o.bxCaptain == true;
+		final bx = commando || captain;
+		if ((o.bxCommando == true && o.spy != null) || (o.bxCaptain == true && o.elite != null))
+			throw "droids: give bxCommando or spy, bxCaptain or elite, not both";
 		return {
 			faction: CIS,
 			load: () -> {
+				// (the MagnaGuard has to be read for the BX droids: their guns are its guns)
 				final units:Array<BfxCis> = [
 					cis_inf_rifleman, cis_inf_rocketeer, cis_inf_engineer, cis_inf_officer, cis_inf_commander,
-					sniper, special, spy, elite, hero,
+					sniper, special, hero,
 				];
+				if (!commando) units.push(spy);
+				if (!captain) units.push(elite);
+				if (bx && !units.contains(cis_inf_magnaguard)) units.push(cis_inf_magnaguard);
 				BfxSides.cis.load(units.concat(more));
+				if (bx) CisPlus.read();
 				if (o.jungle) BfxSides.jungle.load([], [cis_inf_kas_rifleman, cis_inf_kas_rocketeer, cis_inf_kas_sniper]);
 			},
 			soldier: BfxCis.cis_inf_rifleman,
@@ -272,7 +291,8 @@ class BfxArmies {
 			sniper: sniper,
 			officer: BfxCis.cis_inf_officer,
 			special: special,
-			extra: elites(spy, elite, BfxCis.cis_inf_commander).concat([for (m in more) Army.slot(m, 1, 2)]),
+			extra: elites(commando ? CisPlus.commando() : spy, captain ? CisPlus.captain() : elite, BfxCis.cis_inf_commander)
+				.concat([for (m in more) Army.slot(m, 1, 2)]),
 			hero: hero,
 		};
 	}

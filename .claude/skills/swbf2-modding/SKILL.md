@@ -18,6 +18,7 @@ what is only likely says so. The game is the Steam/GOG PC version with the unoff
 | --- | --- | --- |
 | `bf2_haxe` | | Haxe library and `build.py` for addons |
 | `bf2_tools` | | read and write `.lvl` files and scripts; `modtools.py` (settings, the Mod Tools under Wine), `slots.py` (loaders), `lvl.py` (chunks) |
+| `modpack` | `Battlefront Plus Pack` | Go installer (window + command line) for all of these plus BFX 2.2 and Dark Times II; see `modpack/README.md` |
 | `conversion_lite` | `CVL` | 21 land maps of the Conversion Pack, Conquest, stock and BFX eras |
 | `bf2_haxe/examples/weapon` | `user_script_N.lvl` | test mod: a new gun for the clone rifleman, stock and BFX (seen working for BFX clones) |
 | `bfx_cis_plus` | `user_script_N.lvl` | BFX's CIS rebalanced, two new BX droids with their own models (played) |
@@ -38,7 +39,10 @@ Use the game's own: **addon** (a folder in `GameData/addon`), **map** (an entry 
 - **Lua 5.0.2**, numbers are 32-bit floats: whole numbers are exact only up to 2^24.
 - No `#`, `%`, `...` as a value, `string.match`, `string.gmatch`, `select`, `math.fmod`, `math.huge`. Use `table.getn`,
   `math.mod`, the `arg` table (with `arg.n`), `string.find`, `string.gfind`.
-- At most 200 locals per function and 32 upvalues.
+- At most 200 locals per function and 32 upvalues in the game, but **the Mod Tools' `luac` (ScriptMunge) stops at 100 locals**:
+  `too many local variables (limit=100)`. `--check` does not see it (it only runs luajit): run `wine ToolsFL/bin/luac.exe -o out.luac file.lua`
+  on the munged script, or a full build. Haxe turns `final`s inside an anonymous function in a big list into locals of the function around
+  it, so keep per-map lists in static helper functions (`Rides.concordDawn*`).
 - `for k, v in t do` (no `pairs`) works and the game's scripts use it.
 - **List lengths are remembered.** `table.insert` / `table.setn` store the length, and `table.getn` trusts it from then on.
   The game and many mods append with `t[table.getn(t) + 1] = x`, which does not update it. So one `table.insert` into a
@@ -204,6 +208,11 @@ are the globals `gSelectedTextColor`, `gUnselectedTextColor`, `gTitleTextColor` 
   `ControlZone` and so on. What is named there must be loaded by the mission, or the spot stays empty.
 - From a script: `SetProperty(spot, "ClassRepATK", class)` in `ScriptPostLoad`. It needs the spot's name, and maps often use one name
   for several spots. For a copied map, rewrite the world instead (`addon.replaceVehicle`).
+- The Conversion Pack's maps come from Battlefront 1: a spot names **one vehicle for both sides** (`ClassAllATK` = `ClassImpATK`), and
+  which side gets it depends on who holds the spot's `ControlZone` post (its `Team` property at the start). Concord Dawn gave the Empire the
+  rebels' snowspeeders and X-wings and the rebels the AT-ATs. Give each side its own kind with `at` (`vehicleAt`: `ClassAllATK`, `ClassImpDEF`;
+  team 1 is always ATK) and check the spots with `bf2_tools/worldscan.py <map.lvl> vehicle_spawn controlzone`. Seen working in the game on Concord Dawn's Civil War eras.
+- AT-ATs and AT-TEs are command walkers: next to `AddWalkerType` the stock missions set `SetMemoryPoolSize("CommandWalker", n)` (`LandMission` does).
 - Walkers need room: `AddWalkerType(legPairs, count)`, 0 for droidekas, 1 AT-ST, AT-XT and kaadu, 2 AT-AT and spider walker,
   3 AT-TE. The AT-TE also needs the pool `CommandWalker`.
 - The stock `_sc` fighters have the same takeoff and landing values as ones made for land, but are faster, and BFX's are about twice as
@@ -228,8 +237,9 @@ Seen working in a match for BFX's clone rifle: a new gun given with `WEAPONSECTI
 - The first class under a name stays, and the parent must be loaded already: read the file after the units, only when they
   are in the match. `user_script_N` runs before the mission reads anything: wait for the first `AddUnitClass` (`bf2lib.Match`). In Haxe: `ScriptMod` in `bf2lib` (`mod.gun(side file, parent weapon, {...}).giveTo(unit)`); `build.py` makes the files and loaders (`--install`, `--uninstall`).
 
-- **An addon's map borrows the game's sound banks**, so a bank says which map it is only on the game's own maps. `Match.onMap` knows an addon's map by
-  its loading screen instead (`"load:at4"`), which its mission reads before `ingame.lvl`.
+- **A match cannot tell its map.** An addon's map borrows the game's sound banks, and the loading screen is read before `user_script_N` starts (a simulator that starts
+  the mod early hides this). So nothing in a match guesses: to change a mission's units, patch the mission (`ScriptMod.patchMission`, compiled
+  scripts changed by `bf2_tools/luac50.py` when the mod is built, in the addon's `mission.lvl`), or let the addon's own code choose (`bfxlib.CisPlus`).
 - A memory pool that is too small grows by itself (0x6dc370): not a likely cause of a crash.
 - **A gun the HUD does not know is drawn huge**: set `HUDTag` to one it does (`cis_weap_inf_sniperrifle`).
 - Some values repeat, and all of them count: `WEAPONSECTION`, and `OrdnanceName` / `EnergyDrain` / `NEXTCHARGE` for the charges of a weapon such as BFX's knife
@@ -237,7 +247,7 @@ Seen working in a match for BFX's clone rifle: a new gun given with `WEAPONSECTI
 
 ### New units
 
-Seen in the game: BX Commando and BX Captain (`ScriptMod.pack`, `newUnit`, `lineup` in `bfx_cis_plus`).
+Seen in the game: BX Commando and BX Captain (`ScriptMod.pack`, `newUnit`, `patchMission` in `bfx_cis_plus`).
 
 - A new class is a child of one the match has loaded. It can be read late, in the hook on `SetupTeams`, and then takes a row the mission has. Both teams have nine.
 - `SetupTeams` sets six slots; the mission adds its other rows with `AddUnitClass`. Its world file is read only after both.
@@ -325,6 +335,7 @@ Lua state.
 
 ## Publishing
 
-Releases hold only our own files, with one exception. Other people's units, worlds and scripts are read from where the player
+The Battlefront Plus Pack (`modpack/`) also ships BFX 2.2 (from its installer) and Dark Times II, by the owner's decision.
+Otherwise releases hold only our own files, with one exception. Other people's units, worlds and scripts are read from where the player
 installed them. The exception is `conversion_lite`: its zip has the Conversion Pack team's maps, and no permission to reuse them was
 found in the pack's documents. Ask the team before making it public. Credit in readmes is one link, no lists of names. `build/`, `dist/`, `build.local`, logs (they can hold player ids) and the game's program stay out of git.

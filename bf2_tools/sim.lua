@@ -3,7 +3,7 @@
 --   luajit sim.lua <scripts folder> <mission> <seed>
 --   luajit sim.lua <scripts folder> <addon script> describe     what its Addon holds
 local dir, what, seed = arg[1], arg[2], tonumber(arg[3]) or 1
-local describe, write, exit = arg[3] == "describe", io.write, os.exit
+local describe, write, exit, cisPlus = arg[3] == "describe", io.write, os.exit, os.getenv("SIM_CIS_PLUS") == "1"
 local print, open, select, concat, loadstring = print, io.open, select, table.concat, loadstring
 local tostring, type, pairs = tostring, type, pairs
 local function out(name, ...)
@@ -60,6 +60,12 @@ setmetatable(_G, { __index = function(_, k)
 	end
 end })
 
+function ScriptCB_IsFileExist(file) -- the file of BFX CIS Plus is there only when the mod is
+	out("ScriptCB_IsFileExist", file)
+	if not cisPlus and string.find(string.lower(file), "bfx_cis_plus", 1, true) then return 0 end
+	return 1
+end
+if cisPlus then BFX_CIS_PLUS = { version = "sim" } end -- BFX CIS Plus is installed (bfxlib.CisPlus)
 if describe then BF2HX_DESCRIBING = true end -- (a script that only asks what is in it does not hook the game)
 ScriptCB_DoFile(what)
 if describe then

@@ -55,7 +55,7 @@ class ConversionLite {
 			cloneWars: {rides: [cis_hover_aat, cis_hover_stap, cis_walk_spider], fourLegs: 2},
 			civilWar: {rides: [imp_walk_atst], twoLegs: 3},
 			heroes: {republic: rep_hero_yoda, cis: cis_hero_grievous, alliance: all_hero_chewbacca, empire: imp_hero_darthvader},
-			bfxCloneWars: [BfxArmies.droids({hero: cis_hero_grievous, jungle: true}), BfxArmies.legion41Yoda()],
+			bfxCloneWars: [BfxArmies.droids({bxCommando: true, hero: cis_hero_grievous, jungle: true}), BfxArmies.legion41Yoda()],
 			bfxCivilWar: [BfxArmies.rebels({hero: all_hero_chewbacca}), BfxArmies.empire({jungle: true})],
 			cloneWarsAttackers: CIS,
 			locals: bfx -> [Natives.wookiees(bfx)],
@@ -93,14 +93,14 @@ class ConversionLite {
 					imp_fly_tieinterceptor,
 				]},
 			heroes: {republic: rep_hero_anakin, cis: cis_hero_jangofett, alliance: all_hero_hansolo_tat, empire: imp_hero_bobafett},
-			bfxCloneWars: [BfxArmies.marinesKoon(), BfxArmies.droids({hero: cis_hero_jangofett})],
+			bfxCloneWars: [BfxArmies.marinesKoon(), BfxArmies.droids({bxCommando: true, hero: cis_hero_jangofett})],
 			bfxCivilWar: [BfxArmies.rebels({fleet: true, hero: all_hero_hansolo_tat}), BfxArmies.empire({hero: imp_hero_bobafett})],
 		});
 		add({
 			id: BespinCloudCity, from: Battlefront1, name: "Bespin: Cloud City", map: ConversionMaps.bespinCloudCity,
 			about: "A beautiful city floating in the clouds of Bespin. War has reached the City Square.",
 			heroes: {republic: rep_hero_macewindu, cis: cis_hero_jangofett, alliance: all_hero_luke_jedi, empire: imp_hero_darthvader},
-			bfxCloneWars: [BfxArmies.legion212Windu(), BfxArmies.droids({hero: cis_hero_jangofett})],
+			bfxCloneWars: [BfxArmies.legion212Windu(), BfxArmies.droids({bxCommando: true, bxCaptain: true, hero: cis_hero_jangofett})],
 			bfxCivilWar: [BfxArmies.rebels(), BfxArmies.empire()],
 		});
 		add({
@@ -113,30 +113,26 @@ class ConversionLite {
 				],
 				fourLegs: 2,
 				sixLegs: 2,
-				at: {
-					final hover = [for (i in [2, 3, 4, 5]) {spot: 'com_item_vehicle_spawn$i', republic: Ride.rep_hover_barcspeeder, cis: Ride.cis_hover_stap}];
-					final tanks = [for (i in [8, 9]) {spot: 'com_item_vehicle_spawn$i', republic: Ride.rep_hover_fightertank, cis: Ride.cis_hover_aat}];
-					final fighters = [for (i in [6, 7, 10, 11]) {spot: 'com_item_vehicle_spawn$i', republic: Ride.rep_fly_arc170fighter_sc, cis: Ride.cis_fly_droidfighter_sc}];
-					final walkers = [for (i in ["", "1"]) {spot: 'com_item_vehicle_spawn$i', republic: Ride.rep_walk_atte, cis: Ride.cis_walk_spider}];
-					hover.concat(tanks).concat(fighters).concat(walkers);
-				},
+				at: Rides.concordDawnCloneWars(),
 			},
 			civilWar: {
 				rides: [
-					all_fly_snowspeeder, all_fly_xwing_sc, all_hover_combatspeeder, imp_fly_tiefighter_sc,
-					imp_hover_fightertank, imp_walk_atat,
+					all_fly_snowspeeder, all_fly_xwing_sc, all_hover_combatspeeder, imp_fly_tiefighter_sc, imp_hover_fightertank,
+					imp_hover_speederbike,
+					imp_walk_atat,
 				],
 				fourLegs: 2,
+				at: Rides.concordDawnCivilWar(),
 			},
 			heroes: {republic: null, cis: null, alliance: all_hero_hansolo_tat, empire: imp_hero_bobafett},
-			bfxCloneWars: [BfxArmies.shockTroopers(), BfxArmies.droids({hero: cis_hero_jangofett})],
+			bfxCloneWars: [BfxArmies.shockTroopers(), BfxArmies.droids({bxCommando: true, hero: cis_hero_jangofett})],
 			bfxCivilWar: [BfxArmies.rebels({hero: all_hero_hansolo_tat}), BfxArmies.empire({hero: imp_hero_bobafett})],
 		});
 		add({
 			id: EndarSpire, from: ConversionPack, name: "Endar Spire", map: ConversionMaps.endarSpire,
 			about: "A boarding party fights it out with the remaining soldiers on board a battleship of the Republic.",
 			heroes: {republic: rep_hero_kiyadimundi, cis: cis_hero_darthmaul, alliance: all_hero_leia, empire: imp_hero_darthvader},
-			bfxCloneWars: [BfxArmies.marinesMundi(), BfxArmies.droids({hero: cis_hero_ventress})],
+			bfxCloneWars: [BfxArmies.marinesMundi(), BfxArmies.droids({bxCommando: true, bxCaptain: true, hero: cis_hero_ventress})],
 			bfxCivilWar: [BfxArmies.rebels({fleet: true, hero: all_hero_leia}), BfxArmies.empire()],
 		});
 		add({
@@ -200,7 +196,7 @@ class ConversionLite {
 					imp_fly_tieinterceptor,
 				]},
 			heroes: {republic: rep_hero_anakin, cis: cis_hero_grievous, alliance: all_hero_hansolo_tat, empire: imp_hero_bobafett},
-			bfxCloneWars: [BfxArmies.marinesKoon(), BfxArmies.droids({hero: cis_hero_zam})],
+			bfxCloneWars: [BfxArmies.marinesKoon(), BfxArmies.droids({bxCommando: true, hero: cis_hero_zam})],
 			bfxCivilWar: [BfxArmies.empire({hero: imp_hero_ig88}), BfxArmies.rebels({fleet: true, hero: all_hero_hansolo_tat})],
 			civilWarAttackers: Empire,
 		});
@@ -208,7 +204,7 @@ class ConversionLite {
 			id: KaminoTipocaCity, from: Battlefront1, name: "Kamino: Tipoca City", map: ConversionMaps.kaminoTipocaCity,
 			about: "The oceanic world that created the Clone Army. Its cities are held up by large poles that extend to the ocean floor.",
 			heroes: {republic: rep_hero_obiwan, cis: cis_hero_jangofett, alliance: all_hero_hansolo_tat, empire: imp_hero_bobafett},
-			bfxCloneWars: [BfxArmies.legion501(), BfxArmies.droids({hero: cis_hero_jangofett})],
+			bfxCloneWars: [BfxArmies.legion501(), BfxArmies.droids({bxCaptain: true, hero: cis_hero_jangofett})],
 			bfxCivilWar: [BfxArmies.rebels({hero: all_hero_hansolo_tat}), BfxArmies.empire({hero: imp_hero_bobafett})],
 		});
 		add({
@@ -275,7 +271,7 @@ class ConversionLite {
 			id: RhenVarCitadel, from: Battlefront1, name: "Rhen Var: Citadel", map: ConversionMaps.rhenVarCitadel,
 			about: "An abandoned Jedi Temple on the ice planet of Rhen Var.",
 			heroes: {republic: rep_hero_kiyadimundi, cis: cis_hero_jangofett, alliance: all_hero_hansolo_tat, empire: imp_hero_bobafett},
-			bfxCloneWars: [BfxArmies.marinesMundi(), BfxArmies.droids({hero: cis_hero_jangofett})],
+			bfxCloneWars: [BfxArmies.marinesMundi(), BfxArmies.droids({bxCommando: true, hero: cis_hero_jangofett})],
 			bfxCivilWar: [BfxArmies.rebelsSnow(), BfxArmies.empireSnow()],
 		});
 		add({
@@ -306,7 +302,7 @@ class ConversionLite {
 			cloneWars: {rides: [cis_hover_aat, rep_hover_fightertank]},
 			civilWar: {rides: [all_hover_combatspeeder, imp_hover_fightertank]},
 			heroes: {republic: rep_hero_yoda, cis: cis_hero_countdooku, alliance: all_hero_luke_jedi, empire: imp_hero_emperor},
-			bfxCloneWars: [BfxArmies.legion41Yoda(), BfxArmies.droids({hero: cis_hero_ventress, jungle: true})],
+			bfxCloneWars: [BfxArmies.legion41Yoda(), BfxArmies.droids({bxCaptain: true, hero: cis_hero_ventress, jungle: true})],
 			bfxCivilWar: [BfxArmies.rebels({hero: all_hero_kyle_katarn}), BfxArmies.empire({hero: imp_hero_emperor, jungle: true})],
 		});
 	}

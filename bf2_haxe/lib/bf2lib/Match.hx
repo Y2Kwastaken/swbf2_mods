@@ -21,9 +21,6 @@ class Match {
 	static var started = false;
 	static var done = false;
 	static var read:Array<String> = [];
-	static var banks:Array<String> = [];
-	/** The loading screen of an addon's map (`at4` for `dc:Load\\AT4.lvl`), null on a map of the game. **/
-	static var loadScreen:Null<String> = null;
 	static final waiting:Array<() -> Void> = [];
 
 	/** Runs `run` once in each match, when its first team gets a unit class. By then the mission has read
@@ -41,39 +38,18 @@ class Match {
 	public static function wasRead<U, P, W>(file:SideFile<U, P, W>, unit:U):Bool
 		return wasReadNamed(file, cast unit);
 
-	/** Did this match read anything of `file` at all? **/
-	public static function wasReadFile(file:String):Bool {
-		final start = normal(file) + "|";
-		for (r in read) if (untyped __lua__("(string.sub({0}, 1, string.len({1})) == {1})", r, start)) return true;
-		return false;
-	}
-
 	/** The same for a layer or class with a name that the game's files do not list. A file read
 		without names counts as every name. **/
 	public static function wasReadNamed(file:String, name:String):Bool
 		return read.contains(key(file, name)) || read.contains(key(file, ALL));
-
-	/** Did this match read the sound bank `name` (`hot1cw`)? Missions read their planet's bank first of all, so this
-		says which map it is before anything else is set up, and in every mission that plays on that planet. **/
-	public static function wasSoundBank(name:String):Bool
-		return banks.contains(lower(name));
-
-	/** Is this match on the map `name`? A map of the game goes by its planet's sound bank (`"hot1cw"`), one of an addon by its
-		loading screen (`"load:at4"`): addons borrow the game's sounds, so there the bank says nothing about the map. **/
-	public static function onMap(name:String):Bool
-		return loadScreen == null ? wasSoundBank(name) : lower(name) == "load:" + loadScreen;
 
 	static function watch(call:Call):Null<() -> Void> {
 		if (!call.arguments.isText(0)) return null;
 		final path = normal(call.arguments[0]);
 		if (path == "ingame.lvl") { // every mission starts with this: a new match
 			read = [];
-			banks = [];
 			done = false;
-		} else if (contains(path, "load\\") && (contains(path, "dc:") || contains(path, "\\addon\\"))) {
-			loadScreen = (untyped __lua__("string.gsub(string.gsub({0}, '^.*\\\\', ''), '%.lvl$', '')", path) : String);
-		} else if (contains(path, "sound\\") && contains(path, ";")) {
-			banks.push((untyped __lua__("string.sub({0}, string.find({0}, ';', 1, true) + 1)", path) : String));
+			// (what map this is, is not asked: the mission knows, and a patch of the mission says so. See `ScriptMod.missions`)
 		} else if (contains(path, "side\\")) {
 			var named = false;
 			for (i in 1...call.arguments.length)

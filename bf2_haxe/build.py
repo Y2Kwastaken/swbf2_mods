@@ -10,11 +10,11 @@
 A project is an Addon (maps, in GameData/addon) or a ScriptMod (a script run in every match, from user_script_N.lvl).
 
 Paths come from build.local at the root of the repo (see README.md)."""
-import functools, glob, os, re, shutil, struct, subprocess, sys, zipfile
+import functools, glob, hashlib, os, re, shutil, struct, subprocess, sys, zipfile
 HERE = os.path.dirname(os.path.abspath(__file__)); TOOLS = HERE + "/../bf2_tools"; sys.path[:0] = [TOOLS]
 from haxelua import compile_haxe
 from lvltext import core_lvl, fnv, names_lvl, read_texts
-import anims, assets, combos, lvl, modl, modtools, slots, units, weapons
+import anims, assets, combos, luac50, lvl, modl, modtools, slots, units, weapons
 from modtools import stop
 
 SHARED = ["setup_teams", "Objective", "MultiObjectiveContainer", "ObjectiveConquest", "ObjectiveCTF", "ObjectiveOneFlagCTF", "ObjectiveTDM", "ObjectiveAssault", "SoundEvent_ctf"]
@@ -100,15 +100,16 @@ def describe(code, b):
     if r.returncode: stop("the addon cannot be set up: " + re.sub(r"^luajit: (\S+:\d+: )*", "", r.stderr.split("\nstack traceback")[0].strip()))
     cfg = {"needs": [], "maps": [], "texts": {}, "copy": [], "later": [], "replace": {}, "assets": {}}
     for kind, *a in (l.split("\x1f") for l in r.stdout.split("\x1e") if l):
-        a += [""] * (5 - len(a))
-        if kind == "scriptmod": cfg.update(script_mod={"id": a[0], "title": a[1] or a[0], "version": a[2] or "0.1", "guns": {}, "units": [], "lineups": [], "packs": {}, "classes": []})
+        a += [""] * (6 - len(a))
+        if kind == "scriptmod": cfg.update(script_mod={"id": a[0], "title": a[1] or a[0], "version": a[2] or "0.1", "guns": {}, "units": [], "patches": [], "announce": [], "packs": {}, "classes": []})
         elif kind == "menumod": cfg.update(menu_mod={"id": a[0], "title": a[1] or a[0], "version": a[2] or "1.0", "variable": a[3] or slots.variable(a[0])})
         elif kind == "gun":
             if a[0] in cfg["script_mod"]["guns"]: stop("the gun %s is made twice" % a[0])
             cfg["script_mod"]["guns"][a[0]] = {"name": a[0], "file": a[1], "parent": a[2], "label": a[3], "weapon": {}, "ordnance": {}, "give": []}
         elif kind == "set": cfg["script_mod"]["guns"][a[0]][a[1]][a[2]] = a[3]
-        elif kind == "lineup": cfg["script_mod"]["lineups"].append({"file": a[0], "faction": a[1], "banks": a[2].split(), "spec": dict(x.split("=", 1) for x in a[3].split() if not x.startswith(("more=", "swap=", "except="))), "more": [x[5:] for x in a[3].split() if x.startswith("more=")],
-            "swap": dict(x[5:].split(">") for x in a[3].split() if x.startswith("swap=")), "except": [x[7:] for x in a[3].split() if x.startswith("except=")], "requires": [(r.split("|")[0], [u for u in r.split("|")[1].split(",") if u]) for r in a[4].split(";") if r]})
+        elif kind == "patch":
+            cfg["script_mod"]["patches"].append({"addon": a[0], "mission": a[1], "file": a[2], "swap": [tuple(x.split(">")) for x in a[3].split()], "read": a[4].split(), "packs": a[5].split()})
+        elif kind == "announce": cfg["script_mod"]["announce"].append({"name": a[0], "files": a[1].split()})
         elif kind == "pack": cfg["script_mod"]["packs"][a[0]] = {"parents": a[1], "classes": []}
         elif kind == "class": cfg["script_mod"]["packs"][a[0]]["classes"].append({"kind": a[1], "name": a[2], "parent": a[3], "label": a[4], "values": []})
         elif kind == "cset": next(c for c in cfg["script_mod"]["packs"][a[0]]["classes"] if c["name"] == a[1])["values"].append((a[2], a[3]))
@@ -237,8 +238,8 @@ def try_out(cfg, missions, b):
     wants = {m["id"] + e + "_" + d: m["needs"].get((e, d), ()) for m in cfg["maps"] for e, d in m["missions"]}
     for n in missions:
         needs = [x.upper() for x in [*cfg["needs"], *wants[n]]]
-        for seed in "123":
-            r = subprocess.run(["luajit", TOOLS + "/sim.lua", b + "/scripts", n, seed], capture_output=True, text=True)
+        for seed, plus in [(seed, plus) for plus in "01" for seed in "123"]:    # with BFX CIS Plus (bfxlib.CisPlus) and without it
+            r = subprocess.run(["luajit", TOOLS + "/sim.lua", b + "/scripts", n, seed], capture_output=True, text=True, env={**os.environ, "SIM_CIS_PLUS": plus})
             calls = [l.split("\t") for l in r.stdout.splitlines()]
             if r.returncode: bad.append("%s stops with: %s" % (n, r.stderr.strip())); break
             loaded, used, world, sides = set(), set(), [], []
@@ -256,6 +257,12 @@ def try_out(cfg, missions, b):
                 if own and path[3:].lower() in OWN: continue
                 other = re.match(r"\.\.\\\.\.\\addon\\([^\\]+)", path)
                 if other and other[1].upper() not in needs: bad.append('%s: reads files of addon %s, add it to "needs" of your Addon' % (n, other[1]))
+                if path.lower() == "bfx_cis_plus_bx.lvl":     # BFX CIS Plus's own file (bfxlib.CisPlus): its droids are made from three of BFX's
+                    gone = [u for u in ("cis_inf_rifleman", "cis_inf_magnaguard") if u not in loaded]
+                    if not any(x in loaded for x in ("cis_inf_sniper", "cis_inf_nem_sniper")): gone.append("a sniper")
+                    if gone: bad.append("%s: BFX CIS Plus's file is read before %s are loaded" % (n, ", ".join(gone)))
+                    loaded |= {"cis_inf_bx_commando", "cis_inf_bx_captain"}
+                    continue
                 file = lvl.find(folders, path[3:]) if own else find(path)
                 if not file: bad.append("%s: there is no file %s" % (n, path)); continue
                 if own:                # goes into the addon, see copy_assets
@@ -396,46 +403,6 @@ def play_matches(guns, units, lua, b):
         if len(sets) != 2 * len(wanted) + len(tweaks): stop("a match that reads %s sets %d properties, %d expected" % (unit, len(sets), 2 * len(wanted) + len(tweaks)))
     print("== %d simulated matches: each gun is read and given only where its units are" % len(reads))
 
-def play_lineups(lineups, lua):
-    """Plays the start of a mission (sim_lineup.lua) on each bank a lineup names and on one that none names, with each
-    sniper and each recon row that BFX's missions have. What a lineup changes has to come out changed, an extra row has to
-    come after the mission's own and before its hero, everything else has to stay, and nothing unused may be read."""
-    from concurrent.futures import ThreadPoolExecutor
-    norm = lambda x: x.replace("/", "\\").lower()
-    def play(case):
-        r = subprocess.run(["luajit", TOOLS + "/sim_lineup.lua", lua, *case], capture_output=True, text=True)
-        if r.returncode: stop("the script stops in a simulated mission on %s: %s" % (case[0], r.stderr.strip()))
-        return [l.split("\t") for l in r.stdout.splitlines()]
-    banks = sorted({b for l in lineups for b in l["banks"] + l["except"]})
-    cases = [(b, s, r) for b in banks + ["zzz9cw", "load:zzz9"] for s in ("cis_inf_sniper", "cis_inf_nem_sniper") for r in ("cis_inf_recon", "cis_inf_recon_alt")]
-    with ThreadPoolExecutor(os.cpu_count() or 2) as pool: played = list(pool.map(play, cases))
-    for (bank, sniper, recon), calls in zip(cases, played):
-        want = {"soldier": "cis_inf_rifleman", "assault": "cis_inf_rocketeer", "engineer": "cis_inf_pilot", "sniper": sniper, "officer": "cis_inf_officer", "special": "cis_inf_droideka"}
-        rows = [recon, "cis_inf_magnaguard", "cis_inf_commander"]; read = {"side\\bfx\\cis.lvl": set(want.values()) | set(rows)}   # what sim_lineup.lua makes the mission read
-        more, swaps = [], {}; where = "%s (%s, %s)" % (bank, sniper, recon)
-        for l in lineups:
-            if bank in l["except"] or l["banks"] and bank not in l["banks"]: continue
-            if not all(norm(f) in read and set(u) <= read[norm(f)] for f, u in l["requires"]): continue
-            want.update(l["spec"]); more += l["more"]
-            for a, c in l["swap"].items():
-                if a in rows: swaps.setdefault(a, c)
-        rows = [swaps.get(r, r) for r in rows] + more
-        team = next((c for c in calls if c[0] == "SetupTeams" and c[1] == "cis"), None)
-        if not team: stop("the simulated mission on %s never reaches SetupTeams" % where)
-        got = dict(x.split("=") for x in team[3].split())
-        if got != want: stop("on %s the CIS slots should be %s, they are %s" % (where, want, got))
-        got = [c[2] for c in calls if c[0] == "AddUnitClass" and c[1] == "2"]
-        if got != rows: stop("on %s the CIS should get the rows %s, it gets %s" % (where, rows, got))
-        hero = next(i for i, c in enumerate(calls) if c[0] == "SetHeroClass")
-        if any(i > hero for i, c in enumerate(calls) if c[0] == "AddUnitClass"): stop("on %s a row is added after the hero" % where)
-        begin = next(j for j, d in enumerate(calls) if d[0] == "ScriptCB_DoFile"); late = [c for c in calls[begin:] if c[0] == "ReadDataFile"]
-        for c in late:
-            if c[1].lower().startswith("side") and c[2] not in set(want.values()) | set(rows): stop("on %s a class is read late that nothing uses: %s" % (where, c[2]))
-        for l in lineups:                                  # a file of the mod's own is read before the rows that need it, or not at all
-            units_ = set(l["spec"].values()) | set(l["more"]) | set(l["swap"].values()); mine = [c for c in late if c[1] == l["file"]]
-            if "side" not in l["file"].lower() and bool(units_ & set(rows + list(want.values()))) and not mine: stop("on %s %s is not read" % (where, l["file"]))
-    print("== %d simulated missions: a lineup changes only the maps it names (%s)" % (len(cases), ", ".join(banks) or "none"))
-
 def make_textures(folder, b):
     """tex_ chunks from the pictures in a folder (name.png and name.option, the munger's options), made by pc_TextureMunge.
     The texture is named after the file."""
@@ -480,19 +447,84 @@ def make_animations(folder, b):
         out += made
     return out
 
-def check_loaded(file, pack, lineups, gamedata):
-    """A pack is read into matches that have read the units a lineup requires: each class it is made from, or names, has to be
-    in the layers of those units, or the game crashes."""
-    source = weapons.find([gamedata + "/data/_lvl_pc"], pack["parents"].replace("\\", "/"))
-    where = dict(units.scan(source)[1])
-    for n, l in weapons.scan(source)[1].items(): where[n] = where.get(n, set()) | l
-    mine = {c["name"].lower() for c in pack["classes"]}
-    needed = {c["parent"].lower() for c in pack["classes"]} | {v.lower() for c in pack["classes"] for k, v in c["values"] if k in ("WeaponName", "OrdnanceName")}
-    for l in lineups:
-        if l["file"] != file: continue
-        layers = {weapons.fnv(u) for f, us in l["requires"] if f.lower() == pack["parents"].lower() for u in us}
-        gone = sorted(n for n in needed - mine if not where.get(n, set()) & layers)
-        if gone: stop("%s: a lineup reads it where %s may not be loaded; add a unit that has it to the lineup's requires" % (file, ", ".join(gone)))
+BACKUPS = "mod_backups"             # in GameData, outside addon/: the game would load a copy there too
+
+def sha256(data): return hashlib.sha256(data).hexdigest()
+
+def mission_file(gamedata, addon):
+    """addon/<addon>/data/_lvl_pc/mission.lvl, with the capitals the folder has (None if it is not installed)."""
+    base = next((gamedata + "/addon/" + n for n in os.listdir(gamedata + "/addon") if n.lower() == addon.lower()), None) if os.path.isdir(gamedata + "/addon") else None
+    for root, _, names in os.walk(base or "/nonexistent"):
+        if os.path.basename(root).lower() == "_lvl_pc" and "mission.lvl" in (n.lower() for n in names):
+            return root + "/" + next(n for n in names if n.lower() == "mission.lvl")
+    return None
+
+def original_mission(gamedata, addon):
+    """What the addon's mission.lvl was before any mod patched it: the copy the installer put away, or the file itself."""
+    path = mission_file(gamedata, addon)
+    if not path: stop("addon/%s is not installed: its missions are what this mod patches" % addon)
+    backup = "%s/%s/%s_mission.lvl" % (gamedata, BACKUPS, addon)
+    return open(backup if os.path.exists(backup) else path, "rb").read()
+
+def patch_missions(mod, gamedata, own, b):
+    """ScriptMod.patchMission: the compiled scripts of other addons' missions, changed by what the mod says (bf2_tools/luac50.py).
+    Gives {addon: (new mission.lvl, sha256 of the original)}. Stops when a mission does not name what is swapped, when a class is
+    swapped for one that is not there, or when a file of the mod is read where a class it is made from may not be loaded."""
+    out = {}
+    for addon in sorted({p["addon"] for p in mod["patches"]}):
+        mine = [p for p in mod["patches"] if p["addon"] == addon]; original = original_mission(gamedata, addon)
+        wanted = {}
+        for p in mine: wanted.setdefault(p["mission"].lower(), []).append(p)
+        seen = set(); read_by = {}                              # the classes each mission reads from each side file
+        def edit(name, body):
+            todo = wanted.get(name.lower())
+            if not todo: return None
+            if name.lower() in seen: stop("the mission %s is in %s twice" % (name, addon))
+            seen.add(name.lower()); f = luac50.parse(body)
+            for p in todo:
+                swaps = dict(p["swap"]); got = luac50.swap_names(f, swaps)
+                for old, n in got.items():
+                    if not n: stop("%s of %s does not name %s: nothing to swap" % (name, addon, old))
+                if p["read"]:
+                    try: luac50.read_names(f, p["file"], p["read"])
+                    except KeyError: stop("%s of %s does not read %s" % (name, addon, p["file"]))
+                for pack in p["packs"]:
+                    try: luac50.read_after(f, p["file"], pack)
+                    except KeyError: stop("%s of %s does not read %s" % (name, addon, p["file"]))
+                names = set()
+                for fn in luac50.functions(f):
+                    for _, _, g, args in luac50.calls(fn):
+                        if g == "ReadDataFile" and args and args[0] and args[0].lower().replace("/", "\\") == p["file"].lower(): names |= {a.lower() for a in args[1:] if a} or {"*"}
+                read_by[name.lower(), p["file"].lower()] = names
+                for fn in luac50.functions(f):
+                    if fn["ms"] > 128: stop("%s of %s needs %d registers: the game's Lua has 128" % (name, addon, fn["ms"]))
+            return luac50.dump(f)
+        data, changed = lvl.edit_scripts(original, edit)
+        for m in wanted:
+            if m not in seen: stop("%s has no mission %s" % (addon, m))
+        source = {}                                             # each side file: where its classes are
+        for p in mine:
+            f = p["file"]
+            if f in source: continue
+            found = weapons.find([gamedata + "/data/_lvl_pc"], f.replace("\\", "/"))
+            if not found: stop("patchMission: there is no side file %s" % f)
+            where = dict(units.scan(found)[1])
+            for n, l in weapons.scan(found)[1].items(): where[n] = where.get(n, set()) | l
+            source[f] = (found, weapons.scan(found)[2], where)
+        for p in mine:
+            found, known, where = source[p["file"]]
+            for unit in [u for _, u in p["swap"]] + p["read"]:
+                if weapons.fnv(unit) not in known and not any(unit.lower() in own.get(q, ()) for q in p["packs"]): stop("patchMission: %s is no unit of %s" % (unit, p["file"]))
+            for pack in p["packs"]:
+                if pack not in mod["packs"]: stop("patchMission: %s is not a file of this mod (mod.pack)" % pack)
+                if mod["packs"][pack]["parents"].lower() != p["file"].lower(): stop("patchMission: %s is made from %s, not %s" % (pack, mod["packs"][pack]["parents"], p["file"]))
+                classes = mod["packs"][pack]["classes"]; mine_ = {c["name"].lower() for c in classes}
+                needed = {c["parent"].lower() for c in classes} | {v.lower() for c in classes for k, v in c["values"] if k in ("WeaponName", "OrdnanceName")}
+                read = read_by[p["mission"].lower(), p["file"].lower()]; layers = {weapons.fnv(n) for n in read}
+                gone = [] if "*" in read else sorted(n for n in needed - mine_ if n in where and not where[n] & layers)
+                if gone: stop("%s of %s reads %s where %s may not be loaded: it has to read a unit that has them first" % (p["mission"], addon, pack, ", ".join(gone)))
+        out[addon] = (data, sha256(original)); print("== %s: patched %d missions of %s (%s)" % (mod["id"], len(changed), addon, ", ".join(sorted(changed))))
+    return out
 
 def make_pack(file, pack, id, project, gamedata, b):
     """The side file of a mod's own (ScriptMod.pack): what is in assets/<name>/ (textures/, animations/, models/), munged, then its classes.
@@ -542,13 +574,13 @@ def script_mod(cfg, code, b):
         slots.uninstall(L, "match", var)
         for n in [id + ".lvl", *(g["name"] + ".lvl" for g in guns), *mod["packs"]]:
             if os.path.exists(L + "/" + n): os.remove(L + "/" + n); print("removed " + n)
+        for addon in sorted({p["addon"] for p in mod["patches"]}): restore_mission(L + "/../..", addon)
         return
     gamedata = modtools.game_folder("the guns are copies of ones in the game's files")
     for g in guns: g["weapon"], g["ordnance"] = dict(sorted(g["weapon"].items())), dict(sorted(g["ordnance"].items()))     # Lua's order is another one every time
     files = weapons.make(guns, gamedata, id)
     own = {}                                           # the mod's own side files, and the units in them
     for file, pack in mod["packs"].items():
-        check_loaded(file, pack, mod["lineups"], gamedata)
         data, own[file] = make_pack(file, pack, id, os.path.dirname(b), gamedata, b); files[file] = data
     for file, unit in sorted({(f, u) for f, u, _, _ in mod["units"]}):
         source = weapons.find([gamedata + "/data/_lvl_pc"], file.replace("\\", "/"))
@@ -556,21 +588,18 @@ def script_mod(cfg, code, b):
         if weapons.fnv(unit) not in weapons.scan(source)[2]: stop("%s is no unit of %s" % (unit, file))
     lua = b + "/scripts/%s.lua" % id; open(lua, "w").write(code)
     play_matches(guns, mod["units"], lua, b)
-    for l in mod["lineups"]:
-        mine = "side" not in l["file"].lower()
-        source = None if mine else weapons.find([gamedata + "/data/_lvl_pc"], l["file"].replace("\\", "/"))
-        if mine and l["file"] not in own: stop("lineup: %s is not a file of this mod (mod.pack)" % l["file"])
-        if not mine and not source: stop("lineup: there is no side file %s" % l["file"])
-        for unit in list(l["spec"].values()) + l["more"] + list(l["swap"].values()):
-            if mine:
-                if unit.lower() not in own[l["file"]]: stop("lineup: %s is no unit of %s" % (unit, l["file"]))
-            elif weapons.fnv(unit) not in weapons.scan(source)[2]: stop("lineup: %s is no unit of %s" % (unit, l["file"]))
-    if mod["lineups"]: play_lineups(mod["lineups"], lua)
+    patched = patch_missions(mod, gamedata, own, b)
+    for p in mod["announce"]:
+        for f in p["files"]:
+            if f not in own: stop("announce %s: %s is not a file of this mod (mod.pack)" % (p["name"], f))
     if "--check" in sys.argv: return
     package(b, mod, code, "match", mod["title"], var, files)
+    for addon, (data, original) in patched.items():
+        os.makedirs("%s/out/patches/%s" % (b, addon), exist_ok=True)
+        for n, v in (("mission.lvl", data), ("original.sha256", original.encode()), ("patched.sha256", sha256(data).encode())): open("%s/out/patches/%s/%s" % (b, addon, n), "wb").write(v)
     print("== built", b + "/out")
     if "--dist" in sys.argv: zip_script_mod(os.path.dirname(b), mod, var, files, b + "/out")
-    if "--install" in sys.argv: install_script_mod(id, var, files, b + "/out", G + "/data/_lvl_pc")
+    if "--install" in sys.argv: install_script_mod(id, var, files, b + "/out", G + "/data/_lvl_pc", patched)
 
 INSTALL_TXT = """{title} {version}
 
@@ -597,7 +626,8 @@ def zip_script_mod(project, mod, var, files, out):
     top = mod["title"]; names = [mod["id"] + ".lvl", *files]; z = "%s/dist/%s_v%s.zip" % (project, re.sub(r"\W+", "_", top), mod["version"])
     needs = sorted({f.replace("\\", "/") for f in [g["file"] for g in mod["guns"].values()] + [u[0] for u in mod["units"]] if "side" in f.lower()})
     fill = {"TITLE": top, "VAR": var, "FILES_SH": " ".join(names), "FILES_BAT": " ".join(names),
-            "NEEDS_SH": " ".join('"%s"' % n for n in needs), "NEEDS_BAT": " ".join('"%s"' % n.replace("/", "\\") for n in needs)}
+            "NEEDS_SH": " ".join('"%s"' % n for n in needs), "NEEDS_BAT": " ".join('"%s"' % n.replace("/", "\\") for n in needs),
+            "PATCHES_SH": " ".join(sorted({p["addon"] for p in mod["patches"]})), "PATCHES_BAT": " ".join(sorted({p["addon"] for p in mod["patches"]}))}
     readme = INSTALL_TXT.format(title=top, version=mod["version"])
     if os.path.exists(project + "/README.txt"): readme += re.split(r"(?m)^DEVELOPMENT", re.sub(r"\A.*\n=+\n+", "", open(project + "/README.txt").read()))[0].rstrip() + "\n"
     os.makedirs(project + "/dist", exist_ok=True)
@@ -610,15 +640,36 @@ def zip_script_mod(project, mod, var, files, out):
             info = zipfile.ZipInfo(top + "/" + n); info.external_attr = 0o100755 << 16; info.compress_type = zipfile.ZIP_DEFLATED; f.writestr(info, text)
         for n in names: f.write(out + "/" + n, "%s/files/%s" % (top, n))
         for n in sorted(os.listdir(out + "/slots")): f.write(out + "/slots/" + n, "%s/files/slots/%s" % (top, n))
+        for d, _, names_ in os.walk(out + "/patches"):
+            for n in names_: f.write(d + "/" + n, "%s/files/patches/%s/%s" % (top, os.path.basename(d), n))
     print("== made", z)
 
-def install_script_mod(id, var, files, out, L):
+def restore_mission(gamedata, addon):
+    """Puts back the mission.lvl that the installer put away, and the folder is empty again."""
+    backup = "%s/%s/%s_mission.lvl" % (gamedata, BACKUPS, addon); path = mission_file(gamedata, addon)
+    if not os.path.exists(backup): print("no copy of the original mission.lvl of %s: it stays as it is (install it again to get the original)" % addon); return
+    if not path: stop("addon/%s is not there to put its mission.lvl back in" % addon)
+    shutil.copy(backup, path); os.remove(backup); print("put back the original mission.lvl of " + addon)
+    try: os.rmdir("%s/%s" % (gamedata, BACKUPS))
+    except OSError: pass
+
+def install_missions(gamedata, patched):
+    for addon, (data, original) in patched.items():
+        path = mission_file(gamedata, addon); backup = "%s/%s/%s_mission.lvl" % (gamedata, BACKUPS, addon)
+        have = sha256(open(path, "rb").read())
+        if have == original and not os.path.exists(backup):
+            os.makedirs(os.path.dirname(backup), exist_ok=True); shutil.copy(path, backup)
+        elif not os.path.exists(backup): stop("addon/%s/mission.lvl is not the one this mod was made for (its hash is %s)" % (addon, have[:12]))
+        open(path, "wb").write(data); print("== patched addon/%s/mission.lvl (the original is in %s/)" % (addon, BACKUPS))
+
+def install_script_mod(id, var, files, out, L, patched):
     if modtools.game_running(): stop("close the game first")
     if not os.path.exists(L + "/user_script_10.lvl"): print("!! warning: no user_script_10.lvl: the unofficial 1.3 patch does not seem to be installed. The mod needs it.")
     n = slots.free(L, "match", var)
     if n is None: stop("user_script 11-20 are all taken")
     for f in [id + ".lvl", *files]: shutil.copy(out + "/" + f, L + "/" + f)
     shutil.copy(out + "/slots/user_script_%d.lvl" % n, L + "/user_script_%d.lvl" % n)
+    install_missions(L + "/../..", patched)
     print("== installed to %s (user_script_%d.lvl is the loader)" % (L, n))
 
 def main():

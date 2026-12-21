@@ -43,3 +43,33 @@ def find(folders, *parts):
             d = os.path.join(d, m[0])
         else: return d
     return None
+
+def edit_scripts(b, edit):
+    """A mission.lvl (a `ucfb` file with `scr_` chunks, many of them inside `lvl_` layers) with scripts changed: `edit(name, body)`
+    gives the new body of the script `name`, or None to keep it. Every other byte stays as it was.
+    Returns (new file, [names of the scripts that changed])."""
+    if b[:4] != b"ucfb": raise ValueError("not a ucfb file")
+    changed = []
+
+    def rewrite(p, end):
+        out = []
+        while p + 8 <= end:
+            n = struct.unpack_from("<I", b, p + 4)[0]; q = p + 8 + ((n + 3) & ~3); tag = b[p:p+4]
+            new = None
+            if tag == b"scr_":
+                kids = list(chunks(b, p + 8, p + 8 + n))
+                name = next(text(b[x:y]) for t, x, y in kids if t == b"NAME")
+                body = next(b[x:y] for t, x, y in kids if t == b"BODY")
+                made = edit(name, body)
+                if made is not None and made != body:
+                    new = chunk(b"scr_", b"".join(chunk(t, made) if t == b"BODY" else b[x - 8:x + ((y - x + 3) & ~3)] for t, x, y in kids))
+                    changed.append(name)
+            elif tag == b"lvl_":
+                inner = rewrite(p + 16, p + 8 + n)
+                old = struct.unpack_from("<I", b, p + 12)[0]
+                new = chunk(b"lvl_", b[p+8:p+12] + struct.pack("<I", old + len(inner) - (n - 8)) + inner)
+            out.append(new if new is not None else b[p:q]); p = q
+        return b"".join(out)
+
+    body = rewrite(8, 8 + struct.unpack_from("<I", b, 4)[0])
+    return b"ucfb" + struct.pack("<I", len(body)) + body, changed

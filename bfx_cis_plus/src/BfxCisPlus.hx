@@ -2,24 +2,20 @@ import bf2lib.ScriptMod;
 import bf2lib.Types;
 import bfxlib.names.BfxCis;
 import bfxlib.names.BfxCisWeapons;
+import bfxlib.CisPlus;
 import bfxlib.names.BfxSides;
-
-/** The units of the mod's own file `bx` (see `bxUnits`). **/
-enum abstract BxUnits(String) to String {
-	/** BX Commando Droid **/
-	var cis_inf_bx_commando;
-	/** BX Captain **/
-	var cis_inf_bx_captain;
-}
 
 /** BFX CIS Plus: the Separatists of Battlefront Extreme 2.2, on a level with the other armies (research/bfx-cis-*.md). **/
 class BfxCisPlus {
 	static function main() {
-		final mod = new ScriptMod("bfx_cis_plus", {title: "BFX CIS Plus", version: "1.0"});
+		final mod = new ScriptMod("bfx_cis_plus", {title: "BFX CIS Plus", version: "1.2"});
 		stats(mod);
 		guns(mod);
 		droideka(mod);
-		lineups(mod);
+		final bx = bxUnits(mod);
+		missions(mod, bx);
+		// the mods that use these droids (BFX for Dark Times, Conversion Lite) ask for this: `bfxlib.CisPlus`
+		mod.announce(CisPlus.MARKER, [bx]);
 	}
 
 	/** BFX gave the clones 30% more health than the stock game and took 12% to 36% from the droids. This closes most of that: a
@@ -81,28 +77,33 @@ class BfxCisPlus {
 		silenced.giveTo(BfxCis.cis_inf_recon_alt, 2);
 	}
 
-	/** Who the droids field on which map (research/bfx-cis-lineups.md). Matches are told apart by the sound bank their mission
-		reads first, which is its planet. Every change puts another class in a row that is there: no mission has more than nine. **/
-	static function lineups(mod:ScriptMod) {
-		// the Galactic Marine maps: the Droid Marine, which no map uses, for the Super Battle Droid
-		mod.lineup(BfxSides.cis, "cis", ["hot1cw", "myg1cw", "pol1cw"], {officer: BfxCis.cis_inf_marine});
-		// Hoth's engineer is a Pilot Droid: a leftover, and the weakest class there is
-		mod.lineup(BfxSides.cis, "cis", ["hot1cw"], {engineer: BfxCis.cis_inf_engineer});
-
+	/** Who the droids field on which of BFX's maps (research/bfx-cis-lineups.md). These are changes to BFX's own missions, made when
+		the mod is built: each mission knows its map, so there is nothing to guess in a match. Every change puts another class in a row
+		that is there already: no mission has more than nine. The maps of BFX for Dark Times and Conversion Lite choose in their own
+		code (`BfxArmies.droids`). **/
+	static function missions(mod:ScriptMod, bx:SideFile<BxUnits, NoUnits, NoUnits>) {
 		// The BX droids are special, so only these maps have them: the BX Commando in the Shadow Droid's row, the BX Captain in the
-		// MagnaGuard's. `load:` is a map of an addon, by its loading screen; an addon's map that is not named keeps its army.
-		final commando = ["cor1cw", "dea1cw", "fel1cw", "hot1cw", "kas2cw", "mus1cw", "myg1cw", "pol1cw", "tan1cw", "tat3cw", "uta1cw",
-			"load:at5", "load:bs2", "load:esscreen", "load:ibn", // Conversion Lite: Kashyyyk Docks, Bespin Cloud City, Endar Spire, Ord Ibanna
-			"load:ccrload", "load:nsdload"]; // Dark Times: Corellia, Nar Shaddaa
-		final captain = ["cor1cw", "dea1cw", "kam1cw", "tan1cw", "tat2cw", "tat3cw", "uta1cw", "yav1cw",
-			"load:bs2", "load:esscreen", "load:km1", "load:yv2", // Bespin Cloud City, Endar Spire, Kamino Tipoca City, Yavin Arena
-			"load:balload", "load:nsdload"]; // Balmorra, Nar Shaddaa
-		// The units are made from the rifleman, a sniper (there are two, each map has one) and the MagnaGuard: all have to be there.
-		final bx = bxUnits(mod);
-		for (sniper in [BfxCis.cis_inf_sniper, BfxCis.cis_inf_nem_sniper]) {
-			final parents:Array<Needs> = [{file: BfxSides.cis, units: [BfxCis.cis_inf_rifleman, sniper, BfxCis.cis_inf_magnaguard]}];
-			mod.lineup(bx, "cis", commando, {swap: [swapRow(BfxSides.cis, BfxCis.cis_inf_recon, BxUnits.cis_inf_bx_commando)]}, parents);
-			mod.lineup(bx, "cis", captain, {swap: [swapRow(BfxSides.cis, BfxCis.cis_inf_magnaguard, BxUnits.cis_inf_bx_captain)]}, parents);
+		// MagnaGuard's. The other maps keep their army.
+		final commando = ["cor1", "hot1", "mus1", "myg1", "pol1", "tan1", "uta1"]; // about half of the Shadow Droid's 13 maps
+		final captain = ["cor1", "dea1", "kam1", "tan1", "tat2", "tat3", "uta1", "yav1"];
+		// the Galactic Marine maps: the Droid Marine, which no map uses, for the Super Battle Droid
+		final marine = ["hot1", "myg1", "pol1"];
+		for (map in ["cor1", "dag1", "dea1", "end1", "fel1", "geo1", "hot1", "kam1", "kas2", "mus1", "myg1", "nab2", "pol1", "tan1", "tat2", "tat3", "uta1", "yav1"]) {
+			final swap:Array<UnitSwap> = [];
+			final read:Array<BfxCis> = [];
+			if (commando.contains(map)) swap.push(swapUnit(BfxSides.cis, BfxCis.cis_inf_recon, BxUnits.cis_inf_bx_commando));
+			if (captain.contains(map)) swap.push(swapUnit(BfxSides.cis, BfxCis.cis_inf_magnaguard, BxUnits.cis_inf_bx_captain));
+			final plus = swap.length > 0;
+			if (marine.contains(map)) {
+				swap.push(swapUnit(BfxSides.cis, BfxCis.cis_inf_officer, BfxCis.cis_inf_marine));
+				read.push(BfxCis.cis_inf_marine);
+			}
+			// Hoth's engineer is a Pilot Droid: a leftover, and the weakest class there is
+			if (map == "hot1") {
+				swap.push(swapUnit(BfxSides.cis, BfxCis.cis_inf_pilot, BfxCis.cis_inf_engineer));
+				read.push(BfxCis.cis_inf_engineer);
+			}
+			if (swap.length > 0) mod.patchMission("BFX", map + "a_con", BfxSides.cis, {swap: swap, read: read, packs: plus ? [bx] : []});
 		}
 	}
 
@@ -172,7 +173,7 @@ class BfxCisPlus {
 
 	/** BFX turned the droideka's machine gun into a scatter gun that cools slowly and roots it in place
 		(research/bfx-cis-droideka.md). The gun gets back what the stock game had: shots that go where it
-		aims, full-speed-ish movement, the stock cool-down. The shield is made tougher on top. **/
+		aims, full-speed-ish movement, the stock cool-down, and a longer burst than either. The shield is made tougher on top. **/
 	static function droideka(mod:ScriptMod) {
 		mod.gun(BfxSides.cis, BfxCisWeapons.cis_weap_inf_repeater, {
 			name: "repeater",
@@ -184,7 +185,7 @@ class BfxCisPlus {
 				"PitchSpread" => 0.6,
 				"SpreadPerShot" => 0.3,
 				"SpreadLimit" => 1.0,
-				"HeatPerShot" => 0.09, // vanilla
+				"HeatPerShot" => 0.065, // BFX 0.075, vanilla 0.09. Not 0.05: at 10 shots a second that is no more than it cools
 				"HeatRecoverRate" => 0.5,
 				"ThrustFactor" => 0.5,
 			],

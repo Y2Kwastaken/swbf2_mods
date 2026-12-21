@@ -11,7 +11,9 @@ nothing else (the build also needs Haxe, luajit and Wine). Run them from the roo
 | `lvl.py`      | Chunks, names as numbers, finding files. Not a command: every other script here uses it |
 | `lvltext.py`  | Reads and writes a `core.lvl` with text. Not a command |
 | `modtools.py`, `slots.py` | Settings and the Mod Tools under Wine; loader files for the 1.3 patch. Not commands |
-| `haxelua.py`, `lua50.py`, `shim.lua`, `sim.lua`, `sim_match.lua`, `sim_lineup.lua` | Haxe to Lua the game can run, and the simulated game; see `bf2_haxe/README.md` |
+| `worldscan.py` | list the objects of a map's world with their properties (`worldscan.py CDN.lvl vehicle_spawn controlzone`): which vehicle stands where, who holds which post |
+| `luac50.py` | read and change the compiled Lua 5.0 scripts of the game (a mission's `scr_` chunk): swap the names a call is given, add names to a `ReadDataFile`, add a read after one; `lvl.edit_scripts` puts them back in a `mission.lvl` |
+| `haxelua.py`, `lua50.py`, `shim.lua`, `sim.lua`, `sim_match.lua` | Haxe to Lua the game can run, and the simulated game; see `bf2_haxe/README.md` |
 | `weapons.py`, `units.py` | `show <side.lvl> <class>` prints a gun or a unit with its parents and their values. The build writes new ones with them |
 | `assets.py`, `gen_names.py`, `check_names.py` | Copying and trimming files, the typed names (`bf2_haxe/README.md`) |
 | `installer/` | `Install.bat` and `install.sh` for the zip of a `ScriptMod` (`build.py --dist`) |

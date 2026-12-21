@@ -11,11 +11,13 @@ My Star Wars Battlefront II (2005) mods. Each folder has a README.
 | `dt_bfx_addon/`       | Battlefront Extreme eras on the Dark Times II maps, in Haxe (`bf2_haxe/build.py dt_bfx_addon`)       |
 | `conversion_lite/`    | The Conversion Pack's land maps alone, with stock and BFX eras (`bf2_haxe/build.py conversion_lite`) |
 | `bfx_cis_plus/`       | BFX's CIS on a level with the Republic, and two new BX droids (`bf2_haxe/build.py ../bfx_cis_plus`)  |
+| `modpack/`            | Battlefront Plus Pack: one installer (a window, for non-technical players) for all of the above plus BFX and Dark Times II |
 | `research/`           | What was read from BFX and the game, with the numbers behind `bfx_cis_plus`                          |
 
 The test mod `bf2_haxe/examples/weapon` gives the clone rifleman a one-hit gun, stock and BFX.
 Settings (paths to the Mod Tools and the game) go in `build.local` here, at the root.
 
-Releases are built into each folder's `dist/`, which git ignores along with other mods' files.
+Releases are built into each folder's `dist/`, which git ignores along with other mods' files. `modpack/build_modpack.py` gathers every mod's
+build into the pack and reads BFX 2.2's installer and Dark Times II from `mods/` (not in git); see `modpack/README.md`.
 
 What was learned about the game is in `.claude/skills/swbf2-modding/SKILL.md`.

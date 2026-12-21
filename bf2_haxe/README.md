@@ -169,7 +169,7 @@ Only the stock game:
 | `Pools.hx`, `Regions.hx` | memory sizes for land maps; code that runs when somebody enters a region |
 | `Hooks.hx` | `Hooks.after("custom_ShowHideEra", screen -> ...)` runs your code after one of the game's own functions, `redirect` changes what it is given. `around` gets the whole call: all it is given, what it gives back, and `skip()` to run yours instead. `share` makes yours callable from Lua. The menus and the matches both use it |
 | `Call.hx`, `LuaValues.hx`, `Log.hx` | what `Hooks.around` gives you; `Log.print(text)` |
-| `Match.hx` | for a script that runs in every match: `Match.onMap("cor1cw")` says whether this is that map (an addon's map: `"load:at4"`, its loading screen); `Match.whenUnitsLoaded(() -> ...)` runs once in each, when the first team gets a unit class; `Match.wasRead(Sides.rep, Rep.rep_inf_ep3_rifleman)` says whether the mission read it |
+| `Match.hx` | for a script that runs in every match: a match does not guess which map it is on (a sound bank or loading screen says nothing sure; see `ScriptMod.patchMission`); `Match.whenUnitsLoaded(() -> ...)` runs once in each, when the first team gets a unit class; `Match.wasRead(Sides.rep, Rep.rep_inf_ep3_rifleman)` says whether the mission read it |
 | `ScriptMod.hx` | a mod that is a script run in every match (no maps), from `user_script_N.lvl`; see below |
 | `names/` | every unit and weapon in the stock side files, with its in-game name (generated). `...Parts` are repaints and packs: they can be loaded, not put on a team. `...Weapons` are the guns of that file |
 
@@ -197,7 +197,8 @@ What else a `ScriptMod` can do; `../bfx_cis_plus` uses all of it:
 | `mod.unit(side, unit, {health: 450, speed: 8})` | changes values of a unit class |
 | `mod.pack("bx", BfxSides.cis)` | a side file of the mod's own, from the sources in `assets/bx/`: `models/*.msh`, `animations/<bank>/*.msh`, `combos/*.combo`, `textures/*.png` |
 | `mod.shot(...)`, `mod.weapon(...)`, `mod.newUnit(...)` | new classes in that file, each a copy of one of the game's with some values said again |
-| `mod.lineup(side, "cis", maps, {officer: ...})` | another class in a slot of the team on these maps; `swap` does it for the rows a mission adds itself, `more` adds a row |
+| `mod.patchMission("BFX", "cor1a_con", BfxSides.cis, {swap: [swapUnit(...)], read: [...], packs: [pack]})` | changes a mission of another addon, in its compiled script, when the mod is built: another class where it names one, more names in its read of a side file, a file of the mod read after it. The build writes the addon's `mission.lvl` with the changes (the installer keeps the original in `GameData/mod_backups`, and checks its hash) |
+| `mod.announce("BFX_CIS_PLUS", [pack])` | sets a global at the start of each match, only if those files exist: other mods ask `bfxlib.CisPlus.installed()` and use its classes when it is there, and fall back when not |
 
 Things the build cannot check, learned from playing:
 
@@ -285,7 +286,7 @@ The build's own parts are there, next to the tools for reading files (`README.md
 | `sim.lua` | the simulated game that tries each mission out |
 | `assets.py` | copies and trims files of other mods |
 | `gen_names.py` | writes `names/` from side files, or lists command posts |
-| `sim_match.lua`, `sim_lineup.lua` | play matches, and the start of missions on each map, against a `ScriptMod` for `build.py` |
+| `sim_match.lua` | plays matches against a `ScriptMod` for `build.py` |
 | `units.py`, `modl.py`, `anims.py`, `combos.py`, `textures.py` | write and read units, models, animations, combos and textures for `ScriptMod.pack` |
 | `installer/` | the installers that `--dist` puts in a `ScriptMod`'s zip |
 | `weapons.py` | writes files of new guns for `ScriptMod`; `weapons.py show <side.lvl> <gun>` shows a gun and its parents with their values |
@@ -306,3 +307,9 @@ The build's own parts are there, next to the tools for reading files (`README.md
 - `__lua__` code sees the project's own globals; write `_G.Name = ...` to set one
   the game should see.
 - A Lua error in the game's log names `<script>:<line>`; look in `build/scripts/`.
+- The Mod Tools' `luac` stops at **100 local variables in one function** (`too many local variables (limit=100)`), which `--check` (luajit)
+  does not see: only a full build, or `wine ~/BF2_ModTools/ToolsFL/bin/luac.exe -o out.luac build/scripts/<file>.lua`, shows it. `final`s
+  inside an anonymous function in a long list (the map lists of `conversion_lite` and `dt_bfx_addon`) become locals of the function around
+  it: put them in a static helper function.
+- `LandMission.vehicles(...)` sets the `CommandWalker` pool for six-legged walkers and, in Civil War eras, four-legged ones (AT-ATs are command
+  walkers); `vehicleAt` puts a vehicle on a map's spot for one side (team 1 is ATK, team 2 DEF in Conquest).

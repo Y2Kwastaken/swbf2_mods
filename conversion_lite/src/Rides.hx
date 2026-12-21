@@ -63,4 +63,24 @@ class Rides {
 			Game.SetClassProperty(ride, "BoostSpeed", 95);
 		}
 	}
+
+	/** Concord Dawn, Clone Wars: each side its own kind on every spot. (Written here, not in the list of maps: a function there may only have 100 locals.) **/
+	public static function concordDawnCloneWars():Array<{spot:String, ?republic:Ride, ?cis:Ride, ?alliance:Ride, ?empire:Ride}> {
+		final hover = [for (i in [2, 3, 4, 5]) {spot: 'com_item_vehicle_spawn$i', republic: Ride.rep_hover_barcspeeder, cis: Ride.cis_hover_stap}];
+		final tanks = [for (i in [8, 9]) {spot: 'com_item_vehicle_spawn$i', republic: Ride.rep_hover_fightertank, cis: Ride.cis_hover_aat}];
+		final fighters = [for (i in [6, 7, 10, 11]) {spot: 'com_item_vehicle_spawn$i', republic: Ride.rep_fly_arc170fighter_sc, cis: Ride.cis_fly_droidfighter_sc}];
+		final walkers = [for (i in ["", "1"]) {spot: 'com_item_vehicle_spawn$i', republic: Ride.rep_walk_atte, cis: Ride.cis_walk_spider}];
+		return hover.concat(tanks).concat(fighters).concat(walkers);
+	}
+
+	/** Concord Dawn, Civil War. The map came with one vehicle per spot for both sides (the Empire's post held the snowspeeders and X-wings,
+		the rebels' the AT-ATs). Here each side gets its own kind on every spot, whoever holds it. **/
+	public static function concordDawnCivilWar():Array<{spot:String, ?republic:Ride, ?cis:Ride, ?alliance:Ride, ?empire:Ride}> {
+		final speeders = [for (i in [2, 3, 4]) {spot: 'com_item_vehicle_spawn$i', alliance: Ride.all_fly_snowspeeder, empire: Ride.imp_hover_speederbike}];
+		speeders.push({spot: "com_item_vehicle_spawn5", alliance: Ride.all_hover_combatspeeder, empire: Ride.imp_hover_speederbike});
+		final tanks = [for (i in [8, 9]) {spot: 'com_item_vehicle_spawn$i', alliance: Ride.all_hover_combatspeeder, empire: Ride.imp_hover_fightertank}];
+		final fighters = [for (i in [6, 7, 10, 11]) {spot: 'com_item_vehicle_spawn$i', alliance: Ride.all_fly_xwing_sc, empire: Ride.imp_fly_tiefighter_sc}];
+		final walkers = [for (i in ["", "1"]) {spot: 'com_item_vehicle_spawn$i', alliance: Ride.all_hover_combatspeeder, empire: Ride.imp_walk_atat}];
+		return speeders.concat(tanks).concat(fighters).concat(walkers);
+	}
 }

@@ -3,15 +3,19 @@
 December 19, 2026. The lineups below are read from BFX 2.2's 18 Clone Wars Conquest missions (`SIDE\BFX` files and each
 mission's team setup). It extends step D of `bfx-cis-overhaul-plan.md`.
 
-**Built in `bfx_cis_plus` 1.0. "How a lineup works" and the tables of BFX's maps are still right; the proposals are history.** What was decided:
+**Built in `bfx_cis_plus` 1.0, split more evenly in 1.1, and in 1.2 made a patch of BFX's own missions (below). "How a lineup works" and the tables of BFX's maps are still right; the proposals and the sound-bank rule are history.** What was decided:
 
-- **The BX droids are special: only named maps have them.** The list is in `lineups` in `BfxCisPlus.hx`, and in the mod's README. The
-  BX Commando (Shadow Droid's row) is on 11 of BFX's maps and 6 addon maps, the BX Captain (MagnaGuard's row) on 8 and 6.
+- **The BX droids are special: only named maps have them.** The list is in `missions` in `BfxCisPlus.hx`, and in the mod's README. The
+  BX Commando (Shadow Droid's row) is on 7 of BFX's maps and 11 addon maps, the BX Captain (MagnaGuard's row) on 8 and 6.
+- **The Shadow Droid keeps 6 of BFX's maps** (Death Star, Felucia, Geonosis, Jabba's Palace, Kashyyyk, Naboo) and 20 addon maps. 1.0 left it 2 and 25. It
+  went back where the clones bring their own Shadow Trooper (Death Star, Jabba's Palace) and where there is cover.
 - **Nine rows stay nine.** No BFX mission has more, so nothing adds a tenth; a swap takes a row that is there.
 - **The Droid Marine takes the Super Battle Droid's slot** on Hoth, Mygeeto and Polis Massa, instead of being a second heavy.
-- **A map is told by its planet's sound bank** (`cor1cw`), and not by its world file, which a mission reads only after the teams are set up. Addon maps
-  borrow those banks, which at first gave the BX droids to 27 of our 34. They are now told by their loading screen (`load:at4`, `Match.onMap`).
-- **Our addons' missions were not changed.** The mod's hook does their lineups too, so there is one list and no `elite` option.
+- **Version 1.2: no map is guessed any more.** 1.0 and 1.1 told the map by its sound bank and then by its loading screen, and both were wrong in the game: an addon
+  map borrows a bank (Alderaan took Mygeeto's, and got BX droids it should not have), and the loading screen is read before the match's script starts, so it was never seen.
+  Now the build changes BFX's own 12 missions (`mission.lvl` of the BFX addon, a copy with their compiled scripts patched; BFX's other 70 scripts and everything else are byte for byte
+  as they were, and the installer keeps the original in `GameData/mod_backups`). Each mission knows its map. The addons that have BX droids (BFX for Dark Times, Conversion Lite) pick them in
+  their own code, `BfxArmies.droids({bxCommando: true})`, which uses them only if BFX CIS Plus has set the global `BFX_CIS_PLUS` in the match (and only after finding its file), and keeps the old droids when it has not.
 - **Reading a class late works** (seen in the game with the BX units; the Droid Marine on Hoth, Mygeeto and Polis Massa only in the simulator).
 
 ## How a lineup works

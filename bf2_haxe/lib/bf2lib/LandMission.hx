@@ -105,7 +105,9 @@ abstract class LandMission extends Mission {
 		Pools.walkers(cloneWars ? 4 : 0, twoLegged, fourLegged, sixLegged);
 		Pools.landMap(map.cloth ?? 41);
 		if (map.pools != null) map.pools();
-		if (sixLegged > 0) Game.SetMemoryPoolSize("CommandWalker", sixLegged);
+		// AT-TEs and AT-ATs are command walkers: the stock missions (hot1g, fel1c) give them this pool next to their walker type
+		final commandWalkers = sixLegged + (cloneWars ? 0 : fourLegged);
+		if (commandWalkers > 0) Game.SetMemoryPoolSize("CommandWalker", commandWalkers);
 		Game.SetSpawnDelay(10, 0.25);
 
 		files.read(map.file, layer());

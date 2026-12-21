@@ -20,12 +20,10 @@ class ScriptMod {
 	final options:ScriptModOptions;
 	final guns:Array<Gun<Dynamic>> = [];
 	final tweaks:Array<UnitTweak> = [];
-	final lineups:Array<Lineup> = [];
 	final packs:Array<Pack> = [];
 	final classes:Array<NewClass> = [];
-	final pendingRows:Array<{team:Dynamic, unit:String}> = [];
-	final rowSwaps:Array<{team:Dynamic, from:String, to:String}> = [];
-	var lineupsHooked = false;
+	final patches:Array<MissionPatchEntry> = [];
+	final announcements:Array<{name:String, files:Array<String>}> = [];
 
 	/** `id` is the mod's name for files and classes: letters, digits and `_`, short, and nobody else's. **/
 	public function new(id:String, ?options:ScriptModOptions) {
@@ -51,8 +49,8 @@ class ScriptMod {
 
 	/** A side file of the mod's own: the source files in `assets/<name>/` (`models/*.msh`, `animations/<bank>/*.msh`, `combos/*.combo`,
 		`textures/*.png`, with the munger's options beside them) and the classes made with `shot`, `weapon` and `newUnit`, packed into one file when
-		the mod is built. `parents` is the side file whose classes they are made from. Give it as `file` to those, and to `lineup`
-		to put its units in a match; `U` is the names of its units. **/
+		the mod is built. `parents` is the side file whose classes they are made from. Give it as `file` to those, and to
+		`patchMission`'s `packs` to have a mission read it; `U` is the names of its units. **/
 	public function pack<U>(name:String, parents:SideFile<Dynamic, Dynamic, Dynamic>):SideFile<U, NoUnits, NoUnits> {
 		final file = id + "_" + name + ".lvl";
 		packs.push({file: file, parents: parents});
@@ -91,81 +89,33 @@ class ScriptMod {
 		tweaks.push({file: file, unit: cast unit, values: values});
 	}
 
-	/** Changes who a mission's team fields, in the matches on these maps. `banks` are the maps: a planet's sound bank for
-		the game's own (`"hot1cw"`), the loading screen for an addon's (`"load:at4"`), see `Match.onMap`; `faction` is the name of the team in the mission's
-		`SetupTeams` (`"cis"`). Each class named in `spec` takes the place of the mission's class in that slot, or is
-		added as another row after the others. `swap` changes the rows that the mission adds itself after its slots, by the class
-		it names there, and `except` lists banks to leave alone. The class is read from `file` first, so the mission does not have to
-		name it. Only the matches on these maps change (no maps: every match). `requires` are the units the match must
-		have read, or nothing happens: a class of your own that is a child of BFX's units cannot be used where those are not there.
-		A `file` that is not in `SIDE` is one of the mod's own and is read whole. **/
-	public function lineup<U, P, W>(file:SideFile<U, P, W>, faction:String, banks:Array<String>, spec:LineupSpec<U>, ?requires:Array<Needs>):Void {
-		lineups.push({file: file, faction: faction, banks: banks, spec: cast spec, requires: requires ?? [{file: file, units: []}]});
-		if (lineupsHooked || (untyped __lua__("(rawget(_G, 'BF2HX_DESCRIBING') ~= nil)") : Bool)) return;
-		lineupsHooked = true;
-		// (the mission defines SetupTeams itself, with `ScriptCB_DoFile("setup_teams")`)
-		if ((untyped __lua__("(type(_G.SetupTeams) == 'function')") : Bool)) hookSetup();
-		else Hooks.around("ScriptCB_DoFile", call -> call.arguments.isText(0) && call.arguments[0] == "setup_teams" ? () -> hookSetup() : null);
-	}
+	/** Changes what a mission of another mod names, in the compiled script of its `mission.lvl`. The build does it, not the game:
+		it takes the mod's file from the game folder (`addon`, such as `"BFX"`), changes the mission, and writes the file with the
+		change made; the installer keeps the original and puts this one in its place. So a mission is changed where it knows its
+		map, and nothing in a match has to guess.
 
-	function hookSetup():Void {
-		Hooks.around("SetupTeams", setupTeams);
-		Hooks.around("SetHeroClass", heroClass);
-		Hooks.around("AddUnitClass", swapRow);
-	}
+		What `spec` says is done to the mission's calls, which have to be plain (a global, and constants for its arguments):
+		`swap` puts another class where the mission names one (in `SetupTeams` and `AddUnitClass`, not in the `ReadDataFile` of `file`,
+		which has to go on reading the old one); `read` adds classes of `file` to its read; `packs` are files of this mod that are
+		read straight after it. The build stops when the mission does not name what `swap` says, or has not read what a pack is made from. **/
+	public function patchMission<U, P, W>(addon:String, mission:String, file:SideFile<U, P, W>, spec:MissionPatch<U>):Void
+		patches.push({addon: addon, mission: mission, file: file, swap: spec.swap ?? [], read: [for (u in (spec.read ?? [])) (cast u : String)],
+			packs: [for (p in (spec.packs ?? [])) (cast p : String)]});
 
-	/** The mission's teams: change the slots of the lineups that are for this map. **/
-	function setupTeams(call:Call):Null<() -> Void> {
-		final teams:Dynamic = call.arguments[0];
-		for (rule in lineups) {
-			if (Lambda.exists(rule.spec.except ?? [], b -> Match.onMap(b))) continue;
-			if (rule.banks.length > 0 && !Lambda.exists(rule.banks, b -> Match.onMap(b))) continue;
-			if (!Lambda.foreach(rule.requires, n -> Match.wasReadFile(n.file) && Lambda.foreach(n.units, u -> Match.wasReadNamed(n.file, u)))) continue;
-			final team:Dynamic = untyped __lua__("{0}[{1}]", teams, rule.faction);
-			if (team == null) continue;
-			for (slot in LINEUP_SLOTS) {
-				final unit:String = Reflect.field(rule.spec, slot);
-				if (unit == null) continue;
-				readUnit(rule.file, unit);
-				untyped __lua__("{0}[{1}][1] = {2}", team, slot, unit);
-				Log.print(id + ": " + rule.faction + " " + slot + " is " + unit);
+	/** Says to the missions and mods that come later that this one is installed and working: when a match starts, the global
+		`name` is a table with this mod's `version`. It is only set when every file in `files` is there, so a mod that uses another
+		one's classes asks `name` and not the disk. **/
+	public function announce(name:String, ?files:Array<String>):Void {
+		announcements.push({name: name, files: files ?? []});
+		if ((untyped __lua__("(rawget(_G, 'BF2HX_DESCRIBING') ~= nil)") : Bool)) return;
+		for (file in files ?? [])
+			if (Game.ScriptCB_IsFileExist(file) == 0) {
+				Log.print(id + ": " + file + " is missing, so " + name + " is not set");
+				return;
 			}
-			for (swap in (rule.spec.swap ?? [])) {
-				if (!Match.wasReadNamed(swap.file, swap.from)) continue;
-				readUnit(rule.file, swap.to);
-				rowSwaps.push({team: untyped __lua__("{0}.team", team), from: swap.from, to: swap.to});
-			}
-			for (unit in (rule.spec.more ?? [])) {
-				readUnit(rule.file, unit);
-				pendingRows.push({team: untyped __lua__("{0}.team", team), unit: unit});
-			}
-		}
-		return null;
-	}
-
-	function readUnit(file:String, unit:String):Void
-		if ((untyped __lua__("(string.find(string.lower({0}), 'side', 1, true) ~= nil)", file) : Bool)) Game.ReadDataFile(file, unit);
-		else Game.ReadDataFile(file);
-
-	/** The mission adds a row: put the other class in it, if a lineup says so. **/
-	function swapRow(call:Call):Null<() -> Void> {
-		final swap = Lambda.find(rowSwaps, s -> s.team == call.arguments[0] && s.from == (call.arguments[1] : Dynamic));
-		if (swap == null) return null;
-		call.arguments[1] = swap.to;
-		Log.print(id + ": " + swap.to + " takes the row of " + swap.from);
-		return null;
-	}
-
-	/** The mission is about to name the hero, the last thing it does with a team's rows: add the extra rows now. **/
-	function heroClass(call:Call):Null<() -> Void> {
-		final team:Dynamic = call.arguments[0];
-		final mine = pendingRows.filter(row -> row.team == team);
-		for (row in mine) {
-			pendingRows.remove(row);
-			Game.AddUnitClass(team, UnitClass.named(row.unit), 1, 2);
-			Log.print(id + ": team " + team + " gets another row, " + row.unit);
-		}
-		return null;
+		final marker = LuaTools.plain({version: options.version ?? "0.1", id: id});
+		untyped __lua__("rawset(_G, {0}, {1})", name, marker);
+		Log.print(id + ": " + name + " is set");
 	}
 
 	/** Runs in each match, once its units are loaded. **/
@@ -207,8 +157,9 @@ class ScriptMod {
 		for (tweak in tweaks)
 			for (v in tweak.values)
 				tell("unitset", [tweak.file, tweak.unit, v.property, v.value]);
-		for (rule in lineups)
-			tell("lineup", [rule.file, rule.faction, rule.banks.join(" "), [for (slot in LINEUP_SLOTS) if (Reflect.field(rule.spec, slot) != null) slot + "=" + Reflect.field(rule.spec, slot)].concat([for (u in (rule.spec.more ?? [])) "more=" + u]).concat([for (s in (rule.spec.swap ?? [])) "swap=" + s.from + ">" + s.to]).concat([for (b in (rule.spec.except ?? [])) "except=" + b]).join(" "), [for (n in rule.requires) n.file + "|" + n.units.join(",")].join(";")]);
+		for (p in patches)
+			tell("patch", [p.addon, p.mission, p.file, [for (w in p.swap) w.from + ">" + w.to].join(" "), p.read.join(" "), p.packs.join(" ")]);
+		for (a in announcements) tell("announce", [a.name, a.files.join(" ")]);
 		for (pack in packs) tell("pack", [pack.file, pack.parents]);
 		for (c in classes) {
 			tell("class", [c.file, c.kind, c.name, c.parent, c.label]);
@@ -243,51 +194,35 @@ typedef NewClass = {
 	final label:String;
 }
 
-/** The slots of a mission's `SetupTeams` that a lineup can change. **/
-final LINEUP_SLOTS = ["soldier", "assault", "engineer", "sniper", "officer", "special"];
+/** What a mission of another mod gets (`ScriptMod.patchMission`). Leave out what stays. **/
+typedef MissionPatch<U> = {
+	/** Another class where the mission names `from`: `swapUnit(BfxSides.cis, BfxCis.cis_inf_recon, MyUnits.spy)`. **/
+	final ?swap:Array<UnitSwap>;
 
-typedef Lineup = {
-	final file:String;
-	final faction:String;
-	final banks:Array<String>;
-	final spec:LineupSpec<String>;
-	final requires:Array<Needs>;
+	/** More classes of the side file for the mission to read. **/
+	final ?read:Array<U>;
+
+	/** Side files of this mod (`pack`) to read straight after it. **/
+	final ?packs:Array<SideFile<Dynamic, Dynamic, Dynamic>>;
 }
 
-/** Units of a side file that a match has to have read. **/
-typedef Needs = {
-	final file:String;
-	final units:Array<String>;
-}
-
-/** What a lineup puts in place of the mission's class, by slot, and the rows it adds after the others. **/
-typedef LineupSpec<U> = {
-	final ?soldier:U;
-	final ?assault:U;
-	final ?engineer:U;
-	final ?sniper:U;
-	final ?officer:U;
-	final ?special:U;
-
-	/** More rows (1 to 2 bots each) on the spawn screen. **/
-	final ?more:Array<U>;
-
-	/** Rows the mission adds itself, with another class in them: `swapRow(BfxSides.cis, BfxCis.cis_inf_recon, MyUnits.spy)`. **/
-	final ?swap:Array<RowSwap>;
-
-	/** Sound banks (maps) that stay as they are. **/
-	final ?except:Array<String>;
-}
-
-typedef RowSwap = {
-	final file:String;
+typedef UnitSwap = {
 	final from:String;
 	final to:String;
 }
 
-/** `to` in the row where a mission puts `from`, a class of `file`. Nothing happens where the mission did not read `from`. **/
-inline function swapRow<U, P, W>(file:SideFile<U, P, W>, from:U, to:String):RowSwap
-	return {file: file, from: cast from, to: to};
+typedef MissionPatchEntry = {
+	final addon:String;
+	final mission:String;
+	final file:String;
+	final swap:Array<UnitSwap>;
+	final read:Array<String>;
+	final packs:Array<String>;
+}
+
+/** `to` where a mission names `from`, a class of `file`. **/
+inline function swapUnit<U, P, W>(file:SideFile<U, P, W>, from:U, to:String):UnitSwap
+	return {from: cast from, to: to};
 
 typedef ScriptModOptions = {
 	/** Names the release zip, together with the version. **/

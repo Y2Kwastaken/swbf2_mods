@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Battlefront Plus Pack</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root { --bg:#0e1117; --panel:#171c26; --panel2:#1f2633; --line:#2c3547; --text:#e8ecf3; --dim:#9aa6bb; --accent:#f5c518; --accent2:#ffdc5c; --good:#4cc38a; --bad:#ff6b6b; --warn:#ffb454; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--text); font: 16px/1.45 "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif; display: flex; flex-direction: column; }
+header { padding: 18px 28px 14px; border-bottom: 1px solid var(--line); display: flex; align-items: baseline; gap: 14px; background: linear-gradient(#141a24, #0e1117); }
+header h1 { margin: 0; font-size: 22px; letter-spacing: .5px; color: var(--accent); font-weight: 600; }
+header .ver { color: var(--dim); font-size: 13px; }
+.steps { display: flex; gap: 6px; margin-left: auto; }
+.steps i { width: 34px; height: 5px; border-radius: 3px; background: var(--line); display: block; }
+.steps i.on { background: var(--accent); }
+main { flex: 1; overflow-y: auto; padding: 24px 28px; }
+footer { padding: 14px 28px; border-top: 1px solid var(--line); display: flex; gap: 12px; align-items: center; background: #0b0e14; }
+footer .spacer { flex: 1; }
+h2 { margin: 0 0 6px; font-size: 24px; font-weight: 600; }
+p.lead { margin: 0 0 18px; color: var(--dim); }
+button { font: inherit; border: 1px solid var(--line); background: var(--panel2); color: var(--text); padding: 10px 20px; border-radius: 8px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button.primary { background: var(--accent); color: #1a1500; border-color: var(--accent); font-weight: 600; }
+button.primary:hover:not(:disabled) { background: var(--accent2); }
+button:disabled { opacity: .4; cursor: default; }
+.card { display: flex; gap: 14px; align-items: flex-start; background: var(--panel); border: 2px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; cursor: pointer; }
+.card:hover { border-color: #3d4a63; }
+.card.sel { border-color: var(--accent); background: #1c2230; }
+.card.off { opacity: .55; cursor: default; }
+.card.off:hover { border-color: var(--line); }
+.card input { margin-top: 5px; width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
+.card .t { font-weight: 600; font-size: 17px; }
+.card .v { color: var(--dim); font-weight: 400; font-size: 13px; margin-left: 8px; }
+.card .d { color: var(--dim); margin-top: 2px; }
+.tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; margin-top: 6px; margin-right: 6px; }
+.tag.bad { background: #3a1d22; color: var(--bad); }
+.tag.warn { background: #3a2c17; color: var(--warn); }
+.tag.good { background: #17301f; color: var(--good); }
+.tag.info { background: #1b2a42; color: #8ab4ff; }
+input[type=text] { font: inherit; width: 100%; padding: 10px 12px; background: var(--panel); color: var(--text); border: 2px solid var(--line); border-radius: 8px; }
+input[type=text]:focus { outline: none; border-color: var(--accent); }
+.row { display: flex; gap: 10px; margin: 10px 0 6px; }
+.msg { padding: 10px 14px; border-radius: 8px; margin: 10px 0; }
+.msg.bad { background: #3a1d22; color: #ffb3b3; border: 1px solid #5c2a31; }
+.msg.warn { background: #33270f; color: #ffd596; border: 1px solid #5a4417; }
+.msg.good { background: #14301f; color: #a6f0c6; border: 1px solid #1f5a3a; }
+ul.sum { margin: 8px 0 14px; padding-left: 22px; }
+ul.sum li { margin: 4px 0; }
+ul.sum li.sub { list-style: none; color: var(--dim); margin-left: -6px; font-size: 14px; }
+details { margin: 10px 0; color: var(--dim); }
+details pre { white-space: pre-wrap; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; max-height: 240px; overflow: auto; font-size: 13px; color: #c9d3e6; }
+.bar { height: 14px; background: var(--panel2); border-radius: 7px; overflow: hidden; margin: 14px 0; }
+.bar div { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+.check { display: flex; gap: 10px; align-items: center; margin: 10px 0; cursor: pointer; }
+.check input { width: 18px; height: 18px; accent-color: var(--accent); }
+.presets { margin: 0 0 14px; display: flex; gap: 8px; align-items: center; color: var(--dim); }
+.presets button { padding: 5px 14px; font-size: 14px; }
+.spin { display: inline-block; width: 16px; height: 16px; border: 3px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: s 0.9s linear infinite; vertical-align: -3px; margin-right: 8px; }
+@keyframes s { to { transform: rotate(360deg); } }
+code { background: var(--panel2); padding: 1px 6px; border-radius: 4px; font-size: 14px; user-select: all; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Battlefront Plus Pack</h1><span class="ver" id="ver"></span>
+  <div class="steps" id="dots"></div>
+</header>
+<main id="main"><p class="lead"><span class="spin"></span>Starting…</p></main>
+<footer><button id="back">Back</button><span class="spacer"></span><span id="foot" style="color:var(--dim)"></span><button id="next" class="primary">Next</button></footer>
+
+<script>
+const T = new URLSearchParams(location.search).get('t');
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function api(path, body) {
+  const r = await fetch('/api/' + path, { method: body ? 'POST' : 'GET', headers: { 'X-Token': T, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  return r.json();
+}
+const S = { page: 'folder', init: null, game: '', scan: null, mode: 'install', picked: {}, deleteSettings: false, plan: null, error: '', msg: '' };
+const PAGES = ['folder', 'mode', 'choose', 'review', 'work'];
+
+const MODES = [
+  { id: 'install', title: 'Install or update', text: 'Adds the mods you pick. A mod that is already there from this pack is brought up to date.' },
+  { id: 'reset', title: 'Start clean, then install', text: 'Removes every copy of these mods that is in your game first, Battlefront Extreme and Dark Times II too, and the old Modern Shell UI, then installs fresh what you pick. Choose this if something is broken, or you have old versions lying around.' },
+  { id: 'repair', title: 'Repair', text: 'Checks what this pack installed and fixes files that are damaged or missing.', needsRecord: true },
+  { id: 'uninstall', title: 'Uninstall', text: 'Takes out the mods you tick on the next page: this can include Battlefront Extreme and Dark Times II if the pack installed them. The game itself and the 1.3 patch stay.' },
+];
+
+function dots() {
+  const i = PAGES.indexOf(S.page);
+  $('#dots').innerHTML = PAGES.map((_, k) => '<i class="' + (k <= i ? 'on' : '') + '"></i>').join('');
+}
+function foot(back, next, nextText, nextDisabled) {
+  $('#back').style.visibility = back ? 'visible' : 'hidden'; $('#back').onclick = back;
+  const n = $('#next'); n.style.display = next ? '' : 'none'; n.textContent = nextText || 'Next'; n.disabled = !!nextDisabled; n.onclick = next;
+}
+function go(p) { S.page = p; S.msg = ''; render(); }
+
+function render() {
+  dots();
+  ({ folder, mode, choose, review, work })[S.page]();
+}
+
+// 1. the game's folder
+function folder() {
+  const games = S.init.games;
+  const m = $('#main');
+  m.innerHTML = '<h2>Where is your game?</h2><p class="lead">Pick the folder of Star Wars Battlefront II (the Classic version from 2005): the one that has <code>BattlefrontII.exe</code> in it.</p><div id="found"></div>' +
+    '<div class="row"><input type="text" id="path" placeholder="Paste the folder here, or press Browse"><button id="browse">Browse…</button></div><div id="fmsg"></div>';
+  const found = $('#found');
+  if (games.length) {
+    found.innerHTML = '<p style="color:var(--good)">Found on this PC:</p>' + games.map((g, i) => '<label class="card ' + (S.game === g ? 'sel' : '') + '" data-g="' + esc(g) + '"><input type="radio" name="g"' + (S.game === g ? ' checked' : '') + '><div><div class="t">Star Wars Battlefront II (Classic)</div><div class="d">' + esc(g) + '</div></div></label>').join('');
+    found.querySelectorAll('.card').forEach(c => c.onclick = () => { S.game = c.dataset.g; $('#path').value = S.game; folder(); });
+  } else found.innerHTML = '<div class="msg warn">I could not find the game by myself. Press Browse and pick its folder.</div>';
+  $('#path').value = S.game;
+  $('#path').oninput = e => { S.game = e.target.value; $('#next').disabled = !S.game.trim(); };
+  $('#browse').onclick = async () => { const r = await api('browse', {}); if (r.path) { S.game = r.path; $('#path').value = r.path; $('#next').disabled = false; } else if (r.error) $('#fmsg').innerHTML = '<div class="msg warn">' + esc(r.error) + '</div>'; };
+  if (S.error) $('#fmsg').innerHTML = '<div class="msg bad">' + esc(S.error) + '</div>';
+  foot(null, checkFolder, 'Next', !S.game.trim());
+}
+async function checkFolder() {
+  $('#next').disabled = true; $('#next').textContent = 'Looking…';
+  const r = await api('scan', { game: S.game });
+  if (r.error) { S.error = r.error; return folder(); }
+  S.error = ''; S.game = r.game; S.scan = r;
+  go('mode');
+}
+
+// 2. what to do
+function mode() {
+  const r = S.scan;
+  const anyOld = r.states.some(s => s.installed) || r.oldMenus;
+  let html = '<h2>What would you like to do?</h2><p class="lead">' + (anyOld ? 'I found mods from this pack, or older ones, in your game already.' : 'Nothing from this pack is installed in your game yet.') + '</p>';
+  if (r.report.running) html += '<div class="msg bad"><b>The game is running.</b> Close it before you go on.</div>';
+  if (r.oldMenus) html += '<div class="msg warn">The old <b>Modern Shell UI</b> menu mod is installed. It clashes with Vanilla Plus Menus: use <b>Start clean</b> to replace it.</div>';
+  html += MODES.filter(x => !x.needsRecord || r.hasRecord).map(x => '<label class="card ' + (S.mode === x.id ? 'sel' : '') + '" data-m="' + x.id + '"><input type="radio" name="m"' + (S.mode === x.id ? ' checked' : '') + '><div><div class="t">' + x.title + (x.id === 'reset' && anyOld ? ' <span class="tag good">suggested</span>' : '') + '</div><div class="d">' + x.text + '</div></div></label>').join('');
+  $('#main').innerHTML = html;
+  $('#main').querySelectorAll('.card').forEach(c => c.onclick = () => { S.mode = c.dataset.m; S.modeChosen = true; mode(); });
+  foot(() => go('folder'), () => { if (S.mode === 'repair') toReview(); else go('choose'); }, 'Next', false);
+}
+
+// 3. which mods
+function stateOf(id) { return S.scan.states.find(s => s.id === id); }
+function provider(n) { return S.init.components.find(c => c.provides === n); }
+function have(n) { return S.scan.has[n] && !(S.mode === 'reset' && n !== 'patch13'); }   // after a clean start only the 1.3 patch is still there
+function blocked(c) { return c.needs.filter(n => !have(n) && !provider(n)); }            // needs that nothing in the pack can bring
+function pick(id) {
+  const c = S.init.components.find(x => x.id === id);
+  if (blocked(c).length) return;
+  S.picked[id] = true;
+  c.needs.forEach(n => { if (!have(n) && provider(n)) pick(provider(n).id); });
+}
+function unpick(id) {
+  S.picked[id] = false;
+  const me = S.init.components.find(x => x.id === id);
+  if (me.provides && !have(me.provides)) S.init.components.forEach(c => { if (S.picked[c.id] && c.needs.includes(me.provides)) unpick(c.id); });
+}
+function settle() {   // uninstall: what stands on a ticked mod goes with it
+  if (S.mode !== 'uninstall') return;
+  S.init.components.forEach(p => { if (p.provides && S.picked[p.id]) S.init.components.forEach(c => { if (c.needs.includes(p.provides) && stateOf(c.id).installed) S.picked[c.id] = true; }); });
+}
+function chooseDefaults() {   // everything is ticked to begin with (what cannot be installed stays off); uninstall starts with what is there
+  S.picked = {};
+  S.init.components.forEach(c => {
+    if (S.mode === 'uninstall') { if (stateOf(c.id).installed) S.picked[c.id] = true; }
+    else pick(c.id);
+  });
+  settle();
+}
+function size(b) { return b > 1e9 ? (b / 1e9).toFixed(1) + ' GB' : Math.round(b / 1e6) + ' MB'; }
+function choose() {
+  if (!S.pickedFor || S.pickedFor !== S.mode) { chooseDefaults(); S.pickedFor = S.mode; }
+  settle();
+  const un = S.mode === 'uninstall';
+  let html = '<h2>' + (un ? 'What should be taken out?' : 'What would you like to install?') + '</h2><p class="lead">' + (un ? 'Everything of this pack that I found is ticked. Untick what should stay.' : 'Tick the mods you want. If a mod needs another one from this pack, that one is ticked for you.') + '</p>';
+  if (!un) html += '<div class="presets">Quick pick: <button data-p="rec">Recommended</button><button data-p="all">Everything</button><button data-p="none">Nothing</button></div>';
+  html += S.init.components.map(c => {
+    const st = stateOf(c.id), off = !un && blocked(c).length > 0, hidden = un && !st.installed;
+    if (hidden) return '';
+    let tags = '';
+    if (off) tags += '<span class="tag bad">Needs ' + esc(blocked(c).map(n => S.init.needNames[n]).join(', ')) + ', which I did not find</span>';
+    if (st.installed) tags += '<span class="tag info">' + esc(st.installed) + '</span>';
+    if (!off && !un) {
+      c.needs.forEach(n => { if (!have(n) && provider(n) && S.picked[c.id]) tags += '<span class="tag info">Comes with ' + esc(S.init.needNames[n]) + ', ticked for you</span>'; });
+      (c.wants || []).forEach(n => { if (S.picked[c.id] && !have(n) && !(provider(n) && S.picked[provider(n).id])) tags += '<span class="tag warn">Without ' + esc(S.init.needNames[n]) + ' it has less to offer</span>'; });
+    }
+    if (c.size > 20e6) tags += '<span class="tag info">' + size(c.size) + '</span>';
+    const forced = un && S.init.components.some(p => p.provides && S.picked[p.id] && c.needs.includes(p.provides));
+    return '<label class="card ' + ((off || forced) ? 'off ' : '') + (S.picked[c.id] ? 'sel' : '') + '" data-c="' + c.id + '"><input type="checkbox"' + (S.picked[c.id] ? ' checked' : '') + ((off || forced) ? ' disabled' : '') + '><div><div class="t">' + esc(c.title) + '<span class="v">version ' + esc(c.version) + '</span></div><div class="d">' + esc(c.about || '') + '</div>' + tags + '</div></label>';
+  }).join('');
+  if (un && !S.init.components.some(c => stateOf(c.id).installed)) html += '<div class="msg warn">I did not find any mod of this pack to take out.</div>';
+  $('#main').innerHTML = html;
+  $('#main').querySelectorAll('.card:not(.off)').forEach(c => c.onclick = e => {
+    e.preventDefault();
+    const id = c.dataset.c;
+    if (un) S.picked[id] = !S.picked[id]; else if (S.picked[id]) unpick(id); else pick(id);
+    choose();
+  });
+  $('#main').querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
+    const p = b.dataset.p;
+    S.picked = {};
+    S.init.components.forEach(c => { if (p === 'all' || (p === 'rec' && ['vpm', 'netfix', 'bfx', 'cisplus'].includes(c.id))) pick(c.id); });
+    choose();
+  });
+  const n = Object.values(S.picked).filter(Boolean).length;
+  foot(() => go('mode'), toReview, 'Next', n === 0);
+}
+
+// 4. look it over
+async function toReview() {
+  const comps = S.mode === 'repair' ? [] : S.init.components.filter(c => S.picked[c.id]).map(c => c.id);
+  S.chosen = comps;
+  go('review');
+}
+async function review() {
+  $('#main').innerHTML = '<p class="lead"><span class="spin"></span>Working out what would change…</p>'; foot(() => go(S.mode === 'repair' ? 'mode' : 'choose'), null);
+  const r = await api('plan', { game: S.game, mode: S.mode, components: S.chosen, deleteSettings: S.deleteSettings });
+  if (r.error) { $('#main').innerHTML = '<h2>This cannot be done</h2><div class="msg bad">' + esc(r.error) + '</div>'; return foot(() => go(S.mode === 'repair' ? 'mode' : 'choose'), null); }
+  S.plan = r;
+  const verb = { install: 'Install', reset: 'Start clean and install', repair: 'Repair', uninstall: 'Uninstall' }[S.mode];
+  let html = '<h2>Ready: ' + verb + '</h2><p class="lead">This is what I am going to do in your game folder. Nothing has been changed yet.</p>';
+  if (S.scan.report.running) html += '<div class="msg bad"><b>The game is running.</b> Close it, then press Start.</div>';
+  if (!r.summary || !r.summary.length) html += '<div class="msg good">Everything is already as it should be. There is nothing to do.</div>';
+  else html += '<ul class="sum">' + r.summary.map(l => l.startsWith('   ') ? '<li class="sub">' + esc(l.trim()) + '</li>' : '<li>' + esc(l) + '</li>').join('') + '</ul>';
+  (r.warnings || []).forEach(w => html += '<div class="msg warn">' + esc(w) + '</div>');
+  if (S.mode === 'reset' || S.mode === 'uninstall') html += '<label class="check"><input type="checkbox" id="ds"' + (S.deleteSettings ? ' checked' : '') + '>Also delete my Vanilla Plus Menus settings</label>';
+  html += '<details><summary>Show every step</summary><pre>' + esc((r.steps || []).map((s, i) => (i + 1) + '. ' + s).join('\n')) + '</pre></details>';
+  html += '<p style="color:var(--dim);font-size:14px">The game program itself, the 1.3 patch and any mod that is not named above are not touched.</p>';
+  $('#main').innerHTML = html;
+  const ds = $('#ds'); if (ds) ds.onchange = () => { S.deleteSettings = ds.checked; review(); };
+  foot(() => go(S.mode === 'repair' ? 'mode' : 'choose'), start, 'Start', S.scan.report.running || !r.steps || !r.steps.length);
+}
+
+// 5. doing it
+async function start() {
+  const r = await api('apply', { game: S.game, mode: S.mode, components: S.chosen, deleteSettings: S.deleteSettings });
+  if (r.error) { S.msg = r.error; return go('review'); }
+  go('work');
+}
+async function work() {
+  $('#main').innerHTML = '<h2><span class="spin"></span>Working…</h2><p class="lead">Please do not close this window. Copying the big mods can take a few minutes.</p><div class="bar"><div id="bar"></div></div><details open><summary>What is happening</summary><pre id="log"></pre></details>';
+  foot(null, null); $('#back').style.visibility = 'hidden';
+  for (;;) {
+    const j = await api('progress');
+    const n = (j.lines || []).length;
+    $('#bar').style.width = (j.done ? 100 : Math.min(99, j.percent || 0)) + '%';
+    $('#log').textContent = (j.lines || []).join('\n'); $('#log').scrollTop = 1e9;
+    if (j.done) return finished(j);
+    await new Promise(r => setTimeout(r, 250));
+  }
+}
+function finished(j) {
+  let html;
+  if (j.error) html = '<h2>Something went wrong</h2><div class="msg bad">' + esc(j.error) + '</div><p class="lead">Nothing else was changed after that point. Your game program was not touched. You can try again with <b>Start clean, then install</b>, or send <code>modpack_install.log</code> (in your GameData folder) to whoever gave you this pack.</p>';
+  else {
+    html = '<h2>All done</h2><div class="msg good">' + ({ install: 'Installed.', reset: 'Your game was cleaned up and the mods are installed.', repair: 'Repaired.', uninstall: 'The mods are taken out.' }[S.mode]) + '</div>';
+    (j.warnings || []).forEach(w => html += '<div class="msg warn">' + esc(w) + '</div>');
+    if (S.mode !== 'uninstall' && (S.chosen.includes('netfix') || S.chosen.includes('vpm'))) {
+      const linux = S.init.os !== 'windows', fix = S.chosen.includes('netfix');
+      const line = (linux && fix ? 'WINEDLLOVERRIDES="dsound=n,b" %command% ' : '') + '/resolution 1920 1080';
+      html += '<div class="msg warn"><b>One more thing:</b> in Steam, right-click the game, open <i>Properties</i>, and put this in the <i>Launch Options</i> box:<br><br><code>' + line + '</code><br><br>' +
+        (linux && fix ? 'The first part makes the net fix load. ' : '') + '<code>/resolution 1920 1080</code> lets the menus fill a wide screen: change the two numbers to your screen\'s size if it is not 1920 by 1080.' + (linux && !fix ? '' : '') + '</div>';
+    }
+    if (S.mode === 'uninstall' && S.init.os === 'windows') html += '<p class="lead">If the pack removed Battlefront Extreme or Dark Times II, Windows\' list of apps may still show their old entries. That is harmless.</p>';
+    if (S.mode !== 'uninstall') html += '<p class="lead">Start the game as usual. If you play online, everyone should have the same version of the pack.</p>';
+  }
+  html += '<details><summary>Show every step</summary><pre>' + esc((j.lines || []).join('\n')) + '</pre></details>';
+  $('#main').innerHTML = html;
+  foot(null, async () => { await api('quit', {}); document.body.innerHTML = '<p style="padding:40px;color:#9aa6bb">You can close this window.</p>'; setTimeout(() => window.close(), 300); }, 'Close', false);
+}
+
+(async function () {
+  setInterval(() => api('ping').catch(() => {}), 4000);
+  api('ping');
+  const i = await api('init');
+  if (i.error) { $('#main').innerHTML = '<h2>I cannot start</h2><div class="msg bad">' + esc(i.error) + '</div>'; return foot(null, null); }
+  S.init = i; $('#title').textContent = i.name; $('#ver').textContent = 'version ' + i.version;
+  document.title = i.name;
+  if (i.games.length === 1) S.game = i.games[0];
+  render();
+})();
+</script>
+</body>
+</html>

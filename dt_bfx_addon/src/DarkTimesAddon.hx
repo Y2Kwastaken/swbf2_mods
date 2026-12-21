@@ -17,6 +17,7 @@ class DarkTimesAddon {
 		addon.extendMap(MapId.Sullust).mission(BfxCloneWars, Conquest,
 			new BfxConquest(Maps.sullust, BfxArmies.shockTroopers(),
 				BfxArmies.droids({
+					bxCommando: true,
 					sniper: cis_inf_nem_sniper,
 					hero: cis_hero_darthmaul,
 					jungle: true
@@ -85,6 +86,7 @@ class DarkTimesAddon {
 		addon.extendMap(MapId.NarShaddaa).mission(BfxCloneWars, Conquest,
 			new BfxConquest(Maps.narShaddaa, BfxArmies.legion212Windu(),
 				BfxArmies.droids({
+					bxCommando: true, bxCaptain: true,
 					hero: cis_hero_darthmaul
 				}))).mission(BfxCivilWar, Conquest,
 			new BfxConquest(Maps.narShaddaa, BfxArmies.empire({soldier: imp_inf_rifleman_alt, hero: imp_hero_bobafett}),
@@ -103,6 +105,7 @@ class DarkTimesAddon {
 		addon.extendMap(MapId.Balmorra).mission(BfxCloneWars, Conquest,
 			new BfxConquest(Maps.balmorra, BfxArmies.marinesKoon(),
 				BfxArmies.droids({
+					bxCaptain: true,
 					special: cis_inf_airdroid,
 					hero: cis_hero_darthmaul,
 					jungle: true
@@ -123,6 +126,7 @@ class DarkTimesAddon {
 		addon.extendMap(MapId.MonCalamari).mission(BfxCloneWars, Conquest,
 			new BfxConquest(Maps.monCalamari, BfxArmies.marinesKoon(),
 				BfxArmies.droids({
+					bxCommando: true,
 					special: cis_inf_airdroid,
 					hero: cis_hero_darthmaul,
 					jungle: true
@@ -131,6 +135,7 @@ class DarkTimesAddon {
 		addon.extendMap(MapId.Corellia).mission(BfxCloneWars, Conquest,
 			new BfxConquest(Maps.corellia, BfxArmies.legion501(),
 				BfxArmies.droids({
+					bxCommando: true,
 					jungle: true
 				}))).mission(BfxCivilWar, Conquest,
 			new BfxConquest(Maps.corellia, BfxArmies.empire({spy: imp_inf_royalguard, hero: imp_hero_emperor}), BfxArmies.rebels({hero: all_hero_ferus_olin})));

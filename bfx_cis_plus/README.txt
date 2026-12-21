@@ -1,9 +1,14 @@
 BFX CIS Plus
 ============
 
-The Separatists of Battlefront Extreme, on a level with the Republic, with two new droids. No file of the game or of BFX is
-changed. Needs the unofficial 1.3 patch and Battlefront Extreme 2.2 (Clone Wars era of BFX). In an online match everyone needs
-the same version.
+The Separatists of Battlefront Extreme, on a level with the Republic, with two new droids. A patch for BFX's Clone Wars era:
+it replaces one file of BFX 2.2 (addon/BFX/data/_LVL_PC/mission.lvl), with 12 of its 18 Clone Wars Conquest missions changed
+(who is where, below) and the rest of its 85 scripts as they were. The installer keeps the original in GameData/mod_backups,
+refuses to touch a file that is not BFX 2.2's, and the uninstaller puts the original back. Needs the unofficial 1.3 patch and
+Battlefront Extreme 2.2. In an online match everyone needs the same version.
+
+Other mods can use its droids when it is there: BFX for Dark Times and Conversion Lite do, on the maps below, and keep the old
+droids when it is not. If you reinstall or update BFX, install this again after it.
 
 WHAT CHANGES
 
@@ -15,7 +20,8 @@ WHAT CHANGES
   IG Recon Droid  shots, overheats quickly. The clones' stealth troopers had one like it, the droids did not
   Aerial Droid    jumps 4.0 off the ground (0.7), besides its jetpack
   Droid Marine    a faster Super Battle Droid (speed 5.5 -> 6.5), 8 points
-  Droideka        gun: spread 1.75 -> 0.6, damage 220/195 -> 130/110, heat and cooling as in the stock game, moves at 50% while firing
+  Droideka        gun: spread 1.75 -> 0.6, damage 220/195 -> 130/110, fires longer (heat 0.075 -> 0.065), cools faster (0.3 -> 0.5),
+                  moves at 50% while firing
                   shield: 2,000 -> 3,000, recharges 200 a second while off, wears down 50 a second while up
 
   New units (they take a row the mission already has; no map gets more than its nine)
@@ -25,16 +31,20 @@ WHAT CHANGES
                   (300 a swing, 400 for the last and the jump), thermal detonators, the MagnaGuard's poison
 
   Who is where (C: BX Commando for the Shadow Droid, K: BX Captain for the MagnaGuard)
-  Coruscant, Death Star, Tantive IV, Jabba's Palace, Utapau     C and K
-  Felucia, Kashyyyk, Mustafar                                   C
+  Coruscant, Tantive IV, Utapau                                 C and K
+  Mustafar                                                      C
   Hoth, Mygeeto, Polis Massa                                    C, and the Droid Marine for the Super Battle Droid
                                                                 (Hoth also: Engineer Droid for the Pilot Droid)
+  Death Star, Jabba's Palace                                    K, and the Shadow Droid
   Kamino, Mos Eisley, Yavin 4                                   K, and the IG Recon Droid
-  Geonosis, Naboo, Dagobah, Endor                               the old army
+  Felucia, Geonosis, Kashyyyk, Naboo, Dagobah, Endor            the old army
   Conversion Lite: Bespin Cloud City, Endar Spire               C and K
-                   Kashyyyk Docks, Ord Ibanna                   C
+                   Bespin Platforms, Concord Dawn, Kashyyyk
+                   Docks, Ord Ibanna, Rhen Var Citadel          C
                    Kamino Tipoca City, Yavin Arena              K
-  BFX for Dark Times: Nar Shaddaa C and K, Corellia C, Balmorra K
+  BFX for Dark Times: Nar Shaddaa                               C and K
+                      Corellia, Mon Calamari, Sullust           C
+                      Balmorra                                  K
   Every other addon map keeps its own army; the changes to droids and guns apply there too.
 
 The BX model, animations, sword and rifle are kinetossimpetus's, from Battlefront Redux by Raigiku.
@@ -42,7 +52,7 @@ The BX model, animations, sword and rifle are kinetossimpetus's, from Battlefron
 DEVELOPMENT
 
 One script run in every match by the 1.3 patch (user_script_N.lvl). Why: research/bfx-cis-*.md;
-bfx-cis-vs-republic.md has where the two armies stand now. Which maps get the BX droids is one list, `lineups` in src/BfxCisPlus.hx.
+bfx-cis-vs-republic.md has where the two armies stand now. Which maps get the BX droids is one list, `missions` in src/BfxCisPlus.hx: the build changes those missions of BFX itself (see PATCH below).
 The BX units' source files are in assets/bx: models and animations (.msh), textures (.png), the sword's attacks and their damage
 (combos/bxsword.combo). The build makes the .lvl from them. assets/make_bx.py lifted them, and running it again overwrites them.
 
@@ -55,13 +65,15 @@ Build and try (in bf2_haxe):
 Open
   - One crash on Mustafar, 1:45 into a hosted match; cause not found (netfix/NOTES.md).
   - Not confirmed from playing: the burst rifle's pause between bursts, the faster knife, the grenade throw, the addon maps, the Droid Marine.
+  - The mission patch is checked in a Lua 5.0 built like the game's and in the installer on Linux; Install.bat's new part (hash check, backup) was not run at all.
   - Install.bat was tried under Wine only. Finding its own loader again (update, uninstall) did not work there, since Wine's findstr
     does not read such files; a second loader does nothing.
 
 What to look for
   1. Coruscant as the CIS: the BX Commando Droid where the Shadow Droid was. No T-pose, both guns and the first-person arms show.
   2. Kamino or Utapau: the BX Captain. The rifle first, the sword as the second main weapon. The grenade key throws, reload reloads.
-  3. Death Star or Mustafar: the Neimoidian Sniper has the new rifle, and the BX Commando is there.
+  3. Mustafar: the Neimoidian Sniper has the new rifle, and the BX Commando is there. Death Star: the same rifle, with the Shadow Droid.
   4. Hoth: Droid Marine and Engineer Droid in their rows.
-  5. If the game closes while loading, a class that is read late is the likely cause: report the map.
-  The log (GameData/Vanilla_Plus_Menus_lua.log, with dinput8.dll of Vanilla Plus Menus) says "takes the row of" and "now has".
+  5. If the game closes while loading, report the map. The BX file is read by the mission itself, right after BFX's CIS file.
+  6. Alderaan and the other addon maps: no BX droids unless the addon (Conversion Lite, BFX for Dark Times) asks for them.
+  The log (GameData/Vanilla_Plus_Menus_lua.log, with dinput8.dll of Vanilla Plus Menus) says "BFX_CIS_PLUS is set" when the mod has found its file.
