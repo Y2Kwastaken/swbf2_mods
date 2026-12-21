@@ -17,6 +17,7 @@ class MenuMod {
 
 	/** `id` is the name of the data file: lower case letters, digits and `_`. **/
 	public function new(id:String, ?options:MenuModOptions) {
+		Hooks.mod = id; // (before anything is hooked)
 		final title = options?.title ?? id;
 		final version = options?.version ?? "1.0";
 		final variable = options?.loaderVariable ?? "";

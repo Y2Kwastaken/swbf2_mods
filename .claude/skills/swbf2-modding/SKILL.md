@@ -306,6 +306,11 @@ instead of raw strings, and as little as possible to write for a normal case.
 
 ### Hooks
 
+**Several of our mods hook the same functions in one match, so `Hooks` goes by the mod's id** (`Hooks.mod`, set by `ScriptMod` and `MenuMod`: make those first). Before
+that, the second mod's hook replaced the first one's: Last Stand, loaded after BFX CIS Plus, silently turned off all of its health and gun changes on every map, while the
+BX droids (patched into the missions) stayed. In a working BFX Clone Wars match the Lua log has lines such as `bfx_cis_plus: cis_inf_sniper slot 1 now has bfx_cis_plus_e5s`.
+`build.py` now plays each script mod's matches with Last Stand before and after it too.
+
 Use `bf2lib.Hooks`, not a wrapper by hand. It keeps the original, does not hook twice when scripts load again, and
 logs an error in your code without stopping the menu. A function that is not defined yet cannot be hooked: the game's
 scripts define theirs as they load, so hook after `ScriptCB_DoFile` of the script in question.

@@ -29,6 +29,7 @@ class ScriptMod {
 	public function new(id:String, ?options:ScriptModOptions) {
 		this.id = id;
 		this.options = options ?? {};
+		Hooks.mod = id; // (before anything is hooked)
 		final describe = describe;
 		untyped __lua__("_G.BF2HX_describe = {0}", (say:haxe.Constraints.Function) -> describe(say));
 		// (the build runs this script to ask what is in it, and then nothing is a match)

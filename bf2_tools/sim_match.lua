@@ -1,6 +1,6 @@
 -- Plays matches against a script that runs in every match (a ScriptMod), outside the game (luajit),
 -- with only what Lua 5.0 has and stand-ins that write down each call, tab separated.
---   luajit sim_match.lua <script.lua> <match> [<match> ...]
+--   luajit sim_match.lua <script.lua>[+<script.lua>...] <match> [<match> ...]
 -- A match is what a mission reads, as ReadDataFile does: "path|layer,layer;path|layer". After that
 -- the first team gets two unit classes. The real game's order: "ingame.lvl", sides, then AddUnitClass.
 -- Each match is printed after a line "== <number>". All matches run in one Lua state, as a session would.
@@ -32,14 +32,6 @@ function SetClassProperty(...) note("SetClassProperty", ...) end
 function AddUnitClass(...) note("AddUnitClass", ...) end
 function BF2HX_pack(...) return { n = select("#", ...), ... } end
 
-local f = open(path) or error("no script " .. path)
-local source = f:read("*a") f:close()
--- (5.0 fills "arg" in by itself)
-source = gsub(source, "(function[ %w_.:]*%([%w_, ]*%.%.%.%))", "%1 local arg = BF2HX_pack(...);")
-local chunk, err = loadstring(source, "@script")
-if not chunk then error(err) end
-chunk()
-
 local function split(s, sep)
 	local out, from = {}, 1
 	while true do
@@ -48,6 +40,17 @@ local function split(s, sep)
 		out[#out + 1] = sub(s, from, a - 1)
 		from = a + 1
 	end
+end
+
+-- (several scripts are several mods in one match, in the order the game runs them)
+for _, one in ipairs(split(path, "+")) do
+	local f = open(one) or error("no script " .. one)
+	local source = f:read("*a") f:close()
+	-- (5.0 fills "arg" in by itself)
+	source = gsub(source, "(function[ %w_.:]*%([%w_, ]*%.%.%.%))", "%1 local arg = BF2HX_pack(...);")
+	local chunk, err = loadstring(source, "@script")
+	if not chunk then error(err) end
+	chunk()
 end
 
 for n, spec in ipairs(matches) do

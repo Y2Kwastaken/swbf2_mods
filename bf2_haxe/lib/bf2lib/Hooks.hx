@@ -55,27 +55,40 @@ class Hooks {
 	static function finish(name:String, call:Call):Void
 		for (after in call.after) attempt("after " + name, after);
 
-	// The menus can be loaded again while the game runs, and this script with them. The
-	// game's functions are then either new, or still the ones hooked last time: those are
-	// hooked afresh from the original, so nothing runs twice.
+	/** Whose hooks these are. `ScriptMod` and `MenuMod` set it to the mod's id. Several mods run in the same match, each with its own copy of this
+		class: the id tells another mod's hook, which stays, from the ones this mod left when it was loaded before. **/
+	public static var mod = "";
+
+	// The menus can be loaded again while the game runs, and this script with them. The game's functions are then either new, or
+	// still have this mod's hook on them, maybe under another mod's: that one is found and does the new work from then on, so
+	// nothing runs twice. Everything else that is there, another mod's hook too, is called as the original.
 	static function install(name:String, before:LuaValues->Call, after:Call->Void):Void
 		untyped __lua__("
-			local name, before, after = {0}, {1}, {2}
-			local all = _G.bf2lib_hooks or {}
-			_G.bf2lib_hooks = all
-			local now, last = _G[name], all[name]
-			if type(now) ~= 'function' or (last and last.hook == now and last.owner == {3}) then return end
-			local original = (last and last.hook == now) and last.original or now
+			local name, before, after, mod = {0}, {1}, {2}, {3}
+			local all = _G.bf2lib_hook_chain or {}
+			_G.bf2lib_hook_chain = all
+			local now = _G[name]
+			if type(now) ~= 'function' then return end
+			local entry = all[now]
+			while entry do
+				if entry.mod == mod then
+					entry.before, entry.after = before, after
+					return
+				end
+				entry = all[entry.original]
+			end
+			local mine = { mod = mod, original = now, before = before, after = after }
 			local collect = function(...) return arg end
 			local hook = function(...)
-				local call = before(arg)
-				if not call.skipped then call.results = collect(original(unpack(arg))) end
+				local after = mine.after
+				local call = mine.before(arg)
+				if not call.skipped then call.results = collect(mine.original(unpack(arg))) end
 				after(call)
 				return unpack(call.results)
 			end
-			all[name] = { hook = hook, original = original, owner = {3} }
+			all[hook] = mine
 			_G[name] = hook
-		", name, before, after, hooked);
+		", name, before, after, mod);
 }
 
 private typedef Addition = {

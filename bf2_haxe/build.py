@@ -377,6 +377,18 @@ def menu_mod(cfg, code, b):
     package(b, mod, code, "menus", mod["title"], mod["variable"])
     print("== built", b + "/out")
 
+def play_with_others(mod, lua, b):
+    """The same matches alone, loaded twice, and with another mod that hooks the same functions (last_stand) before and after it: one
+    mod's hooks once threw away another's, and every change of BFX CIS Plus was gone."""
+    scripts = [lua, lua + "+" + lua]
+    other = os.path.dirname(HERE) + "/last_stand"
+    if mod["id"] != "last_stand" and os.path.isdir(other):
+        neighbor = b + "/neighbor.lua"
+        r = subprocess.run([sys.executable, TOOLS + "/haxelua.py", other, neighbor], capture_output=True, text=True)
+        if r.returncode: stop("last_stand, for the test with two mods, does not compile: " + r.stdout + r.stderr)
+        scripts += [lua + "+" + neighbor, neighbor + "+" + lua]
+    for s in scripts: play_matches(list(mod["guns"].values()), mod["units"], s, b)
+
 def play_matches(guns, units, lua, b):
     """Runs matches against the script (sim_match.lua): each one reads a unit of a gun's file, and the guns that
     belong to it have to be read after the sides and before the first unit class of a team, and be given."""
@@ -588,7 +600,7 @@ def script_mod(cfg, code, b):
         if not source: stop("%s: there is no side file %s" % (unit, file))
         if weapons.fnv(unit) not in weapons.scan(source)[2]: stop("%s is no unit of %s" % (unit, file))
     lua = b + "/scripts/%s.lua" % id; open(lua, "w").write(code)
-    play_matches(guns, mod["units"], lua, b)
+    play_with_others(mod, lua, b)
     patched = patch_missions(mod, gamedata, own, b)
     for p in mod["announce"]:
         for f in p["files"]:

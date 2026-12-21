@@ -18,7 +18,7 @@ class LastStand {
 	static final tag = "last_stand: ";
 
 	static function main() {
-		new ScriptMod("last_stand", {title: "Last Stand", version: "1.0"});
+		new ScriptMod("last_stand", {title: "Last Stand", version: "1.0.1"});
 		if (!(untyped __lua__("(rawget(_G, 'BF2HX_DESCRIBING') ~= nil)") : Bool)) Match.whenUnitsLoaded(waitForSetup);
 	}
 

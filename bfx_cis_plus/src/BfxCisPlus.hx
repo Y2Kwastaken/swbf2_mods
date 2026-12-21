@@ -8,7 +8,7 @@ import bfxlib.names.BfxSides;
 /** BFX CIS Plus: the Separatists of Battlefront Extreme 2.2, on a level with the other armies (research/bfx-cis-*.md). **/
 class BfxCisPlus {
 	static function main() {
-		final mod = new ScriptMod("bfx_cis_plus", {title: "BFX CIS Plus", version: "1.2"});
+		final mod = new ScriptMod("bfx_cis_plus", {title: "BFX CIS Plus", version: "1.2.1"});
 		stats(mod);
 		guns(mod);
 		droideka(mod);
