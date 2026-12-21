@@ -1,6 +1,6 @@
 # Battlefront Plus Pack
 
-One installer for seven parts: Battlefront Extreme 2.2, Dark Times II: Rising Son, Vanilla Plus Menus, net fix, BFX CIS Plus,
+One installer for eight parts: Battlefront Extreme 2.2, Dark Times II: Rising Son, Vanilla Plus Menus, net fix, BFX CIS Plus, Last Stand,
 Conversion Lite and BFX for Dark Times. It is for people who are not technical: a window finds the game, asks what to do
 (install, start clean, repair, uninstall), which parts, shows what it will change, and does it.
 
@@ -36,7 +36,7 @@ Needs `go` (no cgo, it cross-compiles; no Windows toolchain needed) and `innoext
   The builder stops when the `mission.lvl` in it is not the one BFX CIS Plus patches (`originalSha`).
 - `mods/Dark_Times_II_-_Rising_Son/app`: Dark Times II's files, already unpacked (`addon/BDT` and `custom_gc_11.lvl`; the 1.3 patch in
   that folder is left out).
-- Each mod's own build output (`vanilla_plus_menus/haxe/build/out`, `netfix/build/dsound.dll`, `bfx_cis_plus/build/out`,
+- Each mod's own build output (`vanilla_plus_menus/haxe/build/out`, `netfix/build/dsound.dll`, `bfx_cis_plus/build/out`, `last_stand/build/out`,
   `conversion_lite/build/addon/CVL`, `dt_bfx_addon/build/addon/BDX`). The VPM release zip can be older than its source, so the pack builds
   VPM itself with `vanilla_plus_menus/build.sh`.
 - Go leaves its output dated 1970 and Python's zip defaults to 1980: the builder stamps both with the build time.
@@ -62,13 +62,13 @@ Code: `installer/main.go` (modes, flags), `installer/gui/server.go` (API: `init`
 ```
 battlefront_plus_pack scan --game "<GameData>"                        what is there, what is ours
 battlefront_plus_pack plan reset --only vpm,cisplus --game "<GameData>"   the steps, nothing changed
-battlefront_plus_pack install --only bfx,dt2,vpm,netfix,cisplus,cvl,bdx --game "<GameData>"
+battlefront_plus_pack install --only bfx,dt2,vpm,netfix,cisplus,laststand,cvl,bdx --game "<GameData>"
 battlefront_plus_pack reset|install|repair|uninstall [--only a,b] [--delete-settings]
 battlefront_plus_pack --no-window --payload <folder>                  the window's server alone (prints the address)
 ```
 
 The pack's files are read from `modpack_files` beside the program (`--payload` to say another). Components, in install order:
-`bfx`, `dt2`, `vpm`, `netfix`, `cisplus`, `cvl`, `bdx`. A run writes `modpack_manifest.json` (what it installed, with hashes) and appends
+`bfx`, `dt2`, `vpm`, `netfix`, `cisplus`, `laststand`, `cvl`, `bdx`. A run writes `modpack_manifest.json` (what it installed, with hashes) and appends
 to `modpack_install.log` in GameData. The game must be closed (`BFPLUS_IGNORE_RUNNING=1` skips that check, for tests only).
 
 ## payload.json

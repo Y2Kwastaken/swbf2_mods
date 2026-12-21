@@ -1,0 +1,8 @@
+# The mod's one script. Built by ../bf2_haxe/build.py
+--class-path ../bf2_haxe/lib
+--class-path src
+--main LastStand
+--lua build/haxe.lua
+-D lua-vanilla
+-D lua-ver=5.1
+--dce full

@@ -16,6 +16,7 @@ var knownLoaders = []knownLoader{
 	{"msui", "custom_gc", []string{"bfm_LoaderSlot", "bfm_InGameLoaderSlot", "bfmenu_", "bfm_SaveSettings"}},
 	{"msui", "user_script", []string{"bfm_LoaderSlot", "bfm_InGameLoaderSlot", "bfmenu_", "bfm_SaveSettings"}},
 	{"cisplus", "user_script", []string{"bfx_cis_plus_LoaderSlot"}},
+	{"laststand", "user_script", []string{"last_stand_LoaderSlot"}},
 }
 
 type knownDLL struct {
@@ -35,6 +36,7 @@ var knownPrefixes = []struct{ Component, Prefix string }{
 	{"vpm", "vanilla_plus_menus"},
 	{"msui", "modern_shell_ui"},
 	{"cisplus", "bfx_cis_plus"},
+	{"laststand", "last_stand"},
 }
 
 // Addons (folders in GameData/addon). Every one of ours has this string in its addme.script (see build.py's ADDME).

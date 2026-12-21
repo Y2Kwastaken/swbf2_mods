@@ -110,6 +110,19 @@ def stage_cisplus():
     return {"id": "cisplus", "title": "BFX CIS Plus", "version": version, "needs": ["patch13", "bfx"],
             "about": "Makes the Separatist droids a match for the clones in Battlefront Extreme, and adds two elite droids: the BX Commando and the BX Captain. Changes one Battlefront Extreme file (the original is kept and put back if you uninstall).", "items": items}
 
+def stage_laststand():
+    build("last_stand"); out = ROOT + "/last_stand/build/out"
+    if not os.path.exists(out + "/last_stand.lvl"): stop("last_stand has no build/out (build it without --check)")
+    d = B + "/laststand"; os.makedirs(d + "/slots")
+    shutil.copy(out + "/last_stand.lvl", d + "/last_stand.lvl")
+    for f in os.listdir(out + "/slots"):
+        if f.startswith("user_script_"): shutil.copy(out + "/slots/" + f, d + "/slots/" + f)
+    version = version_in(ROOT + "/last_stand/src/LastStand.hx", r'version: "([\d.]+)"')
+    return {"id": "laststand", "title": "Last Stand", "version": version, "needs": ["patch13"],
+            "about": "A team is not beaten while a human on it is alive. Stock Battlefront II ends the match when your team's count hits 0, even with you still on your feet; with this the match goes on until you fall too. Works on every map and era. Online, the host needs it.", "items": [
+        {"kind": "file", "src": "laststand/last_stand.lvl", "dest": "data/_lvl_pc/last_stand.lvl"},
+        {"kind": "loader", "loaderKind": "user_script", "srcDir": "laststand/slots", "marker": ["last_stand_LoaderSlot"]}]}
+
 def stage_addon(project, folder, id, title, needs, wants, about):
     build(project); src = "%s/%s/build/addon/%s" % (ROOT, project, folder)
     if not os.path.isdir(src): stop("%s has no build/addon/%s (build it without --check)" % (project, folder))
@@ -120,7 +133,7 @@ def stage_addon(project, folder, id, title, needs, wants, about):
 
 def main():
     shutil.rmtree(HERE + "/build", ignore_errors=True); os.makedirs(B)
-    comps = [stage_bfx(), stage_dt2(), stage_vpm(), stage_netfix(), stage_cisplus(),
+    comps = [stage_bfx(), stage_dt2(), stage_vpm(), stage_netfix(), stage_cisplus(), stage_laststand(),
              stage_addon("conversion_lite", "CVL", "cvl", "Conversion Lite", ["patch13"], ["bfx"], "21 extra maps from the Conversion Pack. They play in the normal eras, and in the Battlefront Extreme eras if you have it."),
              stage_addon("dt_bfx_addon", "BDX", "bdx", "BFX for Dark Times", ["patch13", "bfx", "dt2"], [], "Battlefront Extreme's armies on 13 Dark Times II maps.")]
     comps = [c if "size" in c else with_sizes(c) for c in comps]
