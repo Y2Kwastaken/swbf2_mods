@@ -88,7 +88,7 @@ func FindGames() []string {
 			}
 		}
 	}
-	var out []string
+	out := []string{} // (never nil: it goes to the page as JSON, and null there is not a list)
 	seen := map[string]bool{}
 	for _, c := range cands {
 		if exists(ci(c, "BattlefrontII.exe")) && (Game{Root: c}).Valid() == nil && !seen[strings.ToLower(c)] {

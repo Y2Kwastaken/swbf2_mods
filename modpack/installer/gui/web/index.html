@@ -105,7 +105,7 @@ function render() {
 
 // 1. the game's folder
 function folder() {
-  const games = S.init.games;
+  const games = S.init.games || [];
   const m = $('#main');
   m.innerHTML = '<h2>Where is your game?</h2><p class="lead">Pick the folder of Star Wars Battlefront II (the Classic version from 2005): the one that has <code>BattlefrontII.exe</code> in it.</p><div id="found"></div>' +
     '<div class="row"><input type="text" id="path" placeholder="Paste the folder here, or press Browse"><button id="browse">Browse…</button></div><div id="fmsg"></div>';
@@ -278,7 +278,7 @@ function finished(j) {
   if (i.error) { $('#main').innerHTML = '<h2>I cannot start</h2><div class="msg bad">' + esc(i.error) + '</div>'; return foot(null, null); }
   S.init = i; $('#title').textContent = i.name; $('#ver').textContent = 'version ' + i.version;
   document.title = i.name;
-  if (i.games.length === 1) S.game = i.games[0];
+  if (i.games && i.games.length === 1) S.game = i.games[0];
   render();
 })();
 </script>

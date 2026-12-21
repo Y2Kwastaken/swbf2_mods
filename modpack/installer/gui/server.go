@@ -165,7 +165,7 @@ func (s *server) apiInit(w http.ResponseWriter, r *http.Request) {
 	for _, n := range []string{engine.NeedPatch13, engine.NeedBFX, engine.NeedDT2} {
 		names[n] = engine.NeedName(n)
 	}
-	reply(w, map[string]any{"needNames": names, "name": s.payload.Name, "version": s.payload.Version, "os": runtime.GOOS, "games": engine.FindGames(), "components": comps})
+	reply(w, map[string]any{"needNames": names, "name": s.payload.Name, "version": s.payload.Version, "os": runtime.GOOS, "games": orEmpty(engine.FindGames()), "components": comps})
 }
 
 type req struct {

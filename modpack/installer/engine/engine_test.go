@@ -430,3 +430,12 @@ func TestOurDLLIsNotCalledForeign(t *testing.T) {
 		t.Errorf("another mod's dsound.dll should give one warning: %v", r.Warnings)
 	}
 }
+
+// A PC where the game is in no usual place: the answer is an empty list, not nil. It is sent to the page as JSON, and a null there
+// broke the page (it read the list's length and stopped at "Starting...": seen under Wine, and a Windows PC would do the same).
+func TestFindGamesNoneIsEmptyList(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	if got := FindGames(); got == nil {
+		t.Fatal("FindGames gave nil when it found nothing; the page needs an empty list")
+	}
+}
