@@ -1,4 +1,4 @@
-swbf2_netfix 1.3
+swbf2_netfix 1.4
 For Star Wars Battlefront II (2005) Classic, Steam version. Separate from any
 other mod; works with or without the Unofficial 1.3 patch.
 
@@ -32,6 +32,10 @@ WHAT IT DOES
   - (1.2) once a second in an online match ("net:"): the network clock and the
     other values that decide whether the host sends and times players out.
 
+  - (1.4) when an online match freezes for 8 s ("FREEZE") or the game does
+    something that can crash it ("CRASH?"): where in the game's code it was.
+    After a freeze, wait 15 s before closing the game, so this gets written.
+
   It checks the game's code before changing anything; if the exe isn't the
   expected one it changes nothing and says so in the log.
 
@@ -41,7 +45,7 @@ INSTALL (everyone who plays together; the host matters most)
   Linux / Steam Deck: the game won't load it unless you add this to the
   game's Steam launch options:  WINEDLLOVERRIDES="dsound=n,b" %command%
   (with gamescope, put it before gamescope, not after the --).
-  The log's first line should read "swbf2_netfix 1.3 loaded".
+  The log's first line should read "swbf2_netfix 1.4 loaded".
 
 WHEN SOMETHING BREAKS
   Note the time, finish playing, then send GameData/swbf2_netfix.log (and the

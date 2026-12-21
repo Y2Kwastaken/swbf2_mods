@@ -169,3 +169,12 @@ disassembly (not kept, about 60 MB):
   (`research/battlefront-exe-soldiers.md`), and Kamino has none set either.
 - For the next one: `PROTON_LOG=1` in the launch options writes `~/steam-6060.log` with the address. Read it before the game starts again.
 - 1.3 was installed on the host at 22:13 the same day.
+
+## Freeze on Bespin: Platforms (2026-12-21, host and joiner on 1.3)
+- Not a network fault: the host's whole program hung. Conversion Lite's `bs1`, BFX Clone Wars, sixth match of the session. The host's log ends at 17:09:05.040,
+  clock 60.32 s, tick 1054, all values normal, with no "game closed". The joiner's packets from the host end in the same second (its clock is ~18 s ahead), and it timed out 15 s later.
+- No script error, pause, drop or clock fix before it. Cause unknown: the log was written by the thread that hung.
+- Leads, neither shown: the map's ships first appear at 45 s (BFX eras use the game's own `_sc` fighters and the stock `rep_fly_gunship` there), and the
+  pack's own mission sets the pool `CommandFlyer` to 4, ours does not (pools grow, so unlikely). BX Commando was also there, but had been in earlier matches that day.
+- 1.4 (built 2026-12-21, not yet run in a game): a thread of its own logs where the game's thread is when an online match stands still for 8 s ("FREEZE", five
+  samples: the same address each time is a wait, moving ones a loop) and access violations ("CRASH?"). Plain numbers are addresses in BattlefrontII.exe. `tests/freeze.sh` checks it under Wine.

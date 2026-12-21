@@ -37,6 +37,11 @@
  *     online too. On the host that stops all sending, and everyone else drops
  *     15 s later. Online, the editor can no longer pause the match. Every
  *     pause during an online match is logged.
+ * 10. (1.4) Freezes and crashes. Everything above runs on the game's own thread, so
+ *     when that hangs the log just ends. A thread of our own now watches it: if an
+ *     online match stands still for 8 s, it writes down five times, a second apart,
+ *     where the game is (registers and the calls on its stack). Access violations
+ *     are logged with their address.
  *
  * Addresses are for BattlefrontII.exe as shipped on Steam (PE32, base 0x400000).
  * See NOTES.md.
@@ -47,7 +52,7 @@
 #include <string.h>
 #include <intrin.h>
 
-#define VERSION "1.3"
+#define VERSION "1.4"
 
 /* ---------- log ---------- */
 
@@ -582,6 +587,7 @@ static void clock_fixed(const char *what)
 }
 
 /* Called at the start of 0x5b2750, on the game's thread. */
+static void alive(void);
 __attribute__((used)) static void __cdecl on_clock(void)
 {
 	static uint32_t good, seen;
@@ -593,6 +599,7 @@ __attribute__((used)) static void __cdecl on_clock(void)
 	uint32_t bits = CLOCK_BITS;
 	char what[160];
 
+	alive();
 	g_clockCalls++;
 	/* The total can only be behind the last step if the timer stepped back. */
 	if (total < step) {
@@ -743,6 +750,134 @@ static void patch_pause(void)
 	} else log_line("pause fix: code not as expected, off");
 }
 
+/* ---------- 10. freezes and crashes ---------- */
+
+#ifndef IN_NET_GAME                       /* (tests/freeze.c has no game to ask) */
+#define IN_NET_GAME() U8(0x1e62ea9)
+#define LOADING() U32(0x1eaed34)
+#endif
+#define STUCK_MS 8000
+#define STACK_WORDS 1024
+
+static volatile LONG g_beats;
+static HANDLE g_gameThread;
+static DWORD g_gameThreadId;
+
+/* The game's thread calls this many times a second (from the network clock). */
+static void alive(void)
+{
+	if (!g_gameThread) {
+		g_gameThreadId = GetCurrentThreadId();
+		DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &g_gameThread,
+			0, FALSE, DUPLICATE_SAME_ACCESS);
+	}
+	InterlockedIncrement(&g_beats);
+}
+
+/* An address as "name+offset"; 0 if it is in no module's code. Not to be called while the game's thread is suspended. */
+static int where(uint32_t a, char *out, size_t size)
+{
+	MEMORY_BASIC_INFORMATION m;
+	char path[MAX_PATH];
+	const char *name;
+	if (!VirtualQuery((void *)a, &m, sizeof m) || m.State != MEM_COMMIT || m.Type != MEM_IMAGE ||
+		!(m.Protect & (PAGE_EXECUTE | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY))) return 0;
+	if ((uintptr_t)m.AllocationBase == 0x400000) { snprintf(out, size, "%x", (unsigned)a); return 1; }
+	if (!GetModuleFileNameA((HMODULE)m.AllocationBase, path, sizeof path)) return 0;
+	name = strrchr(path, '\\');
+	snprintf(out, size, "%s+%x", name ? name + 1 : path, (unsigned)(a - (uintptr_t)m.AllocationBase));
+	return 1;
+}
+
+static void log_place(const char *what, const CONTEXT *c, const uint32_t *stack, int n)
+{
+	char line[900], one[MAX_PATH + 16];
+	int i, len = 0, found = 0;
+	if (!where(c->Eip, one, sizeof one)) snprintf(one, sizeof one, "?%x", (unsigned)c->Eip);
+	log_line("%s at %s  eax %x ebx %x ecx %x edx %x esi %x edi %x ebp %x esp %x", what, one, (unsigned)c->Eax, (unsigned)c->Ebx,
+		(unsigned)c->Ecx, (unsigned)c->Edx, (unsigned)c->Esi, (unsigned)c->Edi, (unsigned)c->Ebp, (unsigned)c->Esp);
+	line[0] = 0;
+	/* (every word of the stack that points into code: the callers, and some leftovers) */
+	for (i = 0; i < n && found < 48; i++) {
+		if (stack[i] < 0x10000 || !where(stack[i], one, sizeof one)) continue;
+		if (len + strlen(one) + 2 > 180) { log_line("  stack:%s", line); len = 0; }
+		len += snprintf(line + len, sizeof line - len, " %s", one);
+		found++;
+	}
+	if (len) log_line("  stack:%s", line);
+}
+
+static int copy_stack(uint32_t esp, uint32_t *to)
+{
+	SIZE_T got = 0;
+	int n = STACK_WORDS;
+	while (n > 16 && !ReadProcessMemory(GetCurrentProcess(), (void *)esp, to, n * 4, &got)) n /= 2;
+	return got / 4;
+}
+
+static DWORD WINAPI watch_thread(LPVOID unused)
+{
+	static uint32_t stack[STACK_WORDS];
+	LONG last = 0;
+	DWORD since = GetTickCount(), told = 0;
+	int samples = 0;
+	(void)unused;
+	for (;;) {
+		LONG now;
+		Sleep(500);
+		now = g_beats;
+		if (now != last || !g_gameThread || !IN_NET_GAME()) {
+			if (samples && now != last) log_line("FREEZE: over, the game goes on after %.1f s", (GetTickCount() - since) / 1000.0);
+			last = now;
+			since = GetTickCount();
+			samples = 0;
+			continue;
+		}
+		if (GetTickCount() - since < STUCK_MS || samples >= 5 || (samples && GetTickCount() - told < 1000)) continue;
+		if (!samples) log_line("FREEZE: the game has stood still for %.1f s, loading %x", (GetTickCount() - since) / 1000.0, (unsigned)LOADING());
+		{
+			CONTEXT c;
+			int ok, n = 0;
+			memset(&c, 0, sizeof c);
+			c.ContextFlags = CONTEXT_INTEGER | CONTEXT_CONTROL;
+			if (SuspendThread(g_gameThread) == (DWORD)-1) { samples = 5; log_line("FREEZE: cannot look at the game's thread"); continue; }
+			/* nothing here may take a lock that thread can hold: no log, no memory from the heap */
+			ok = GetThreadContext(g_gameThread, &c);
+			if (ok) n = copy_stack(c.Esp, stack);
+			ResumeThread(g_gameThread);
+			samples++;
+			told = GetTickCount();
+			if (ok) log_place("FREEZE: it is", &c, stack, n);
+			else log_line("FREEZE: no context");
+		}
+	}
+	return 0;
+}
+
+static LONG CALLBACK on_exception(EXCEPTION_POINTERS *e)
+{
+	static LONG count;
+	static int inside; /* (only the game's thread gets past the check; __thread would need libwinpthread-1.dll) */
+	static uint32_t stack[STACK_WORDS];
+	EXCEPTION_RECORD *r = e->ExceptionRecord;
+	/* (some are caught and harmless, so only the first ones) */
+	if (r->ExceptionCode != EXCEPTION_ACCESS_VIOLATION || inside || GetCurrentThreadId() != g_gameThreadId ||
+		InterlockedIncrement(&count) > 20) return EXCEPTION_CONTINUE_SEARCH;
+	inside = 1;
+	log_line("CRASH? access violation, %s %x", r->ExceptionInformation[0] ? "writing" : "reading", (unsigned)r->ExceptionInformation[1]);
+	log_place("CRASH?", e->ContextRecord, stack, copy_stack(e->ContextRecord->Esp, stack));
+	inside = 0;
+	return EXCEPTION_CONTINUE_SEARCH;
+}
+
+static void start_watch(void)
+{
+	HANDLE t = CreateThread(NULL, 0, watch_thread, NULL, 0, NULL);
+	AddVectoredExceptionHandler(0, on_exception);
+	log_line("freeze and crash log: %s", t ? "on" : "off, no thread");
+	if (t) CloseHandle(t);
+}
+
 static void install(void)
 {
 	if (!bytes_are(0x400000, "MZ", 2) || !bytes_are(0x617bb0, "\xFF\x15\x90\xB0\x76\x00\x85\xC0", 8)) {
@@ -766,6 +901,7 @@ static void install(void)
 	} else log_line("connection-close log: code not as expected, off");
 	patch_clock();
 	patch_pause();
+	start_watch();
 	if (bytes_are(0x618250, "\x55\x8B\xEC\x83\xE4\xF8", 6)) {
 		write_jmp(0x618250, (void *)recv_stub, 6);
 		log_line("packet log: on (starts with the first online match)");
