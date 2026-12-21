@@ -5,6 +5,7 @@
     for graphics cards from before 2000 that cannot read that. Only the first stays, as in
     many textures of the game itself.
   - Vehicle spots of a map can name other vehicles than in the original (`Addon.replaceVehicle`).
+  - The sun of a map can be made a directional light (`Addon.directionalSun`).
   - Textures that every layer of a file repeats are stored once.
 
 Used by bf2_haxe/build.py."""
@@ -45,10 +46,32 @@ def world(b, s, e, replace):
         out += chunk(t, body)
     return out
 
+def directional(b, s, e, rotation):
+    """The body of a lght chunk where the global lights are directional ones, turned to `rotation` (w, x, y, z). Returns it and how many changed.
+    A value is: number of the property, how many, the floats (or texts), then the size of a table of texts."""
+    parts = [(t, bytes(b[x:y])) for t, x, y in chunks(b, s, e)]
+    key = lambda p: struct.unpack_from("<I", p)[0]
+    values = lambda scope: [(t, scope[x:y]) for t, x, y in chunks(scope, 0, len(scope))]
+    word = lambda p: p[9 + 4 * p[4]:].split(b"\0")[0].lower()          # the text of a value that has one
+    names = {word(p) for i, (t, scope) in enumerate(parts) if t == b"SCOP" and key(parts[i - 1][1]) == fnv("GlobalLights")
+             for _, p in values(scope) if key(p) in (fnv("Light1"), fnv("Light2"))} - {b""}
+    changed = 0
+    for i, (t, scope) in enumerate(parts):
+        if t != b"SCOP" or word(parts[i - 1][1]) not in names: continue
+        inside = values(scope)
+        kind = next((n for n, (_, p) in enumerate(inside) if key(p) == fnv("Type")), None)
+        turn = next((n for n, (_, p) in enumerate(inside) if key(p) == fnv("Rotation")), None)
+        if kind is None or turn is None or struct.unpack_from("<f", inside[kind][1], 5)[0] == 1: continue
+        for n, floats in ((kind, [1.0]), (turn, rotation)):
+            p = inside[n][1]
+            inside[n] = (inside[n][0], p[:5] + struct.pack("<%df" % len(floats), *floats) + p[5 + 4 * len(floats):])
+        parts[i] = (t, b"".join(chunk(*p) for p in inside)); changed += 1
+    return b"".join(chunk(*p) for p in parts), changed
+
 def part(b, t, x, y, replace): return (t, texture(b, x, y) if t == b"tex_" else world(b, x, y, replace) if t == b"wrld" and replace else bytes(b[x:y]))
 
-def trim(source, layers, replace=None):
-    """A file with only these layers. None: every layer."""
+def trim(source, layers, replace=None, sun=None):
+    """A file with only these layers. None: every layer. `sun`: the rotation for `directional`."""
     b = open(source, "rb").read()
     if b[:4] != b"ucfb": raise SystemExit("!! %s is not a .lvl file" % source)
     wanted = None if layers is None else {fnv(l): l for l in layers}
@@ -57,6 +80,11 @@ def trim(source, layers, replace=None):
         if t != b"lvl_": base.append(part(b, t, s, e, replace)); continue
         h = struct.unpack_from("<I", b, s)[0]
         if wanted is None or h in wanted: kept.append((len(base), h, [part(b, *c, replace) for c in chunks(b, s + 8, e)]))
+    if sun:
+        turned = 0
+        for i, (t, body) in enumerate(base):
+            if t == b"lght": new, n = directional(body, 0, len(body), sun); base[i] = (t, new); turned += n
+        if not turned: raise SystemExit("!! %s has no global light to make directional" % source)
     missing = set(wanted or ()) - {h for _, h, _ in kept}
     if missing: raise SystemExit("!! %s has no %s" % (source, ", ".join(wanted[h] for h in missing)))
     shared = []

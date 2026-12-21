@@ -98,7 +98,7 @@ def describe(code, b):
     r = subprocess.run(["luajit", TOOLS + "/sim.lua", b + "/scripts", "addon", "describe"], capture_output=True, text=True)
     os.remove(b + "/scripts/addon.lua")
     if r.returncode: stop("the addon cannot be set up: " + re.sub(r"^luajit: (\S+:\d+: )*", "", r.stderr.split("\nstack traceback")[0].strip()))
-    cfg = {"needs": [], "maps": [], "texts": {}, "copy": [], "later": [], "replace": {}, "assets": {}}
+    cfg = {"needs": [], "maps": [], "texts": {}, "copy": [], "later": [], "replace": {}, "suns": {}, "assets": {}}
     for kind, *a in (l.split("\x1f") for l in r.stdout.split("\x1e") if l):
         a += [""] * (6 - len(a))
         if kind == "scriptmod": cfg.update(script_mod={"id": a[0], "title": a[1] or a[0], "version": a[2] or "0.1", "guns": {}, "units": [], "patches": [], "announce": [], "packs": {}, "classes": []})
@@ -125,6 +125,7 @@ def describe(code, b):
         elif kind == "text": cfg["texts"][a[0]] = a[1]
         elif kind == "copy": cfg["copy"].append(a[0])
         elif kind == "replace": cfg["replace"][a[0], a[1].lower()] = a[2]
+        elif kind == "sun": cfg["suns"][a[0].replace("\\", "/").lower()] = [float(x) for x in a[1].split()]
         elif kind == "later": cfg["later"].append(a[0])
     if "menu_mod" in cfg and not re.fullmatch(r"[a-z0-9_]+", cfg["menu_mod"]["id"]): stop("MenuMod id %r: use lower case letters, digits and _ only" % cfg["menu_mod"]["id"])
     if "menu_mod" in cfg or "script_mod" in cfg:
@@ -305,7 +306,7 @@ def copy_assets(cfg, data):
         kind = path.replace("\\", "/").split("/")[0].lower()
         if kind == "load": new = assets.loading_screen(source)
         elif layer == "sound": new = open(source, "rb").read()
-        else: new = assets.trim(source, layer, None if kind == "side" else cfg["replace"])
+        else: new = assets.trim(source, layer, None if kind == "side" else cfg["replace"], cfg["suns"].get(path.replace("\\", "/").lower()))
         if kind == "side":
             for n in class_names(new, 8, len(new)):
                 a, _, rest = n.partition("_")

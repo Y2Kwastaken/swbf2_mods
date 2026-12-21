@@ -1,4 +1,4 @@
-Conversion Lite  v0.3.1
+Conversion Lite  v0.3.2
 =======================
 
 21 land maps from the Star Wars Battlefront Conversion Pack, Conquest only, with the

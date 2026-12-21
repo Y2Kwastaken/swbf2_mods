@@ -16,7 +16,7 @@ import bfxlib.names.*;
 class ConversionLite {
 	static final addon = new MixedAddon("CVL", {
 		title: "Conversion Lite",
-		version: "0.3.1",
+		version: "0.3.2",
 		copyFrom: [
 			"../mods/ConversionPack/app/addon/BF1/data/_LVL_PC",
 			"../mods/ConversionPack/app/DATA/_LVL_PC",
@@ -31,6 +31,8 @@ class ConversionLite {
 
 	static function main() {
 		Replacements.apply(addon);
+		// Raxus Prime's sun is a point light 500 m up, and the ground was black in the game. The angle is that of the stock Yavin 4
+		addon.directionalSun(ConversionMaps.raxusPrime.file, 0.641, 0.641, -0.299, -0.299);
 		add({
 			id: Alderaan, from: ConversionPack, name: "Alderaan", map: ConversionMaps.alderaan,
 			about: "A former haven of peace and prosperity, now caught in the middle of the war. The two sides battle for a small but strategic square in the center of town.",
@@ -255,7 +257,7 @@ class ConversionLite {
 			},
 			civilWar: {rides: [all_hover_combatspeeder, imp_hover_fightertank, imp_hover_speederbike, imp_walk_atst], twoLegs: 4},
 			heroes: {republic: rep_hero_anakin, cis: cis_hero_countdooku, alliance: all_hero_chewbacca, empire: imp_hero_darthvader},
-			bfxCloneWars: [BfxArmies.legion212Anakin(), BfxArmies.droids({spy: cis_inf_recon_alt, hero: cis_hero_ventress})],
+			bfxCloneWars: [BfxArmies.legion212Anakin(), BfxArmies.droids({bxCommando: true, bxCaptain: true, hero: cis_hero_ventress})],
 			bfxCivilWar: [BfxArmies.rebels({hero: all_hero_kyle_katarn}), BfxArmies.empire({spy: imp_inf_recon_alt, hero: imp_hero_marek})],
 		});
 		add({

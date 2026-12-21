@@ -6,7 +6,7 @@ mission's team setup). It extends step D of `bfx-cis-overhaul-plan.md`.
 **Built in `bfx_cis_plus` 1.0, split more evenly in 1.1, and in 1.2 made a patch of BFX's own missions (below). "How a lineup works" and the tables of BFX's maps are still right; the proposals and the sound-bank rule are history.** What was decided:
 
 - **The BX droids are special: only named maps have them.** The list is in `missions` in `BfxCisPlus.hx`, and in the mod's README. The
-  BX Commando (Shadow Droid's row) is on 7 of BFX's maps and 11 addon maps, the BX Captain (MagnaGuard's row) on 8 and 6.
+  BX Commando (Shadow Droid's row) is on 7 of BFX's maps and 12 addon maps, the BX Captain (MagnaGuard's row) on 8 and 7.
 - **The Shadow Droid keeps 6 of BFX's maps** (Death Star, Felucia, Geonosis, Jabba's Palace, Kashyyyk, Naboo) and 20 addon maps. 1.0 left it 2 and 25. It
   went back where the clones bring their own Shadow Trooper (Death Star, Jabba's Palace) and where there is cover.
 - **Nine rows stay nine.** No BFX mission has more, so nothing adds a tenth; a swap takes a row that is there.

@@ -203,6 +203,10 @@ are the globals `gSelectedTextColor`, `gUnselectedTextColor`, `gTitleTextColor` 
 - Change only what you need. A mission that reads another addon's world in place needs no copy of it, and must not ship
   other people's files.
 
+- A map's global lights (`Light1`, `Light2` in its `lght` chunk) have to be directional ones (`Type` 1; 2 is a point light, 3 a spot). The Conversion Pack's Raxus
+  Prime names a point light, and its ground is flat black in the game. `addon.directionalSun(file, w, x, y, z)` changes it in the copy. Not yet seen in the game
+  whether that cures the ground; the pack's `AB1`, `GRN` and `TA1` maps name a spot light and were left alone.
+
 ### Vehicles
 
 - Where they stand is in the map: objects of type `com_item_vehicle_spawn` with `ClassRepATK`, `ClassRepDEF` (and `Cis`, `All`, `Imp`),

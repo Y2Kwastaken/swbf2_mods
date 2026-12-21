@@ -21,6 +21,7 @@ class Addon {
 	final texts:Array<{key:String, text:String}> = [];
 	final later:Array<String> = [];
 	final replaced:Array<{side:String, vehicle:String, by:String}> = [];
+	final suns:Array<{file:String, rotation:String}> = [];
 
 	/** `folder` is the addon's name in GameData/addon. Folders load in alphabetical order:
 		to extend another addon's map it has to come after that one. **/
@@ -55,6 +56,11 @@ class Addon {
 	/** Where a copied map (`copyFrom`) names this vehicle for that side, the build writes another one. **/
 	public function replaceVehicle(side:Faction, vehicle:String, by:String):Void
 		replaced.push({side: side, vehicle: vehicle, by: by});
+
+	/** Makes the sun of a copied map a directional light, turned to this rotation (w, x, y, z). The game takes only directional lights as
+		global ones; a few maps name a point light there. `file` is the map's, as in its `ConquestMap`. **/
+	public function directionalSun(file:String, w:Float, x:Float, y:Float, z:Float):Void
+		suns.push({file: file, rotation: '$w $x $y $z'});
 
 	/** The game's own text for this key is not put in the addon's text, so a mission can read
 		another one first. **/
@@ -102,6 +108,8 @@ class Addon {
 			tell("text", t.key, t.text);
 		for (r in replaced)
 			tell("replace", r.side, r.vehicle, r.by);
+		for (s in suns)
+			tell("sun", s.file, s.rotation);
 		for (key in later)
 			tell("later", key);
 	}

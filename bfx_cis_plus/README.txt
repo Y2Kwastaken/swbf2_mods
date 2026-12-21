@@ -38,7 +38,7 @@ WHAT CHANGES
   Death Star, Jabba's Palace                                    K, and the Shadow Droid
   Kamino, Mos Eisley, Yavin 4                                   K, and the IG Recon Droid
   Felucia, Geonosis, Kashyyyk, Naboo, Dagobah, Endor            the old army
-  Conversion Lite: Bespin Cloud City, Endar Spire               C and K
+  Conversion Lite: Bespin Cloud City, Endar Spire, Raxus Prime  C and K
                    Bespin Platforms, Concord Dawn, Kashyyyk
                    Docks, Ord Ibanna, Rhen Var Citadel          C
                    Kamino Tipoca City, Yavin Arena              K
