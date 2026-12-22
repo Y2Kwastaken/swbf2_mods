@@ -21,6 +21,7 @@ The Conversion Pack itself is not needed.
 
 Install: use its own zip or the Battlefront Plus Pack.
 Uninstall: with the installer you used.
+
 Online, everyone in the match needs it.
 
 Concord Dawn has no stock Clone Wars, and Geonosis: Spire no stock Civil War.

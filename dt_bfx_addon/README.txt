@@ -10,6 +10,7 @@ Needs the unofficial 1.3 patch, Dark Times II (addon/BDT) and Battlefront Extrem
 
 Install: use its own zip or the Battlefront Plus Pack.
 Uninstall: with the installer you used.
+
 Online, everyone in the match needs it.
 
 Balmorra has no vehicles in the Clone Wars era.
