@@ -30,10 +30,11 @@ func (x *run) colorsOff() bool {
 func (x *run) colorsOn() {
 	if x.colorsOff() {
 		x.add("move "+x.rel(x.g.noColors())+" to mod_backups", func() error {
-			if err := copyFile(x.g.noColors(), x.g.noColorsBackup()); err != nil {
+			// (in one step: a copy without the original gone would look like a player who wants them off)
+			if err := os.MkdirAll(x.g.backups(), 0o755); err != nil {
 				return err
 			}
-			return os.Remove(x.g.noColors())
+			return os.Rename(x.g.noColors(), x.g.noColorsBackup())
 		})
 	}
 }

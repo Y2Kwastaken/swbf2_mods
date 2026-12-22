@@ -356,10 +356,17 @@ Lua state.
   screen's own `HandleMouse` alone is not enough.) Compare that log between two builds. Fade-in times of text are random
   in a match, and so are bots' names.
 - **The real game, off screen**: `bf2/bin/bf2 lab setup` makes a throwaway copy of the installed game in `build/lab` with its own Wine folder, no network and no
-  Steam. `bf2 lab play pol1a_con CRAXa_con` plays missions one after another in one run and takes a picture of each, about 6 seconds a map. Play a
+  Steam. `bf2 lab play pol1a_con CRAXa_con` plays missions one after another in one run and takes a picture of each, about 17 seconds a map. Play a
   map alone *and* after others: that shows what an earlier map does to a later one. Use it for how a map looks or loads, before calling something
-  fixed (a guess about Raxus Prime's sun was released as a fix without it). It stays on the team page, where bots already play. To try a build, put it into
-  `build/lab/GameData`. To take the player's place, or for online play, somebody has to play.
+  fixed (a guess about Raxus Prime's sun was released as a fix without it). It puts the player into the match as every class of both teams for a moment,
+  heroes too, and logs each ("LAB: team 1 cis_inf_rifleman health 450"). To try a build: `bf2 pack install --game build/lab/GameData`. **Never `cp` over a
+  file there**: the copy is made of hard links, so that writes into the real game (`cp --remove-destination` is safe). `BF2_LAB=<folder>` is another copy:
+  six play at once on this PC. For online play somebody has to play.
+- **Room for sword moves**: the `Combo` pools do not grow. A mod that adds a unit with a sword to somebody else's mission has to make room
+  (`mod.roomForCombos()`), or the next hero crashes the game when it spawns (Mustafar, Darth Maul). `research/battlefront-exe-soldiers.md` has the numbers.
+- **The player by script**: `SelectCharacterTeam(c, team)`, `SelectCharacterClass(c, class)` (0 = the first `AddUnitClass`), `SpawnCharacter(c, matrix)`
+  works while the team page is still up; `GetEntityMatrix` of a bot is a good place. `SetClassProperty(class, "PointsToUnlock", 0)` for the special ones.
+  A full team or a full class (its `max`) refuses the player: kill a bot of it first. `KillObject(GetCharacterUnit(c))` is a real death: the ticket goes, `OnCharacterDeath` runs.
 - Under gamescope, `gamescopectl screenshot file.png` takes pictures and `xdotool` works on its display (`DISPLAY` of the game's process, such as
   `:2`): `keydown`, wait 0.15 seconds, `keyup`. Mouse events did not reach the game.
 - Space, Enter, Esc or a click skip the logos at the start. The first page (the rating, 5 seconds) cannot be skipped.

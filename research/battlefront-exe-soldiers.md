@@ -40,10 +40,17 @@ grenade triggers. What else the flag changes was not followed.
 
 ## Memory pools
 
-`SetMemoryPoolSize` is only the size a pool starts with. One that runs out takes another block from the heap (0x6dc370, growth in pool + 0x38), and
-gives nothing back only when the heap is full. So a size that is too small is **not a likely cause of a crash**.
-Five BFX Clone Wars Conquest missions set no `Combo` sizes at all (Death Star, Endor, Kamino, Mustafar, Naboo); Kamino ran a whole match with the Captain's
-extra combo.
+`SetMemoryPoolSize` is only the size most pools start with. One that runs out takes another block from the heap (0x6dc370, growth in pool + 0x38), and
+gives nothing back only when the heap is full.
+
+**The `Combo` pools do not grow.** Their code asks "used >= size?" before each one (0x4756a5, 0x475d00, 0x475d20, 0x475d80; used is pool + 0x3c, size + 0x34) and
+gives nothing when full. A soldier's sword then has a combo without states, and the game crashes the moment that soldier spawns: access violation at
+**0x68bc6e**, reading 1c. The sizes when a mission sets none: Combo 32, State 100, Transition 85, Condition 70, Attack 120, DamageSample 1200.
+- Seen 2026-12-22 on Mustafar (`mus1a`, BFX Clone Wars): five BFX Clone Wars Conquest missions set no `Combo` sizes (Death Star, Endor, Kamino, Mustafar,
+  Naboo). BFX alone fits. With BFX CIS Plus's own file the pools are full (State 100/100, Transition 85/85), and Darth Maul, the last to be read, has no
+  combo: a crash each time he spawns. BFX CIS Plus 1.2.2 makes room in every match (`ScriptMod.roomForCombos`), and the build refuses a `ScriptMod` with
+  units of its own that does not.
+- Mustafar with the fix: Combo 7, State 120, Transition 105, Condition 78, Attack 115, DamageSample 1478. The room (`Pools.hx`): 50, 650, 650, 650, 550, 6000.
 
 ## How it was read
 

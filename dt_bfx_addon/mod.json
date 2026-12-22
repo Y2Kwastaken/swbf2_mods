@@ -1,7 +1,7 @@
 {
 	"id": "bdx",
 	"title": "BFX for Dark Times",
-	"version": "0.2.1",
+	"version": "0.2.2",
 	"about": "Battlefront Extreme's armies on 13 Dark Times II maps.",
 	"needs": [
 		"patch13",

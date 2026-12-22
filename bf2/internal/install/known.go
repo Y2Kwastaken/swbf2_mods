@@ -1,5 +1,7 @@
 package install
 
+import "strings"
+
 // What is ours, for every version we ever shipped. A reset has to find old installs that have no manifest, and it finds them by
 // what is inside the files (the strings our loaders and DLLs carry) and by the names our files have always had.
 //
@@ -29,6 +31,15 @@ var knownDLLs = []knownDLL{
 	{"vpm", "dinput8.dll", []string{"vpm_SaveSettings", "vpm_LoadSettings"}},
 	{"msui", "dinput8.dll", []string{"bfm_SaveSettings", "bfm_LoadSettings", "bfmenu_"}},
 	{"netfix", "dsound.dll", []string{"swbf2_netfix"}},
+}
+
+func isKnownDLL(file string) bool {
+	for _, d := range knownDLLs {
+		if strings.EqualFold(d.File, file) {
+			return true
+		}
+	}
+	return false
 }
 
 // Files in data/_lvl_pc that start with one of these are ours.

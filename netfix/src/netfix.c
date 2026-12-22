@@ -476,6 +476,13 @@ static unsigned char __fastcall my_read(void *self, void *edx, void *dest, uint3
 		p->lastIn = g_lastInAny = GetTickCount();
 		remember(0, (int)(p - g_peers), dest, outSize ? *outSize : 0, NULL);
 	}
+	/* A packet that cannot be read stays in the queue. The game's limit threw it away in the end; without the limit (1.) the loop
+	   would ask for it forever, so it goes now. */
+	if (!ok && v) {
+		static int told;
+		if (told++ < 20) log_line("packet of %u bytes could not be read, thrown away", outSize ? (unsigned)*outSize : 0);
+		v->pop(self, edx, channel);
+	}
 	return ok;
 }
 

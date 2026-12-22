@@ -42,9 +42,15 @@ func (x *run) patch() error {
 	var changes []change
 	var trouble, tooOld, repaired []string
 	next := map[string]ManifestComponent{}
+	taken := map[string]bool{}       // the loader files that this patch has given out
 	patchedRels := map[string]bool{} // files of one component that another one replaces (BFX's mission.lvl)
 	for id := range m.Components {
 		if c := x.p.Component(id); c != nil {
+			for _, it := range c.Items { // (Dark Times II's menu loader has a fixed number)
+				if it.Kind == "file" {
+					taken[strings.ToLower(filepath.Base(it.Dest))] = true
+				}
+			}
 			for _, it := range c.Items {
 				if it.Kind == "patch" {
 					patchedRels[strings.ToLower(x.missionRel(it.Addon))] = true
@@ -57,7 +63,14 @@ func (x *run) patch() error {
 		if !ok {
 			continue
 		}
-		want, theirs, err := x.wanted(&c, old, &changes)
+		if CompareVersions(old.Version, c.Version) > 0 { // (installed by itself, from its own zip)
+			x.say(fmt.Sprintf("Leave %s as it is: %s is newer than the %s of this patch", c.Title, old.Version, c.Version))
+			for _, l := range old.Loaders {
+				taken[strings.ToLower(l)] = true
+			}
+			continue
+		}
+		want, theirs, err := x.wanted(&c, old, &changes, taken)
 		if err != nil {
 			return err
 		}
@@ -226,8 +239,9 @@ func (c *Component) owns(rel string) bool {
 }
 
 // wanted lists the files a component has in the payload's version, where they are in this game, and the paths (lower case) that another
-// mod's file has now. A copy of BFX's own mission.lvl that has to be made goes to the changes.
-func (x *run) wanted(c *Component, old ManifestComponent, changes *[]change) ([]wantedFile, map[string]bool, error) {
+// mod's file has now. A copy of BFX's own mission.lvl that has to be made goes to the changes, and a loader's number to `taken`: two mods of
+// one patch cannot have the same.
+func (x *run) wanted(c *Component, old ManifestComponent, changes *[]change, taken map[string]bool) ([]wantedFile, map[string]bool, error) {
 	var out []wantedFile
 	theirs := map[string]bool{}
 	add := func(rel, src string, it Item) error {
@@ -243,7 +257,10 @@ func (x *run) wanted(c *Component, old ManifestComponent, changes *[]change) ([]
 		switch it.Kind {
 		case "file":
 			disk := ci(x.g.Root, it.Dest)
-			if len(it.Marker) > 0 && exists(disk) && !fileHas(disk, 8<<20, it.Marker...) { // (there is a warning about it already)
+			if len(it.Marker) > 0 && exists(disk) && !fileHas(disk, 8<<20, it.Marker...) {
+				if !isKnownDLL(it.Dest) { // (there is a warning about those already)
+					x.warn(it.Dest + " is another mod's now: left alone, " + c.Title + " is not complete")
+				}
 				theirs[strings.ToLower(it.Dest)] = true
 				continue
 			}
@@ -257,17 +274,19 @@ func (x *run) wanted(c *Component, old ManifestComponent, changes *[]change) ([]
 		case "loader":
 			name := ""
 			for _, l := range old.Loaders {
-				// (when another mod has taken the number meanwhile, ours goes to the next one that is free)
+				// (when it is gone, or another mod has taken the number, ours goes to the first one that is free: the 1.3 patch stops at the
+				// first number that is missing, so the old one can be out of reach)
 				disk := ci(x.g.lvl(), l)
-				if strings.HasPrefix(l, it.LoaderKind+"_") && (!exists(disk) || fileHas(disk, loaderMaxSize, it.Marker...)) {
+				if strings.HasPrefix(l, it.LoaderKind+"_") && exists(disk) && fileHas(disk, loaderMaxSize, it.Marker...) && !taken[strings.ToLower(l)] {
 					name = l
 				}
 			}
 			if name == "" {
-				if name, err = freeSlot(x.g, it); err != nil {
+				if name, err = freeSlot(x.g, it, taken); err != nil {
 					return nil, nil, err
 				}
 			}
+			taken[strings.ToLower(name)] = true
 			err = add(x.rel(ci(x.g.lvl(), name)), it.SrcDir+"/"+name, it)
 		case "patch":
 			rel := x.missionRel(it.Addon)

@@ -37,6 +37,8 @@ WHAT IT DOES
   - (1.4) when an online match freezes for 8 s ("FREEZE") or the game does
     something that can crash it ("CRASH?"): where in the game's code it was.
     After a freeze, wait 15 s before closing the game, so this gets written.
+  - (1.4.1) a packet that cannot be read and was thrown away. Before, one of
+    those could have frozen the game.
 
   It checks the game's code before changing anything; if the exe isn't the
   expected one it changes nothing and says so in the log.

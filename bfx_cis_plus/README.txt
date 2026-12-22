@@ -63,7 +63,7 @@ Build and try (from the root of the repo):
   go-task cisplus:zip         build, then zip it for others into dist/ (this file up to DEVELOPMENT, installers, files)
 
 Open
-  - One crash on Mustafar, 1:45 into a hosted match; cause not found (netfix/NOTES.md).
+  - Before 1.2.2 the game crashed on Mustafar in the Clone Wars each time Darth Maul came. Solved.
   - Not confirmed from playing: the burst rifle's pause between bursts, the faster knife, the grenade throw, the addon maps, the Droid Marine.
   - The mission patch is checked in a Lua 5.0 built like the game's.
 

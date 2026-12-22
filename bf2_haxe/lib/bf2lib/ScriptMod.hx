@@ -119,6 +119,11 @@ class ScriptMod {
 		Log.print(id + ": " + name + " is set");
 	}
 
+	/** Room for more units with swords than a mission has asked for. A mod that adds one to a mission of the game or of another mod
+		needs this: without the room the game crashes (`Pools`). **/
+	public function roomForCombos():Void
+		if (!(untyped __lua__("(rawget(_G, 'BF2HX_DESCRIBING') ~= nil)") : Bool)) Pools.atLeastCombos();
+
 	/** Runs in each match, once its units are loaded. **/
 	function apply():Void {
 		for (tweak in tweaks) {

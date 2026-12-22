@@ -1,3 +1,5 @@
+//go:build linux
+
 // Package lab plays maps in a throwaway copy of the installed game, off screen, and takes a picture of each. The copy has its own Wine folder,
 // settings and saves, no network and no Steam, so nothing of the player's is touched. For Linux, with gamescope and Proton.
 //
@@ -6,6 +8,7 @@ package lab
 
 import (
 	"bytes"
+	"context"
 	_ "embed"
 	"errors"
 	"fmt"
@@ -13,6 +16,7 @@ import (
 	"io/fs"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"strings"
 	"syscall"
@@ -21,12 +25,6 @@ import (
 	"bf2/internal/lvl"
 	"bf2/internal/modtools"
 )
-
-const Usage = `
-  lab setup                   a throwaway copy of the installed game, in build/lab (its files are hard links: hardly any space)
-  lab play <mission>...       play these there one after another, off screen, with a picture of each: lab play pol1a_con CRAXa_con
-                              (to try a build: pack install --game build/lab/GameData, or put the files there, then play)
-`
 
 // Lab is the copy. Game is the installed GameData.
 type Lab struct {
@@ -150,6 +148,9 @@ func (l Lab) proton() (string, error) {
 	return "", errors.New("no Proton next to the game")
 }
 
+// limit is how long a map may take, with the end of the one before it.
+const limit = 75 * time.Second
+
 func (l Lab) play(missions []string) error {
 	if _, err := os.Stat(l.data("BattlefrontII.exe")); err != nil {
 		return errors.New("there is no copy of the game yet: lab setup")
@@ -194,6 +195,8 @@ func (l Lab) play(missions []string) error {
 	defer os.RemoveAll(l.sockets)
 	game := exec.Command("bash", "-c", runScript, "lab", l.Folder, proton, l.sockets)
 	game.Stdout, game.Stderr, game.SysProcAttr = out, out, &syscall.SysProcAttr{Setpgid: true}
+	stop, done := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM) // (it is off screen: nobody could close it)
+	defer done()
 	if err := game.Start(); err != nil {
 		return err
 	}
@@ -208,12 +211,14 @@ func (l Lab) play(missions []string) error {
 				break
 			}
 			select {
+			case <-stop.Done():
+				return errors.New("stopped")
 			case <-ended:
 				return fmt.Errorf("the game closed while it loaded %s: %s", m, out.Name())
 			default:
 			}
-			if time.Since(start) > 45*time.Second {
-				return fmt.Errorf("%s did not load in 45 seconds: %s and %s", m, out.Name(), log)
+			if time.Since(start) > limit {
+				return fmt.Errorf("%s did not load in %.0f seconds: %s and %s", m, limit.Seconds(), out.Name(), log)
 			}
 		}
 		shown := time.Now()
@@ -233,7 +238,21 @@ func (l Lab) play(missions []string) error {
 		}
 		fmt.Fprintln(l.Out, picture)
 	}
-	return nil
+	// (the others are done when the next one starts)
+	for start := time.Now(); time.Since(start) < limit; time.Sleep(200 * time.Millisecond) {
+		text, _ := os.ReadFile(log)
+		if strings.Count(string(text), "LAB: done") >= len(missions) {
+			return nil
+		}
+		select {
+		case <-stop.Done():
+			return errors.New("stopped")
+		case <-ended:
+			return fmt.Errorf("the game closed in %s: %s", missions[len(missions)-1], out.Name())
+		default:
+		}
+	}
+	return fmt.Errorf("%s did not play every class in %.0f seconds: %s", missions[len(missions)-1], limit.Seconds(), log)
 }
 
 func (l Lab) shoot(picture string) error {

@@ -30,6 +30,7 @@ function ScriptCB_IsFileExist() return 1 end
 function ReadDataFile(...) note("ReadDataFile", ...) end
 function SetClassProperty(...) note("SetClassProperty", ...) end
 function AddUnitClass(...) note("AddUnitClass", ...) end
+function SetMemoryPoolSize(...) note("SetMemoryPoolSize", ...) end
 function BF2HX_pack(...) return { n = select("#", ...), ... } end
 
 local function split(s, sep)
@@ -56,6 +57,7 @@ end
 for n, spec in ipairs(matches) do
 	write("== ", n, "\n")
 	ReadDataFile("ingame.lvl")
+	SetMemoryPoolSize("Combo::State", 200) -- (as most of BFX's missions)
 	if spec ~= "" then
 		for _, read in ipairs(split(spec, ";")) do
 			local file, layers = unpack51(split(read, "|"))

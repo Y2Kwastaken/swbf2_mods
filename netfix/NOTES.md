@@ -164,8 +164,10 @@ disassembly (not kept, about 60 MB):
 - Not a drop. Host with one other player, BFX Clone Wars with `bfx_cis_plus` 1.0, sixth match of the session. The program closed
   at 20:12:23, about 108 s after the match started. "net:" was normal until the last line 0.5 s before: the tick ran, the other player was heard.
 - The log has "game closed", so Windows told the DLL that the program ended. No script error near it (the four `CursorIdx` ones are the menus', 50 minutes earlier).
+- **Found 2026-12-22: BFX CIS Plus.** Its droids filled the game's room for sword moves on this map, and the game crashed whenever Darth Maul, the hero of the
+  CIS, spawned (`research/battlefront-exe-soldiers.md`). It crashes each time in the lab, and not with 1.2.2. What follows is what was thought then.
 - Cause not found, seen once. The map was the first of the session with the Neimoidian Sniper (`cis_inf_nem_sniper`) and his new gun; the other
-  suspects are the BX Commando's new knife animation, and the stray memory writes suspected above. Not the combo pools: pools grow
+  suspects are the BX Commando's new knife animation, and the stray memory writes suspected above. Not the combo pools: pools grow (wrong: these do not)
   (`research/battlefront-exe-soldiers.md`), and Kamino has none set either.
 - For the next one: `PROTON_LOG=1` in the launch options writes `~/steam-6060.log` with the address. Read it before the game starts again.
 - 1.3 was installed on the host at 22:13 the same day.
@@ -176,5 +178,7 @@ disassembly (not kept, about 60 MB):
 - No script error, pause, drop or clock fix before it. Cause unknown: the log was written by the thread that hung.
 - Leads, neither shown: the map's ships first appear at 45 s (BFX eras use the game's own `_sc` fighters and the stock `rep_fly_gunship` there), and the
   pack's own mission sets the pool `CommandFlyer` to 4, ours does not (pools grow, so unlikely). BX Commando was also there, but had been in earlier matches that day.
+- Not the cause: the read loop. With the packet limits lifted, a packet that `ReadP2PPacket` cannot read stays queued and the game would ask for it forever
+  (the limit used to throw it away). The log would have gone on once a second from inside that loop, and it stopped. 1.4.1 throws such a packet away and says so.
 - 1.4 (built 2026-12-21, not yet run in a game): a thread of its own logs where the game's thread is when an online match stands still for 8 s ("FREEZE", five
-  samples: the same address each time is a wait, moving ones a loop) and access violations ("CRASH?"). Plain numbers are addresses in BattlefrontII.exe. `tests/freeze.sh` checks it under Wine.
+  samples: the same address each time is a wait, moving ones a loop) and access violations ("CRASH?"). Plain numbers are addresses in BattlefrontII.exe. `tests/freeze.sh` checks it under Wine, and `tests/read.sh` the read loop.

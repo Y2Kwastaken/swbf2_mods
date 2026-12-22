@@ -271,9 +271,6 @@ func (r Repo) patchRelease(from string) error {
 	}
 	full := p.Dir
 	p.Kind, p.Carried, p.Dir = install.KindPatch, carried(p, past, base.Version), r.build("patch")
-	if sameFiles(p, base) {
-		return fmt.Errorf("nothing has changed since %s", base.Version)
-	}
 	if err := os.RemoveAll(p.Dir); err != nil {
 		return err
 	}

@@ -22,4 +22,6 @@ died and respawned could be left standing when the bots ran out the count.
 
 - The hold fired with one human (`LAST STAND ... count set to 1`) and the match went on until all command posts were lost.
 - A normal loss with the human dead went through untouched, and a win was not affected.
-- Not yet seen: two humans on one team, a human dying after a hold (the end of a last stand), online with the host running it.
+- The end of a last stand, seen 2026-12-22 with a scripted player in the lab (Polis Massa): count 1, a bot dies, held and set to 11; the other bots die, count 1;
+  the player dies, count 0, "is beaten", match over. At that moment the scan gives no human (`GetCharacterUnit` is nil already) and `GetNumTeamMembersAlive` is 0.
+- Not yet seen: two humans on one team, online with the host running it.

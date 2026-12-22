@@ -2,16 +2,33 @@ package bf2lib;
 
 /** How much room the game sets aside. Too small crashes or leaves things out. **/
 class Pools {
+	/** The combos of swords and staffs. These pools do not grow: when one is full, the next unit with a sword gets a combo without
+		moves, and the game crashes when it spawns (research/battlefront-exe-soldiers.md). **/
+	static final COMBOS = [
+		{name: "Combo", size: 50},
+		{name: "Combo::State", size: 650},
+		{name: "Combo::Transition", size: 650},
+		{name: "Combo::Condition", size: 650},
+		{name: "Combo::Attack", size: 550},
+		{name: "Combo::DamageSample", size: 6000},
+		{name: "Combo::Deflect", size: 100},
+	];
+
 	/** Room for lightsaber combos and capes. Call before reading sides. **/
 	public static function combos(cloth:Int = 20):Void {
 		Game.SetMemoryPoolSize("ClothData", cloth);
-		Game.SetMemoryPoolSize("Combo", 50);
-		Game.SetMemoryPoolSize("Combo::State", 650);
-		Game.SetMemoryPoolSize("Combo::Transition", 650);
-		Game.SetMemoryPoolSize("Combo::Condition", 650);
-		Game.SetMemoryPoolSize("Combo::Attack", 550);
-		Game.SetMemoryPoolSize("Combo::DamageSample", 6000);
-		Game.SetMemoryPoolSize("Combo::Deflect", 100);
+		for (pool in COMBOS) Game.SetMemoryPoolSize(pool.name, pool.size);
+	}
+
+	/** For a script that runs before the mission's sides are read (`ScriptMod`): room for combos in whatever mission this is, also
+		when it asks for less afterward. **/
+	public static function atLeastCombos():Void {
+		for (pool in COMBOS) Game.SetMemoryPoolSize(pool.name, pool.size);
+		Hooks.around("SetMemoryPoolSize", call -> {
+			for (pool in COMBOS)
+				if (call.arguments[0] == pool.name && (call.arguments[1] : Float) < pool.size) call.arguments[1] = pool.size;
+			return null;
+		});
 	}
 
 	/** Sizes that fit a normal land map. Call after the teams are set up. **/

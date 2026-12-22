@@ -220,6 +220,9 @@ func (x *run) build() error {
 				out["msui"] = true // the old menu mod changes the same menus
 			}
 		}
+		if x.o.Mode == ModeReset && exists(x.g.noColorsBackup()) {
+			out[coloredMaps] = true // (even when somebody deleted its folder)
+		}
 		x.removals(out, x.o.DeleteSettings && x.o.Mode == ModeReset, chosen)
 		x.installs(chosen)
 	case ModeUninstall:
@@ -230,6 +233,9 @@ func (x *run) build() error {
 			}
 			if x.r.BFX == BFXOurs {
 				out["cisplus"] = true
+			}
+			if exists(x.g.noColorsBackup()) {
+				out[coloredMaps] = true // (even when somebody deleted its folder)
 			}
 		}
 		for id := range chosen {
@@ -514,7 +520,7 @@ func (x *run) install(c *Component, it Item, mc *ManifestComponent) {
 		})
 	case "loader":
 		x.add("install the loader of "+c.Title+" ("+it.LoaderKind+"_N.lvl, the first free number from 11)", func() error {
-			name, err := freeSlot(g, it)
+			name, err := freeSlot(g, it, nil)
 			if err != nil {
 				return err
 			}
@@ -562,10 +568,13 @@ func (x *run) install(c *Component, it Item, mc *ManifestComponent) {
 	}
 }
 
-// freeSlot is the loader file an item takes: the one that is ours already, or the first free number.
-func freeSlot(g Game, it Item) (string, error) {
+// freeSlot is the loader file an item takes: the one that is ours already, or the first free number. Not one in `taken` (lower case).
+func freeSlot(g Game, it Item, taken map[string]bool) (string, error) {
 	for n := loaderMin; n <= loaderMax; n++ {
 		name := fmt.Sprintf("%s_%d.lvl", it.LoaderKind, n)
+		if taken[strings.ToLower(name)] {
+			continue
+		}
 		f := ci(g.lvl(), name)
 		if !exists(f) || (fileHas(f, loaderMaxSize, it.Marker...) && fileSize(f) <= loaderMaxSize) {
 			return name, nil

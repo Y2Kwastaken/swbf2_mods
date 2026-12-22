@@ -3,6 +3,7 @@ package install
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -430,5 +431,90 @@ func TestMapColors(t *testing.T) {
 	run_(t, g, p, ModePatch)
 	if !exists(off(g)) {
 		t.Fatal("the colors were switched on without Conversion Lite")
+	}
+}
+
+// Two mods with the same kind of loader lost their numbers: each gets one of its own.
+func TestPatchGivesEachLoaderItsOwnNumber(t *testing.T) {
+	two := func(p *Payload, text, version string) *Payload {
+		var both Component
+		for i := range p.Components {
+			if p.Components[i].ID == "cisplus" {
+				both = p.Components[i]
+			}
+		}
+		for n := loaderMin; n <= loaderMax; n++ {
+			put(t, filepath.Join(p.Dir, "cisplus", "slots", fmt.Sprintf("user_script_%d.lvl", n)), text+" bfx_cis_plus_LoaderSlot")
+			put(t, filepath.Join(p.Dir, "laststand", "slots", fmt.Sprintf("user_script_%d.lvl", n)), text+" last_stand_LoaderSlot")
+		}
+		p.Components = append(p.Components, Component{ID: "laststand", Title: "Last Stand", Version: both.Version, Items: []Item{
+			{Kind: "loader", LoaderKind: "user_script", SrcDir: "laststand/slots", Marker: []string{"last_stand_LoaderSlot"}},
+		}})
+		return listed(t, p, KindMain, version)
+	}
+	v1, v2 := two(payload(t), "loader", "1.0"), two(next(t), "loader 2", "1.0.1")
+	p := patchFrom(t, v1, v2)
+	spoil := map[string]func(f string){
+		"overwritten": func(f string) { put(t, f, "another mod's script") },
+		"deleted":     func(f string) { os.Remove(f) },
+	}
+	for first, one := range spoil {
+		for second, other := range spoil {
+			g := bare(t)
+			run_(t, g, v1, ModeInstall, append([]string{"laststand"}, all...)...)
+			one(filepath.Join(g.lvl(), "user_script_11.lvl"))
+			other(filepath.Join(g.lvl(), "user_script_12.lvl"))
+			run_(t, g, p, ModePatch)
+			m, _ := ReadManifest(g)
+			seen := map[string]bool{}
+			for id, marker := range map[string]string{"cisplus": "bfx_cis_plus_LoaderSlot", "laststand": "last_stand_LoaderSlot"} {
+				l := m.Components[id].Loaders
+				if len(l) != 1 || seen[l[0]] || !fileHas(filepath.Join(g.lvl(), l[0]), loaderMaxSize, "loader 2 "+marker) {
+					t.Errorf("11 %s, 12 %s: %s has %v", first, second, id, l)
+					continue
+				}
+				seen[l[0]] = true
+			}
+		}
+	}
+}
+
+// A mod that the player updated by itself is not set back by a patch of the pack.
+func TestPatchKeepsANewerMod(t *testing.T) {
+	v1, v2 := listed(t, payload(t), KindMain, "1.0"), next(t)
+	p := patchFrom(t, v1, v2)
+	single := payload(t)
+	put(t, filepath.Join(single.Dir, "cisplus", "bfx_cis_plus.lvl"), "CIS PLUS, the newest")
+	single.Component("cisplus").Version = "9.0"
+	single = listed(t, single, KindSingle, "9.0")
+	g := bare(t)
+	run_(t, g, v1, ModeInstall, all...)
+	run_(t, g, single, ModeInstall, "cisplus")
+	run_(t, g, p, ModePatch)
+	if b, _ := os.ReadFile(filepath.Join(g.lvl(), "bfx_cis_plus.lvl")); string(b) != "CIS PLUS, the newest" {
+		t.Errorf("the newer mod was replaced: %q", b)
+	}
+	if m, _ := ReadManifest(g); m.Components["cisplus"].Version != "9.0" || m.Version != "1.0.1" {
+		t.Errorf("the record: %s in %s", m.Components["cisplus"].Version, m.Version)
+	}
+}
+
+// The player's color setting comes back even when they deleted Conversion Lite's folder.
+func TestMapColorsWithoutTheFolder(t *testing.T) {
+	v1 := listed(t, payload(t), KindMain, "1.0")
+	for _, mode := range []Mode{ModeUninstall, ModeReset} {
+		g := bare(t)
+		off := filepath.Join(g.Root, "addon", "AAA-v1.3patch", "settings", "noColors.txt")
+		put(t, off, "")
+		run_(t, g, v1, ModeInstall, "cvl")
+		os.RemoveAll(filepath.Join(g.Root, "addon", "CVL"))
+		if mode == ModeReset {
+			run_(t, g, v1, mode, "vpm")
+		} else {
+			run_(t, g, v1, mode)
+		}
+		if !exists(off) || exists(g.noColorsBackup()) {
+			t.Errorf("%v: the setting did not come back", mode)
+		}
 	}
 }

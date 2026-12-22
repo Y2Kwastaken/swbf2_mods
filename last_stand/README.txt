@@ -16,8 +16,8 @@ what is left: the other side has to kill you.
   - Bot counts, bot slots and class limits are untouched.
 
 Needs the unofficial 1.3 patch. In an online match the host has to have it: the host's game decides when a team is beaten.
-Seen in matches (research/last-stand.md): the hold with one human, and a plain loss and win left alone. Not yet seen: two humans on one team,
-the end of a last stand (the human falls after a hold), online.
+Seen in matches (research/last-stand.md): the hold with one human, the end when that human falls, and a plain loss and win left alone. Not yet
+seen: two humans on one team, online.
 
 Install: `task laststand:install` (close the game first), or use its own zip or the Battlefront Plus Pack.
 Uninstall: `task laststand:uninstall`, or the installer you used. It adds last_stand.lvl and one user_script_N.lvl to GameData/data/_lvl_pc and

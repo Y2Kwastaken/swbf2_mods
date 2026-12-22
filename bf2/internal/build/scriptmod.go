@@ -185,6 +185,11 @@ func (m *scriptMod) look(x match, calls []haxe.Call) error {
 	calls = slices.DeleteFunc(calls, func(c haxe.Call) bool { return c[0] == "print" })
 	first := slices.IndexFunc(calls, func(c haxe.Call) bool { return c[0] == "AddUnitClass" })
 	side := slices.IndexFunc(calls, func(c haxe.Call) bool { return c[0] == "ReadDataFile" && len(c) > 1 && c[1] == x.file })
+	// (a pool of combos that is full crashes the game: research/battlefront-exe-soldiers.md)
+	room := slices.ContainsFunc(calls, func(c haxe.Call) bool { return slices.Equal(c, haxe.Call{"SetMemoryPoolSize", "Combo::State", "650"}) })
+	if len(m.packs) > 0 && !room {
+		return errors.New("it has units of its own and makes no room for their combos: call roomForCombos()")
+	}
 	var got, want []string
 	var sets [][]string
 	inTime := true

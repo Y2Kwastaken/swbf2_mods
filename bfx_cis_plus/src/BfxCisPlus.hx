@@ -10,6 +10,7 @@ import bfxlib.names.BfxSides;
 class BfxCisPlus {
 	static function main() {
 		final mod = new ScriptMod("bfx_cis_plus", {title: "BFX CIS Plus", version: ModInfo.version()});
+		mod.roomForCombos(); // (the BX Captain has a sword. Mustafar crashed when Darth Maul came: BFX gives that mission no room at all)
 		stats(mod);
 		guns(mod);
 		droideka(mod);

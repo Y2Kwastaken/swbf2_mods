@@ -69,7 +69,11 @@ func look(command string, args []string) error {
 	case "show":
 		return show.Run(args, r.ModTools(), os.Stdout)
 	case "lab":
-		return lab.Lab{Folder: r.Path("build", "lab"), Game: r.Setting("SWBF2_GAMEDATA"), Tools: modtools.Tools{Folder: r.ModTools(), Log: os.Stdout}, Out: os.Stdout}.Run(args)
+		folder := os.Getenv("BF2_LAB") // (another copy, to play in two or more at the same time)
+		if folder == "" {
+			folder = r.Path("build", "lab")
+		}
+		return lab.Lab{Folder: folder, Game: r.Setting("SWBF2_GAMEDATA"), Tools: modtools.Tools{Folder: r.ModTools(), Log: os.Stdout}, Out: os.Stdout}.Run(args)
 	case "lift":
 		return lift.Run(args, r.ModTools(), r.Setting("SWBF2_GAMEDATA"), os.Stdout)
 	}
