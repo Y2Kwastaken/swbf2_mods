@@ -363,6 +363,15 @@ Lua state.
   heroes too, and logs each ("LAB: team 1 cis_inf_rifleman health 450"). To try a build: `bf2 pack install --game build/lab/GameData`. **Never `cp` over a
   file there**: the copy is made of hard links, so that writes into the real game (`cp --remove-destination` is safe). `BF2_LAB=<folder>` is another copy:
   six play at once on this PC. For online play somebody has to play.
+- **How the lab works** (`bf2/internal/lab/`): `run.sh` starts the game with Proton's own Wine inside `gamescope --backend headless` (the graphics card
+  draws every frame, no window opens), in `unshare` spaces of its own: no network, its own `/tmp`, and all its processes end with it. `SteamAppId=6060` with no
+  Steam there makes it start offline. `lab.go` puts two scripts into free slots of the 1.3 patch: `menu.lua` (`custom_gc_N`) starts the mission,
+  `match.lua` (`user_script_N`) spawns the player as each class and quits to the menus for the next one. They `print` "LAB: shown" and "LAB: done"; `dinput8.dll` of
+  Vanilla Plus Menus writes that to `Vanilla_Plus_Menus_lua.log`, `lab.go` waits for it there and then calls `gamescopectl screenshot`.
+- **To look at skins or models in the lab** one picture a map is too few and the classes change too fast. Copy `bf2/` to a temporary folder and change it there: in
+  `match.lua` hold each class for 3 seconds and skip the ones that are not wanted, in `lab.go` take a picture every 0.9 seconds after the first. The view
+  is first person, so the droids to look at are the bots near the player, and a good part of the pictures shows bushes: crop and enlarge before judging a color (a
+  bacta canister in front of a droid looked like green paint). BFX's own missions have plain names there (`hot1a_con`, not `BFXhot1a_con`).
 - **The player by script**: `SelectCharacterTeam(c, team)`, `SelectCharacterClass(c, class)` (0 = the first `AddUnitClass`), `SpawnCharacter(c, matrix)`
   works while the team page is still up; `GetEntityMatrix` of a bot is a good place. `SetClassProperty(class, "PointsToUnlock", 0)` for the special ones.
   A full team or a full class (its `max`) refuses the player: kill a bot of it first. `KillObject(GetCharacterUnit(c))` is a real death: the ticket goes, `OnCharacterDeath` runs.
