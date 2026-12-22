@@ -318,6 +318,9 @@ func (x *run) removals(out map[string]bool, settings bool, keepForInstall map[st
 	case out["cisplus"] && !(keepForInstall != nil && keepForInstall["cisplus"]):
 		x.restoreBFX()
 	}
+	if out[coloredMaps] && !keepForInstall[coloredMaps] {
+		x.restoreNoColors()
+	}
 	for id := range out {
 		id := id
 		x.add("forget "+id, func() error { delete(x.m.Components, id); return nil })
@@ -456,6 +459,9 @@ func (x *run) installs(chosen map[string]bool) {
 		sort.SliceStable(items, func(i, j int) bool { return items[i].Kind != "loader" && items[j].Kind == "loader" })
 		for _, it := range items {
 			x.install(c, it, &mc)
+		}
+		if c.ID == coloredMaps {
+			x.colorsOn()
 		}
 		id := id
 		x.add("record "+c.Title+" "+c.Version, func() error { x.m.Components[id] = mc; return nil })

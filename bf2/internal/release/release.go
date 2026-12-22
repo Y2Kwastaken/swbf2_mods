@@ -196,8 +196,9 @@ func sameFiles(a, b *install.Payload) bool {
 }
 
 // carried lists what a patch from version `from` has to bring: every file that is not the same in that release and in all releases
-// since (a file may have changed in a patch and changed back). Our files outside our own folders are always in it: they are small, and
-// people copy them by hand, delete them, or have another mod put its own there. So a patch puts them right.
+// since (a file may have changed in a patch and changed back). Our files outside our own folders, and our addme.script files (what the
+// menus know of our maps), are always in it: they are small, and people copy them by hand, delete them, keep old ones, or have another mod
+// put its own there. So a patch puts them right.
 func carried(p *install.Payload, past []*install.Payload, from string) []string {
 	var since []map[string]string
 	for _, old := range past {
@@ -213,7 +214,7 @@ func carried(p *install.Payload, past []*install.Payload, from string) []string 
 		for _, f := range c.Files {
 			loose[f.Path] = true
 			for _, it := range c.Items {
-				if it.Kind == "tree" && strings.HasPrefix(f.Path, it.Src+"/") {
+				if it.Kind == "tree" && strings.HasPrefix(f.Path, it.Src+"/") && !strings.HasSuffix(f.Path, "/addme.script") {
 					delete(loose, f.Path)
 				}
 			}

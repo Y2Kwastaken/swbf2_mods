@@ -29,9 +29,13 @@ before this version; `go-task release:patch -- --from 0.1` picks one. It is cumu
 version, so nobody has to install two patches in a row. It only updates what a player has installed.
 
 A file that the patch has goes in whatever is in the game now: changed, copied there by hand, deleted, or BFX installed again. Our files outside
-our own folders (DLLs, loaders, menus, BFX's patched `mission.lvl`) are in every patch for that reason. Another mod's DLL in the place of ours
-stays, with a warning. A patch changes nothing and asks for the main release only when the pack is not installed, when a file that it does *not*
-have is missing or has another size, when another mod changed BFX's `mission.lvl`, or when the installed version is older than the patch goes back.
+our own folders (DLLs, loaders, menus, BFX's patched `mission.lvl`) and the `addme.script` of our addons are in every patch for that reason.
+Another mod's DLL in the place of ours stays, with a warning. A patch changes nothing and asks for the main release only when the pack is not
+installed, when a file that it does *not* have is missing or has another size, when another mod changed BFX's `mission.lvl`, or when the installed
+version is older than the patch goes back.
+
+With Conversion Lite in the game, both kinds of release also switch the 1.3 patch's map colors on: `noColors.txt` goes to `mod_backups`, and comes
+back with an uninstall. A player who switches the colors off again after that keeps them off.
 
 The same sources give the same files on any computer and in any folder, so a mod that did not change adds nothing to a patch.
 

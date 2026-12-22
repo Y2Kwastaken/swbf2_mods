@@ -146,6 +146,10 @@ func (x *run) patch() error {
 	if len(repaired) > 0 {
 		x.say("Put right what is missing or was changed: " + few(repaired))
 	}
+	if _, ok := m.Components[coloredMaps]; ok && x.colorsOff() {
+		off := x.g.noColors()
+		changes = append(changes, change{Rel: x.rel(x.g.noColorsBackup()), Src: off}, change{Rel: x.rel(off)})
+	}
 	// (the copies for mod_backups first: they are made from files that are replaced after that)
 	first := func(c change) bool { return strings.HasPrefix(c.Rel, "mod_backups/") }
 	sort.SliceStable(changes, func(i, j int) bool {

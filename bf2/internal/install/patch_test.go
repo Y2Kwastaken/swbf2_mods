@@ -382,3 +382,53 @@ func TestCompareVersions(t *testing.T) {
 		}
 	}
 }
+
+// The 1.3 patch's switch for the colors of the map list: on with Conversion Lite, as it was without it.
+func TestMapColors(t *testing.T) {
+	off := func(g Game) string {
+		return filepath.Join(g.Root, "addon", "AAA-v1.3patch", "settings", "noColors.txt")
+	}
+	v1, v2 := listed(t, payload(t), KindMain, "1.0"), next(t)
+	full := next(t) // (patchFrom empties the other)
+	p := patchFrom(t, v1, v2)
+
+	for name, update := range map[string]func(Game){
+		"main release": func(g Game) { run_(t, g, full, ModeInstall, "cvl", "vpm") },
+		"patch":        func(g Game) { run_(t, g, p, ModePatch) },
+	} {
+		g := bare(t)
+		run_(t, g, v1, ModeInstall, "cvl", "vpm")
+		put(t, off(g), "")
+		update(g)
+		if exists(off(g)) || !exists(g.noColorsBackup()) {
+			t.Fatalf("%s: the colors are still off", name)
+		}
+		put(t, off(g), "") // the player does not want them
+		update(g)
+		if !exists(off(g)) {
+			t.Fatalf("%s: a player who switched the colors off again should keep them off", name)
+		}
+		os.Remove(off(g))
+		run_(t, g, full, ModeUninstall)
+		if !exists(off(g)) || exists(g.backups()) {
+			t.Fatalf("%s: the player's setting should be back after the uninstall", name)
+		}
+	}
+
+	// a game that is up to date already
+	g := bare(t)
+	run_(t, g, full, ModeInstall, "cvl")
+	put(t, off(g), "")
+	if plan := run_(t, g, p, ModePatch); exists(off(g)) || len(plan.Summary) != 1 {
+		t.Fatalf("the same version again should still switch the colors on: %v", plan.Summary)
+	}
+
+	// without Conversion Lite it is not our business
+	g = bare(t)
+	put(t, off(g), "")
+	run_(t, g, v1, ModeInstall, "vpm")
+	run_(t, g, p, ModePatch)
+	if !exists(off(g)) {
+		t.Fatal("the colors were switched on without Conversion Lite")
+	}
+}

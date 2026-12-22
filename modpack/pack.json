@@ -1,6 +1,6 @@
 {
 	"name": "Battlefront Plus Pack",
-	"version": "0.2.1",
+	"version": "0.2.2",
 	"parts": [
 		"modpack/parts/bfx",
 		"modpack/parts/dt2",
