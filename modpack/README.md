@@ -26,8 +26,12 @@ All of them are [Inno Setup](https://jrsoftware.org/isinfo.php) installers for W
 
 A **patch** has the whole files that differ from an older main release (`releases/`), not pieces of files. By default that is the last one
 before this version; `go-task release:patch -- --from 0.1` picks one. It is cumulative: it brings that version *and every later one* to the new
-version, so nobody has to install two patches in a row. It only updates what a player has installed. Before it changes anything it checks that
-the files it leaves alone are those it expects; if not, it changes nothing and says to get the main release.
+version, so nobody has to install two patches in a row. It only updates what a player has installed.
+
+A file that the patch has goes in whatever is in the game now: changed, copied there by hand, deleted, or BFX installed again. Our files outside
+our own folders (DLLs, loaders, menus, BFX's patched `mission.lvl`) are in every patch for that reason. Another mod's DLL in the place of ours
+stays, with a warning. A patch changes nothing and asks for the main release only when the pack is not installed, when a file that it does *not*
+have is missing or has another size, when another mod changed BFX's `mission.lvl`, or when the installed version is older than the patch goes back.
 
 The same sources give the same files on any computer and in any folder, so a mod that did not change adds nothing to a patch.
 

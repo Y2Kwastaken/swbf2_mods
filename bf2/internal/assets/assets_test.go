@@ -34,9 +34,6 @@ func TestTrim(t *testing.T) {
 	if _, err := Trim("map.lvl", file, Changes{Layers: []string{"map_tdm"}}); err == nil || !strings.Contains(err.Error(), "map_tdm") {
 		t.Error("a layer that is missing:", err)
 	}
-	if _, err := Trim("map.lvl", file, Changes{Sun: []float32{1, 0, 0, 0}}); err == nil {
-		t.Error("a sun was changed that is not there")
-	}
 }
 
 func TestVehicles(t *testing.T) {
@@ -47,5 +44,18 @@ func TestVehicles(t *testing.T) {
 	got, err := Trim("map.lvl", spot("Rep_Tank"), Changes{Vehicles: map[Vehicle]string{{"Rep", "rep_tank"}: "rep_walker"}})
 	if err != nil || !bytes.Equal(got, spot("rep_walker")) {
 		t.Errorf("%q %v", got, err)
+	}
+}
+
+// Terrain that names no detail texture gets the plain one; one that has its own keeps it.
+func TestTerrainDetail(t *testing.T) {
+	file := func(detail string) []byte {
+		return lvl.Make("ucfb", lvl.Make("tern", lvl.Make("LTEX", lvl.Z("ground")), lvl.Make("DTLX", lvl.Z(detail)), lvl.Make("PCHS", []byte{1, 2, 3, 4})))
+	}
+	for had, want := range map[string]string{"": "null_detailmap", "geo_detail": "geo_detail"} {
+		got, err := Trim("map.lvl", file(had), Changes{})
+		if err != nil || !bytes.Equal(got, file(want)) {
+			t.Errorf("%q: %q %v", had, got, err)
+		}
 	}
 }

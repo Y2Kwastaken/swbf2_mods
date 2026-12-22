@@ -32,8 +32,6 @@ class ConversionLite {
 
 	static function main() {
 		Replacements.apply(addon);
-		// Raxus Prime's sun is a point light 500 m up, and the ground was black in the game. The angle is that of the stock Yavin 4
-		addon.directionalSun(ConversionMaps.raxusPrime.file, 0.641, 0.641, -0.299, -0.299);
 		add({
 			id: Alderaan, from: ConversionPack, name: "Alderaan", map: ConversionMaps.alderaan,
 			about: "A former haven of peace and prosperity, now caught in the middle of the war. The two sides battle for a small but strategic square in the center of town.",

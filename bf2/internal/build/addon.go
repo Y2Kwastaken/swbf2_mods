@@ -305,7 +305,7 @@ func (j *job) copyFiles(a *addon, own ownFiles, data string) (lvl.Texts, error) 
 		case kind == "load":
 			b, err = assets.LoadingScreen(source, b)
 		case !f.sound:
-			c := assets.Changes{Sun: a.suns[slashes(path)]}
+			c := assets.Changes{}
 			if !f.every {
 				c.Layers = slices.Sorted(maps.Keys(f.layers))
 			}

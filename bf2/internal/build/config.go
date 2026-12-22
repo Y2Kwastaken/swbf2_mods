@@ -28,9 +28,8 @@ type addon struct {
 	texts    []lvl.Text1
 	copyFrom []string // folders with files of other mods
 	vehicles map[assets.Vehicle]string
-	suns     map[string][]float32 // by the path of the map's file, in lower case
-	later    []string             // texts that the missions read themselves
-	script   string               // the name of its script
+	later    []string // texts that the missions read themselves
+	script   string   // the name of its script
 }
 
 type gameMap struct {
@@ -119,7 +118,7 @@ func describe(scripts, script string) (*config, error) {
 	if err != nil {
 		return nil, fmt.Errorf("the project cannot be set up: %w", err)
 	}
-	c, a := &config{}, &addon{vehicles: map[assets.Vehicle]string{}, suns: map[string][]float32{}}
+	c, a := &config{}, &addon{vehicles: map[assets.Vehicle]string{}}
 	texts := map[string]string{}
 	for _, row := range rows {
 		v := append(row[1:len(row):len(row)], "", "", "", "", "", "")
@@ -234,16 +233,6 @@ func (c *config) row(a *addon, texts map[string]string, kind string, v []string)
 		a.copyFrom = append(a.copyFrom, v[0])
 	case "replace":
 		a.vehicles[assets.Vehicle{Side: v[0], Name: strings.ToLower(v[1])}] = v[2]
-	case "sun":
-		var q []float32
-		for _, x := range strings.Fields(v[1]) {
-			f, err := strconv.ParseFloat(x, 64)
-			if err != nil {
-				return err
-			}
-			q = append(q, float32(f))
-		}
-		a.suns[slashes(v[0])] = q
 	case "later":
 		a.later = append(a.later, v[0])
 	}

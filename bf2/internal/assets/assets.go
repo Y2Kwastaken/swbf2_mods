@@ -4,7 +4,7 @@
 //   - Textures hold the same picture up to three times: compressed, and again in larger formats for graphics cards from before 2000 that
 //     cannot read that. Only the first stays, as in many textures of the game itself.
 //   - Vehicle spots of a map can name other vehicles than in the original (Addon.replaceVehicle).
-//   - The sun of a map can be made a directional light (Addon.directionalSun).
+//   - Terrain without a detail texture gets the game's plain one by name, or the ground can turn black (see terrain).
 //   - Textures that every layer of a file repeats are stored once.
 package assets
 
@@ -12,7 +12,6 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"math"
 	"sort"
 	"strings"
 
@@ -26,7 +25,6 @@ type Vehicle struct{ Side, Name string }
 type Changes struct {
 	Layers   []string           // only these layers; nil: every layer
 	Vehicles map[Vehicle]string // other vehicles for a map's spots
-	Sun      []float32          // the rotation (w, x, y, z) of a directional sun
 }
 
 func compressed(format string) bool { return format == "DXT1" || format == "DXT3" || format == "DXT5" }
@@ -114,72 +112,26 @@ func world(body []byte, vehicles map[Vehicle]string) ([]byte, error) {
 	return out, nil
 }
 
-// A value in a lght chunk is: the number of the property, how many, the floats (or texts), then the size of a table of texts, and the table.
+// plainDetail is the detail texture that the game itself falls back on. It is in core.lvl, so it is there in every match.
+const plainDetail = "null_detailmap"
 
-func valueText(p []byte) string {
-	at := 9 + 4*int(p[4])
-	if at > len(p) {
-		return ""
-	}
-	return strings.ToLower(lvl.Text(p[at:]))
-}
-
-func setFloats(p []byte, floats []float32) []byte {
-	out := bytes.Clone(p[:5])
-	for _, f := range floats {
-		out = append(out, lvl.Num(math.Float32bits(f))...)
-	}
-	return append(out, p[5+4*len(floats):]...)
-}
-
-// directional is the body of a lght chunk where the global lights are directional ones, turned to a rotation, and how many changed.
-func directional(body []byte, rotation []float32) ([]byte, int, error) {
+// terrain is the body of a tern chunk that names a detail texture. When a map names none, the game takes its plain one by the address it
+// noted while it loaded the last map with terrain, and that map's memory is gone by then: the first such map of a session looks right, and
+// later ones have pure black ground. A name is looked up again for every map.
+func terrain(body []byte) ([]byte, error) {
 	parts, err := lvl.Chunks(body)
 	if err != nil {
-		return nil, 0, err
-	}
-	global := map[string]bool{}
-	for i, p := range parts {
-		if i == 0 || p.Tag != "SCOP" || lvl.U32(parts[i-1].Body, 0) != lvl.FNV("GlobalLights") {
-			continue
-		}
-		for _, v := range lvl.Whole(p.Body) {
-			if k := lvl.U32(v.Body, 0); (k == lvl.FNV("Light1") || k == lvl.FNV("Light2")) && valueText(v.Body) != "" {
-				global[valueText(v.Body)] = true
-			}
-		}
+		return nil, err
 	}
 	var out []byte
-	changed := 0
-	for i, p := range parts {
+	for _, p := range parts {
 		b := p.Body
-		if i > 0 && p.Tag == "SCOP" && global[valueText(parts[i-1].Body)] {
-			inside, err := lvl.Chunks(b)
-			if err != nil {
-				return nil, 0, err
-			}
-			kind, turn := -1, -1
-			for n, v := range inside {
-				switch k := lvl.U32(v.Body, 0); {
-				case k == lvl.FNV("Type") && kind < 0:
-					kind = n
-				case k == lvl.FNV("Rotation") && turn < 0:
-					turn = n
-				}
-			}
-			if kind >= 0 && turn >= 0 && math.Float32frombits(lvl.U32(inside[kind].Body, 5)) != 1 {
-				inside[kind].Body = setFloats(inside[kind].Body, []float32{1})
-				inside[turn].Body = setFloats(inside[turn].Body, rotation)
-				b = nil
-				for _, v := range inside {
-					b = append(b, lvl.Make(v.Tag, v.Body)...)
-				}
-				changed++
-			}
+		if p.Tag == "DTLX" && lvl.Text(b) == "" {
+			b = lvl.Z(plainDetail)
 		}
 		out = append(out, lvl.Make(p.Tag, b)...)
 	}
-	return out, changed, nil
+	return out, nil
 }
 
 func (c Changes) chunk(p lvl.Chunk) ([]byte, error) {
@@ -189,6 +141,8 @@ func (c Changes) chunk(p lvl.Chunk) ([]byte, error) {
 		b, err = Texture(b, "")
 	case p.Tag == "wrld" && len(c.Vehicles) > 0:
 		b, err = world(b, c.Vehicles)
+	case p.Tag == "tern":
+		b, err = terrain(b)
 	}
 	return lvl.Make(p.Tag, b), err
 }
@@ -212,16 +166,8 @@ func Trim(source string, file []byte, c Changes) ([]byte, error) {
 	}
 	var base [][]byte
 	var layers []layer
-	turned := 0
 	for _, p := range top {
 		if p.Tag != "lvl_" {
-			if p.Tag == "lght" && c.Sun != nil {
-				b, n, err := directional(p.Body, c.Sun)
-				if err != nil {
-					return fail(err)
-				}
-				p.Body, turned = b, turned+n
-			}
 			b, err := c.chunk(p)
 			if err != nil {
 				return fail(err)
@@ -246,9 +192,6 @@ func Trim(source string, file []byte, c Changes) ([]byte, error) {
 			l.parts = append(l.parts, b)
 		}
 		layers = append(layers, l)
-	}
-	if c.Sun != nil && turned == 0 {
-		return fail(errors.New("no global light to make directional"))
 	}
 	for _, l := range layers {
 		delete(wanted, l.name)

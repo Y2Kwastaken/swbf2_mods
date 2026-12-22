@@ -199,14 +199,18 @@ are the globals `gSelectedTextColor`, `gUnselectedTextColor`, `gTitleTextColor` 
   has to leave those keys out of its `core.lvl` and read them in each mission: `bfxlib.MixedAddon`.
 - `AddDownloadableContent` for a mission that needs a missing addon must not run, or the player picks a mission that crashes. Here
   each mission has `needs()`, and `addme` checks that those addons' `mission.lvl` exist.
-- A map's color in the list is `.color({red, green, blue})` in `bf2lib`. In use: orange other addons, yellow Dark Times II, red
+- A map's color in the list is `.color({red, green, blue})` in `bf2lib`. The 1.3 patch's `shell.lvl` draws it. **Orange (255, 128, 0) is what every addon map gets without a color**, or with all colors
+  switched off: `addon/AAA-v1.3patch/settings/noColors.txt` exists (an option in the 1.3 patch's installer). It is a setting of each PC. In use: orange other addons, yellow Dark Times II, red
   picked, green and light blue Conversion Lite.
 - Change only what you need. A mission that reads another addon's world in place needs no copy of it, and must not ship
   other people's files.
 
-- A map's global lights (`Light1`, `Light2` in its `lght` chunk) have to be directional ones (`Type` 1; 2 is a point light, 3 a spot). The Conversion Pack's Raxus
-  Prime names a point light, and its ground is flat black in the game. `addon.directionalSun(file, w, x, y, z)` changes it in the copy. Not yet seen in the game
-  whether that cures the ground; the pack's `AB1`, `GRN` and `TA1` maps name a spot light and were left alone.
+- **Pure black ground** is a bug of the game that depends on the maps played before. A map's `tern` chunk names one detail texture (`DTLX`).
+  When that is empty, the game uses its plain one (`null_detailmap`, in `core.lvl`) by the address it noted while it loaded the last map with
+  terrain, which is freed by then. So the first such map after starting the game looks right, and one played after a BFX or stock map with
+  terrain is black. Seen and cured in the real game on 2026-12-21: Raxus Prime, Methlyn, Concord Dawn, Haruun Kal, and a corner of Alderaan. The build
+  (`terrain` in `bf2/internal/assets`) writes `null_detailmap` into every copied map that names none. A new map from the Mod Tools should name a detail texture.
+- The type of a map's global light (`lght`: 1 directional, 2 point, 3 spot) has nothing to do with it, although the game only counts type 1 as the sun.
 
 ### Vehicles
 
@@ -351,6 +355,11 @@ Lua state.
   global `gHandleMouse(gCurPopup or gCurScreenTable, x, y)` every frame, in pixels, followed by `Input_Accept`. (The
   screen's own `HandleMouse` alone is not enough.) Compare that log between two builds. Fade-in times of text are random
   in a match, and so are bots' names.
+- **The real game, off screen**: `bf2/bin/bf2 lab setup` makes a throwaway copy of the installed game in `build/lab` with its own Wine folder, no network and no
+  Steam. `bf2 lab play pol1a_con CRAXa_con` plays missions one after another in one run and takes a picture of each, about 6 seconds a map. Play a
+  map alone *and* after others: that shows what an earlier map does to a later one. Use it for how a map looks or loads, before calling something
+  fixed (a guess about Raxus Prime's sun was released as a fix without it). It stays on the team page, where bots already play. To try a build, put it into
+  `build/lab/GameData`. To take the player's place, or for online play, somebody has to play.
 - Under gamescope, `gamescopectl screenshot file.png` takes pictures and `xdotool` works on its display (`DISPLAY` of the game's process, such as
   `:2`): `keydown`, wait 0.15 seconds, `keyup`. Mouse events did not reach the game.
 - Space, Enter, Esc or a click skip the logos at the start. The first page (the rating, 5 seconds) cannot be skipped.

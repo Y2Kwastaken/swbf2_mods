@@ -170,17 +170,11 @@ func TestPatchRefusals(t *testing.T) {
 
 	installed := func() Game { g := bare(t); run_(t, g, v1, ModeInstall, all...); return g }
 	g := installed()
-	put(t, filepath.Join(g.Root, "data/_lvl_pc/bfx_cis_plus.lvl"), "changed by hand")
-	refused("a file the patch replaces was changed", g)
-	g = installed()
 	os.Remove(filepath.Join(g.Root, "addon/CVL/addme.script"))
 	refused("a file the patch does not replace is missing", g)
 	g = installed()
 	put(t, filepath.Join(g.Root, "addon/BDT/addme.script"), "cut")
 	refused("a file the patch does not replace has another size", g)
-	g = installed()
-	os.Remove(filepath.Join(g.Root, "mod_backups/BFX_mission.lvl"))
-	refused("no copy of BFX's own mission.lvl", g)
 	g = installed()
 	put(t, filepath.Join(g.Root, "addon/BFX/data/_LVL_PC/mission.lvl"), "another mod's missions")
 	refused("BFX's mission.lvl was changed by another mod", g)
@@ -192,6 +186,75 @@ func TestPatchRefusals(t *testing.T) {
 	g = bare(t)
 	run_(t, g, old, ModeInstall, all...)
 	refused("too old", g)
+}
+
+// What the patch has goes in, whatever happened to the file in the game since the install.
+func TestPatchRepairs(t *testing.T) {
+	v1, v2 := listed(t, payload(t), KindMain, "1.0"), next(t)
+	want := bare(t)
+	run_(t, want, v2, ModeInstall, all...)
+	p := patchFrom(t, v1, v2)
+	const mission, backup = "addon/BFX/data/_LVL_PC/mission.lvl", "mod_backups/BFX_mission.lvl"
+	cases := map[string]struct {
+		spoil func(g Game)
+		says  string
+	}{
+		"changed by hand":     {func(g Game) { put(t, filepath.Join(g.Root, "data/_lvl_pc/bfx_cis_plus.lvl"), "changed by hand") }, "Put right"},
+		"deleted":             {func(g Game) { os.Remove(filepath.Join(g.Root, "data/_lvl_pc/bfx_cis_plus.lvl")) }, "Put right"},
+		"already new":         {func(g Game) { put(t, filepath.Join(g.Root, "data/_lvl_pc/bfx_cis_plus.lvl"), "CIS PLUS, better") }, ""},
+		"BFX installed again": {func(g Game) { put(t, filepath.Join(g.Root, mission), bfxOriginal) }, "Put right"},
+		"BFX installed again, no copy": {func(g Game) {
+			put(t, filepath.Join(g.Root, mission), bfxOriginal)
+			os.RemoveAll(filepath.Join(g.Root, "mod_backups"))
+		}, "Put right"},
+		"a file that is gone in the new version was changed": {func(g Game) { put(t, filepath.Join(g.Root, "addon/CVL/data/_LVL_PC/core.lvl"), "?") }, ""},
+		"a loader deleted": {func(g Game) { os.Remove(filepath.Join(g.Root, "data/_lvl_pc/custom_gc_12.lvl")) }, "Put right"},
+	}
+	for name, c := range cases {
+		g := bare(t)
+		run_(t, g, v1, ModeInstall, all...)
+		c.spoil(g)
+		plan := run_(t, g, p, ModePatch)
+		a, b := snapshot(t, want), snapshot(t, g)
+		delete(a, manifestName)
+		delete(b, manifestName)
+		same(t, a, b, name)
+		if !strings.Contains(strings.Join(plan.Summary, "\n"), c.says) {
+			t.Errorf("%s: should say %q: %v", name, c.says, plan.Summary)
+		}
+		run_(t, g, v2, ModeUninstall)
+		same(t, snapshot(t, bare(t)), snapshot(t, g), name+", then uninstalled")
+	}
+
+	// our mission.lvl without a copy of the original: patched all the same, with a warning
+	g := bare(t)
+	run_(t, g, v1, ModeInstall, all...)
+	os.Remove(filepath.Join(g.Root, backup))
+	plan := run_(t, g, p, ModePatch)
+	if b, _ := os.ReadFile(filepath.Join(g.Root, mission)); string(b) != bfxPatched+" and more" || len(plan.Warnings) != 1 {
+		t.Errorf("no copy of the original: %q, %v", b, plan.Warnings)
+	}
+}
+
+// Another mod's file in the place of ours stays, and the rest is patched.
+func TestPatchLeavesOtherModsAlone(t *testing.T) {
+	v1, v2 := listed(t, payload(t), KindMain, "1.0"), next(t)
+	p := patchFrom(t, v1, v2)
+	g := bare(t)
+	run_(t, g, v1, ModeInstall, all...)
+	put(t, filepath.Join(g.Root, "dsound.dll"), "MZ another mod's sound")
+	put(t, filepath.Join(g.Root, "data/_lvl_pc/custom_gc_12.lvl"), "another mod's script")
+	plan := run_(t, g, p, ModePatch)
+	for f, want := range map[string]string{"dsound.dll": "MZ another mod's sound", "data/_lvl_pc/custom_gc_12.lvl": "another mod's script",
+		"data/_lvl_pc/custom_gc_13.lvl": "loader 2 vpm_LoaderSlot", "data/_lvl_pc/bfx_cis_plus.lvl": "CIS PLUS, better"} {
+		if b, _ := os.ReadFile(filepath.Join(g.Root, f)); string(b) != want {
+			t.Errorf("%s is %q", f, b)
+		}
+	}
+	m, _ := ReadManifest(g)
+	if l := m.Components["vpm"].Loaders; len(l) != 1 || l[0] != "custom_gc_13.lvl" || len(m.Components["netfix"].Files) != 0 || len(plan.Warnings) != 2 {
+		t.Errorf("the record: %v %v, warnings %v", l, m.Components["netfix"].Files, plan.Warnings)
+	}
 }
 
 // One mod installed by itself is not the pack.

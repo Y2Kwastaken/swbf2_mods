@@ -130,10 +130,15 @@ tasks:
   bf2:
     desc: The program that does the Battlefront II work
     run: once
-    sources: [bf2/go.mod, "bf2/**/*.go", "bf2/**/*.lua", {exclude: "bf2/**/*_test.go"}]
+    sources: [bf2/go.mod, "bf2/**/*.go", "bf2/**/*.lua", "bf2/**/*.sh", {exclude: "bf2/**/*_test.go"}]
     generates: [bf2/bin/bf2]
     dir: '{{.TASKFILE_DIR}}'
     cmd: cd bf2 && go build -o bin/bf2 ./cmd/bf2
+
+  lab:
+    desc: 'The real game in a throwaway copy, off screen, with pictures: task lab -- setup, task lab -- play pol1a_con CRAXa_con'
+    deps: [bf2]
+    cmd: '{{.BF2}} lab {{.CLI_ARGS}}'
 
   test:
     desc: The tests of the install rules and the tools

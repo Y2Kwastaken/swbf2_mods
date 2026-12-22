@@ -1,0 +1,15 @@
+# run.sh <lab folder> <Proton> <folder for sockets>: the copy of the game, off screen, in its own space (no network, own /tmp, everything ends with it)
+lab=$1 proton=$2 files=$2/files
+unset WAYLAND_DISPLAY DISPLAY DBUS_SESSION_BUS_ADDRESS PULSE_SERVER
+export HOME=$lab/home XDG_RUNTIME_DIR=$3 WINEPREFIX=$lab/wine/pfx WINEDEBUG=warn+debugstr,err+all
+export WINEDLLPATH=$files/lib/vkd3d:$files/lib/wine PATH=$files/bin:$PATH
+export LD_LIBRARY_PATH=$files/lib64:$files/lib:$files/lib/x86_64-linux-gnu:$files/lib/i386-linux-gnu
+# (no Steam: with the number the game does not try to start it, sees that it is not running, and plays offline)
+export SteamAppId=6060 SteamGameId=6060
+export WINEDLLOVERRIDES="dsound=n,b;d3d9,dxgi,d3d11=n;lsteamclient,steamclient,steamclient64,winebth.sys,winemenubuilder.exe=d"
+mkdir -p "$HOME"
+cd "$lab/GameData" || exit 1
+echo 6060 > steam_appid.txt
+exec unshare -rnm --pid --fork --kill-child --mount-proc bash -c '
+mount -t tmpfs tmpfs /tmp/.X11-unix && chmod 1777 /tmp/.X11-unix
+exec gamescope --backend headless -W 1280 -H 720 -- wine BattlefrontII.exe /win /resolution 1280 720'

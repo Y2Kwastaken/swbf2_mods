@@ -8,7 +8,9 @@ import (
 
 	"bf2/internal/build"
 	"bf2/internal/installcmd"
+	"bf2/internal/lab"
 	"bf2/internal/lift"
+	"bf2/internal/modtools"
 	"bf2/internal/names"
 	"bf2/internal/release"
 	"bf2/internal/repo"
@@ -34,7 +36,7 @@ const packUsage = `
 `
 
 func usageText() string {
-	return usage + show.Usage + names.Usage + lift.Usage + packUsage + installcmd.Usage
+	return usage + show.Usage + names.Usage + lift.Usage + lab.Usage + packUsage + installcmd.Usage
 }
 
 func buildMods(names []string, check bool) error {
@@ -66,6 +68,8 @@ func look(command string, args []string) error {
 	switch command {
 	case "show":
 		return show.Run(args, r.ModTools(), os.Stdout)
+	case "lab":
+		return lab.Lab{Folder: r.Path("build", "lab"), Game: r.Setting("SWBF2_GAMEDATA"), Tools: modtools.Tools{Folder: r.ModTools(), Log: os.Stdout}, Out: os.Stdout}.Run(args)
 	case "lift":
 		return lift.Run(args, r.ModTools(), r.Setting("SWBF2_GAMEDATA"), os.Stdout)
 	}
@@ -86,7 +90,7 @@ func main() {
 		err = release.Local(command, args)
 	case "release":
 		err = release.Run(args)
-	case "show", "names", "lift":
+	case "show", "names", "lift", "lab":
 		err = look(command, args)
 	case "pack":
 		os.Exit(installcmd.Run(args, os.Stdout, os.Stderr))

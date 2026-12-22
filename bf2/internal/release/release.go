@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 
 	"bf2/internal/install"
 	"bf2/internal/repo"
@@ -195,7 +196,8 @@ func sameFiles(a, b *install.Payload) bool {
 }
 
 // carried lists what a patch from version `from` has to bring: every file that is not the same in that release and in all releases
-// since (a file may have changed in a patch and changed back).
+// since (a file may have changed in a patch and changed back). Our files outside our own folders are always in it: they are small, and
+// people copy them by hand, delete them, or have another mod put its own there. So a patch puts them right.
 func carried(p *install.Payload, past []*install.Payload, from string) []string {
 	var since []map[string]string
 	for _, old := range past {
@@ -203,8 +205,26 @@ func carried(p *install.Payload, past []*install.Payload, from string) []string 
 			since = append(since, shas(old))
 		}
 	}
+	loose := map[string]bool{}
+	for _, c := range p.Components {
+		if c.Provides != "" {
+			continue // (other people's mods)
+		}
+		for _, f := range c.Files {
+			loose[f.Path] = true
+			for _, it := range c.Items {
+				if it.Kind == "tree" && strings.HasPrefix(f.Path, it.Src+"/") {
+					delete(loose, f.Path)
+				}
+			}
+		}
+	}
 	var out []string
 	for path, sha := range shas(p) {
+		if loose[path] {
+			out = append(out, path)
+			continue
+		}
 		for _, old := range since {
 			if old[path] != sha {
 				out = append(out, path)
@@ -250,7 +270,7 @@ func (r Repo) patchRelease(from string) error {
 	}
 	full := p.Dir
 	p.Kind, p.Carried, p.Dir = install.KindPatch, carried(p, past, base.Version), r.build("patch")
-	if len(p.Carried) == 0 {
+	if sameFiles(p, base) {
 		return fmt.Errorf("nothing has changed since %s", base.Version)
 	}
 	if err := os.RemoveAll(p.Dir); err != nil {

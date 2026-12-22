@@ -28,8 +28,9 @@ type wantedFile struct {
 	item Item
 }
 
-// patch brings the components that are installed to the payload's version. It reads the record of the last install, not the game: what
-// differs between the two versions is replaced, and first every such file has to be the one that was installed.
+// patch brings the components that are installed to the payload's version. The record of the last install says which those are. A file that
+// the patch has is put in whatever is there now (changed by hand, deleted, or put back by another installer): only a file that is wrong and
+// that the patch does not have takes the main release.
 func (x *run) patch() error {
 	m, installed := x.r.Manifest, x.r.InstalledVersion // (m's own version is the new one already)
 	if m == nil || len(m.Components) == 0 || installed == "" {
@@ -39,7 +40,7 @@ func (x *run) patch() error {
 		return fmt.Errorf("version %s of the pack is installed, which is newer than this patch (%s): there is nothing to do", installed, x.p.Version)
 	}
 	var changes []change
-	var trouble, tooOld []string
+	var trouble, tooOld, repaired []string
 	next := map[string]ManifestComponent{}
 	patchedRels := map[string]bool{} // files of one component that another one replaces (BFX's mission.lvl)
 	for id := range m.Components {
@@ -56,11 +57,11 @@ func (x *run) patch() error {
 		if !ok {
 			continue
 		}
-		want, warnings, err := x.wanted(&c, old)
+		want, theirs, err := x.wanted(&c, old, &changes)
 		if err != nil {
 			return err
 		}
-		mc := ManifestComponent{Version: c.Version, Files: map[string]string{}, Loaders: old.Loaders, Patch: old.Patch}
+		mc := ManifestComponent{Version: c.Version, Files: map[string]string{}, Patch: old.Patch}
 		had := map[string]string{} // lower case path -> path in the record
 		for rel := range old.Files {
 			had[strings.ToLower(rel)] = rel
@@ -74,22 +75,25 @@ func (x *run) patch() error {
 			if w.item.Kind == "patch" {
 				mc.Patch = w.item.Addon
 			}
-			if w.item.Kind == "loader" && rec == "" {
-				mc.Loaders = append(append([]string{}, mc.Loaders...), filepath.Base(w.rel))
+			if w.item.Kind == "loader" {
+				mc.Loaders = append(mc.Loaders, filepath.Base(w.rel))
 			}
 			under := w.item.Kind != "patch" && patchedRels[key] // the copy in the game is another component's
 			disk := ci(x.g.Root, w.rel)
-			if rec != "" && old.Files[rec] == w.file.Sha {
-				if !exists(disk) || (!under && fileSize(disk) != w.file.Size) {
-					trouble = append(trouble, w.rel)
-				}
+			has := x.p.carries(w.src) && (x.o.DryRun || exists(x.p.src(w.src)))
+			same := rec != "" && old.Files[rec] == w.file.Sha // in both versions
+			if same && under {
 				continue
+			}
+			if same && exists(disk) && fileSize(disk) == w.file.Size && !has {
+				continue // (its hash is not looked at: these are hundreds of MB)
 			}
 			if under {
 				tooOld = append(tooOld, w.rel) // (its original is not in the game to be replaced, only in mod_backups)
 				continue
 			}
-			changed = true
+			changed = changed || !same
+			altered := rec != "" // or gone
 			if exists(disk) {
 				sha, err := sha256File(disk)
 				if err != nil {
@@ -98,32 +102,28 @@ func (x *run) patch() error {
 				if sha == w.file.Sha {
 					continue
 				}
-				if rec == "" || sha != old.Files[rec] {
-					trouble = append(trouble, w.rel)
-					continue
+				altered = rec == "" || sha != old.Files[rec]
+			}
+			switch {
+			case has:
+				if altered && rec != "" {
+					repaired = append(repaired, w.rel)
 				}
-			} else if rec != "" {
+				changes = append(changes, change{Rel: x.rel(disk), Src: x.p.src(w.src), Sha: w.file.Sha})
+			case altered:
 				trouble = append(trouble, w.rel)
-				continue
-			}
-			src := x.p.src(w.src)
-			if !exists(src) && !x.o.DryRun {
+			default:
 				tooOld = append(tooOld, w.rel)
-				continue
-			} else if x.o.DryRun && !x.p.carries(w.src) {
-				tooOld = append(tooOld, w.rel)
-				continue
 			}
-			changes = append(changes, change{Rel: x.rel(disk), Src: src, Sha: w.file.Sha})
 		}
 		for _, rel := range had { // no longer part of the component
 			changed = true
 			disk := ci(x.g.Root, rel)
-			if !exists(disk) {
+			if !exists(disk) || theirs[strings.ToLower(rel)] {
 				continue
 			}
-			if sha, err := sha256File(disk); err != nil || sha != old.Files[rel] {
-				trouble = append(trouble, rel)
+			if sha, err := sha256File(disk); (err != nil || sha != old.Files[rel]) && !c.owns(rel) {
+				x.warn(rel + " is not the pack's any more: left alone")
 				continue
 			}
 			changes = append(changes, change{Rel: x.rel(disk)})
@@ -136,7 +136,6 @@ func (x *run) patch() error {
 				x.say("Update " + c.Title)
 			}
 		}
-		x.plan.Warnings = append(x.plan.Warnings, warnings...)
 	}
 	if len(trouble) > 0 {
 		return &NeedMain{fmt.Sprintf("These files of the pack are missing, or something else changed them: %s.", few(trouble))}
@@ -144,12 +143,24 @@ func (x *run) patch() error {
 	if len(tooOld) > 0 {
 		return &NeedMain{fmt.Sprintf("Version %s of the pack is too old for this patch.", installed)}
 	}
-	sort.SliceStable(changes, func(i, j int) bool { return changes[i].Rel < changes[j].Rel })
+	if len(repaired) > 0 {
+		x.say("Put right what is missing or was changed: " + few(repaired))
+	}
+	// (the copies for mod_backups first: they are made from files that are replaced after that)
+	first := func(c change) bool { return strings.HasPrefix(c.Rel, "mod_backups/") }
+	sort.SliceStable(changes, func(i, j int) bool {
+		if a, b := first(changes[i]), first(changes[j]); a != b {
+			return a
+		}
+		return changes[i].Rel < changes[j].Rel
+	})
 	if len(changes) == 0 && installed == x.p.Version {
 		x.say("Everything is up to date already")
 		return nil
 	}
-	x.plan.Summary = append([]string{fmt.Sprintf("Update the pack from %s to %s", installed, x.p.Version)}, x.plan.Summary...)
+	if installed != x.p.Version {
+		x.plan.Summary = append([]string{fmt.Sprintf("Update the pack from %s to %s", installed, x.p.Version)}, x.plan.Summary...)
+	}
 	for id, mc := range next {
 		x.m.Components[id] = mc
 	}
@@ -200,10 +211,21 @@ func (x *run) missionRel(addon string) string {
 	return x.rel(path)
 }
 
-// wanted lists the files a component has in the payload's version, where they are in this game.
-func (x *run) wanted(c *Component, old ManifestComponent) ([]wantedFile, []string, error) {
+// owns says whether a path is in a folder that is all the component's.
+func (c *Component) owns(rel string) bool {
+	for _, it := range c.Items {
+		if it.Kind == "tree" && strings.HasPrefix(strings.ToLower(rel), strings.ToLower(it.Dest)+"/") {
+			return true
+		}
+	}
+	return false
+}
+
+// wanted lists the files a component has in the payload's version, where they are in this game, and the paths (lower case) that another
+// mod's file has now. A copy of BFX's own mission.lvl that has to be made goes to the changes.
+func (x *run) wanted(c *Component, old ManifestComponent, changes *[]change) ([]wantedFile, map[string]bool, error) {
 	var out []wantedFile
-	var warnings []string
+	theirs := map[string]bool{}
 	add := func(rel, src string, it Item) error {
 		f, ok := x.p.files[src]
 		if !ok {
@@ -212,21 +234,13 @@ func (x *run) wanted(c *Component, old ManifestComponent) ([]wantedFile, []strin
 		out = append(out, wantedFile{rel, src, f, it})
 		return nil
 	}
-	recorded := func(rel string) bool {
-		for r := range old.Files {
-			if strings.EqualFold(r, rel) {
-				return true
-			}
-		}
-		return false
-	}
 	for _, it := range c.Items {
 		var err error
 		switch it.Kind {
 		case "file":
 			disk := ci(x.g.Root, it.Dest)
-			if len(it.Marker) > 0 && !recorded(it.Dest) && exists(disk) && !fileHas(disk, 8<<20, it.Marker...) {
-				warnings = append(warnings, it.Dest+" is another mod's: left alone, "+c.Title+" is not complete")
+			if len(it.Marker) > 0 && exists(disk) && !fileHas(disk, 8<<20, it.Marker...) { // (there is a warning about it already)
+				theirs[strings.ToLower(it.Dest)] = true
 				continue
 			}
 			err = add(it.Dest, it.Src, it)
@@ -239,7 +253,9 @@ func (x *run) wanted(c *Component, old ManifestComponent) ([]wantedFile, []strin
 		case "loader":
 			name := ""
 			for _, l := range old.Loaders {
-				if strings.HasPrefix(l, it.LoaderKind+"_") {
+				// (when another mod has taken the number meanwhile, ours goes to the next one that is free)
+				disk := ci(x.g.lvl(), l)
+				if strings.HasPrefix(l, it.LoaderKind+"_") && (!exists(disk) || fileHas(disk, loaderMaxSize, it.Marker...)) {
 					name = l
 				}
 			}
@@ -254,8 +270,22 @@ func (x *run) wanted(c *Component, old ManifestComponent) ([]wantedFile, []strin
 			if rel == "" {
 				return nil, nil, &NeedMain{fmt.Sprintf("addon/%s is not in the game any more.", it.Addon)}
 			}
-			if sha, _ := sha256File(filepath.Join(x.g.backups(), it.Addon+"_mission.lvl")); sha != it.OriginalSha {
-				return nil, nil, &NeedMain{fmt.Sprintf("The copy of %s's own mission.lvl in mod_backups is missing or not the right one.", it.Addon)}
+			disk := ci(x.g.Root, rel)
+			sha, err := sha256File(disk)
+			if err != nil {
+				return nil, nil, err
+			}
+			original := sha == it.OriginalSha // (somebody installed the addon again)
+			if !original && !it.isOurs(sha) && recordedPatch(x.g, it.Addon) != sha {
+				return nil, nil, &NeedMain{fmt.Sprintf("addon/%s/mission.lvl is not the pack's, and not %s's own either: another mod changed it.", it.Addon, it.Addon)}
+			}
+			backup := filepath.Join(x.g.backups(), it.Addon+"_mission.lvl")
+			if kept, _ := sha256File(backup); kept != it.OriginalSha {
+				if original {
+					*changes = append(*changes, change{Rel: x.rel(backup), Src: disk, Sha: sha})
+				} else {
+					x.warn(fmt.Sprintf("The copy of %s's own mission.lvl in mod_backups is gone, so taking the pack out cannot put it back.", it.Addon))
+				}
 			}
 			err = add(rel, it.Src, it)
 		}
@@ -263,7 +293,7 @@ func (x *run) wanted(c *Component, old ManifestComponent) ([]wantedFile, []strin
 			return nil, nil, err
 		}
 	}
-	return out, warnings, nil
+	return out, theirs, nil
 }
 
 // few names some of a list.
