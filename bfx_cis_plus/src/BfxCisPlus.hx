@@ -1,3 +1,4 @@
+import bf2lib.ModInfo;
 import bf2lib.ScriptMod;
 import bf2lib.Types;
 import bfxlib.names.BfxCis;
@@ -8,7 +9,7 @@ import bfxlib.names.BfxSides;
 /** BFX CIS Plus: the Separatists of Battlefront Extreme 2.2, on a level with the other armies (research/bfx-cis-*.md). **/
 class BfxCisPlus {
 	static function main() {
-		final mod = new ScriptMod("bfx_cis_plus", {title: "BFX CIS Plus", version: "1.2.1"});
+		final mod = new ScriptMod("bfx_cis_plus", {title: "BFX CIS Plus", version: ModInfo.version()});
 		stats(mod);
 		guns(mod);
 		droideka(mod);
@@ -108,7 +109,7 @@ class BfxCisPlus {
 	}
 
 	/** The BX droids: a commando with a burst rifle and a fast knife, and a captain with a carbine and a vibrosword. Models, textures and
-		animations are the source files in `assets/bx/` (lifted from Battlefront Redux by `assets/make_bx.py`); everything else
+		animations are the source files in `assets/bx/` (lifted from Battlefront Redux with `assets/bx.json`); everything else
 		about them is here. The parents are BFX's own, so they play at BFX's scale. **/
 	static function bxUnits(mod:ScriptMod) {
 		final bx:SideFile<BxUnits, NoUnits, NoUnits> = mod.pack("bx", BfxSides.cis);
@@ -132,7 +133,7 @@ class BfxCisPlus {
 			prop("MinRange", 0), prop("OptimalRange", 32), prop("MaxRange", 80),
 			prop("FlashColor", "255 249 169 255"), prop("FlashLightColor", "255 249 169 175")].concat(rifleSounds), "BX Burst Rifle");
 		// BFX's knife, faster: the stab lands after 0.3 s (0.5), the next can follow 0.3 s later (0.5), the heavy one charges for 0.5 s (0.8), and
-		// both take less energy (20 and 60). The damage is BFX's, 350 and 800. The movement is 25 frames for 41, see STABS in assets/make_bx.py
+		// both take less energy (20 and 60). The damage is BFX's, 350 and 800. The movement is 25 frames for 41, see "faster" in assets/bx.json
 		mod.weapon(bx, "cis_weap_inf_bx_knife", "com_weap_melee_attack", [
 			prop("InitialSalvoDelay", 0.3), prop("ShotDelay", 0.3), prop("ReloadTime", 0.2), prop("MaxPressedTime", 0.7),
 			prop("OrdnanceName", "com_weap_melee_ord"), prop("EnergyDrain", 15.0), prop("NEXTCHARGE", 0.5),

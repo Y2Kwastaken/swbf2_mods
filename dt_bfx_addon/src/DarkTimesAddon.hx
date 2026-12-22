@@ -1,3 +1,4 @@
+import bf2lib.ModInfo;
 import bf2lib.Types.Color;
 import DarkTimesNames;
 import bfxlib.BfxAddon;
@@ -10,7 +11,7 @@ class DarkTimesAddon {
 	static function main() {
 		final addon = new BfxAddon(AddonId.BfxForDarkTimes, {
 			title: "BFX for Dark Times",
-			version: "0.2.1",
+			version: ModInfo.version(),
 			needs: [AddonId.DarkTimes],
 		});
 

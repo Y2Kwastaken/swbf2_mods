@@ -2,7 +2,7 @@ package bf2lib.names;
 
 import bf2lib.Types;
 
-// Written by bf2_tools/gen_names.py
+// Written by `bf2 names write`
 /** Units in SIDE\jed.lvl **/
 enum abstract Jed(String) to String {
 	/** Jedi Padawan **/

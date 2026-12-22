@@ -2,7 +2,7 @@ package bfxlib.names;
 
 import bf2lib.Types;
 
-// Written by bf2_tools/gen_names.py
+// Written by `bf2 names write`
 /** Weapons in SIDE\BFX\rep.lvl **/
 enum abstract BfxRepWeapons(String) to String {
 	/** Particle Cannons **/

@@ -1,0 +1,28 @@
+{
+	"id": "vpm",
+	"title": "Vanilla Plus Menus",
+	"version": "1.0",
+	"about": "Better menus that fit a wide screen, a smaller in-game HUD if you want one, and a settings page.",
+	"needs": [
+		"patch13"
+	],
+	"kind": "menus",
+	"output": "haxe/build/out",
+	"dll": "dinput8.dll",
+	"dllMarker": [
+		"vpm_SaveSettings",
+		"vpm_LoadSettings"
+	],
+	"loaderMarker": [
+		"vpm_LoaderSlot",
+		"vpm_SaveSettings"
+	],
+	"compile": {
+		"sources": [
+			"src/dll/vpm_dinput8.c"
+		],
+		"flags": [
+			"-Wl,--kill-at"
+		]
+	}
+}

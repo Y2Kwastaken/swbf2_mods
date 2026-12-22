@@ -1,0 +1,14 @@
+{
+	"id": "cvl",
+	"title": "Conversion Lite",
+	"version": "0.3.2",
+	"about": "21 extra maps from the Conversion Pack. They play in the normal eras, and in the Battlefront Extreme eras if you have it.",
+	"needs": [
+		"patch13"
+	],
+	"wants": [
+		"bfx"
+	],
+	"kind": "addon",
+	"output": "build/addon/CVL"
+}

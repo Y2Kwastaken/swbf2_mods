@@ -1,4 +1,4 @@
-# The test mod's one script. Built by ./build.py
+# The test mod's one script. Built by the Taskfile at the root of the repo
 --class-path ../../lib
 --class-path src
 --main WeaponTest

@@ -1,4 +1,4 @@
-# The mod's one script. Built by ../bf2_haxe/build.py
+# The mod's one script. Built by the Taskfile at the root of the repo
 --class-path ../bf2_haxe/lib
 --class-path src
 --main LastStand

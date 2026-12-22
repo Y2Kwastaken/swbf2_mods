@@ -45,7 +45,7 @@ Values are in meters and seconds.
   waits for that.
 - **Soldiers already alive** most likely keep their old values; the ones that spawn afterwards get the new ones. At the
   start of a match nobody has spawned.
-- **Parents:** a call changes the one class. Changing every soldier means one call per class. `gen_names.py` has the
+- **Parents:** a call changes the one class. Changing every soldier means one call per class. `bf2 names write` has the
   class names for `bf2lib` and `bfxlib`.
 - **Typing:** `Game.SetClassProperty(unit:String, property:String, value:PropertyValue)` takes any text name. Typed names
   would belong in `Types.hx`.

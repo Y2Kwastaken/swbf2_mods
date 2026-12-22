@@ -1,0 +1,13 @@
+{
+	"id": "bdx",
+	"title": "BFX for Dark Times",
+	"version": "0.2.1",
+	"about": "Battlefront Extreme's armies on 13 Dark Times II maps.",
+	"needs": [
+		"patch13",
+		"bfx",
+		"dt2"
+	],
+	"kind": "addon",
+	"output": "build/addon/BDX"
+}

@@ -1,0 +1,13 @@
+{
+	"id": "weapon",
+	"title": "Weapon Test",
+	"version": "0.2",
+	"needs": [
+		"patch13"
+	],
+	"kind": "match",
+	"output": "build/out",
+	"loaderMarker": [
+		"weapon_test_LoaderSlot"
+	]
+}

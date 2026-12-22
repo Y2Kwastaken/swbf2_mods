@@ -50,7 +50,7 @@ A needs no models or textures, so nothing of BFX's is shipped. Start with it.
 
 ## Built so far (December 19, 2026)
 
-Method A, as `bf2_haxe/examples/weapon` with `bf2lib.ScriptMod` / `Match` and `bf2_tools/weapons.py` (first as a separate `matchlib`, `guns.json` and `weapon_test/build.py`; moved into `bf2lib` and `bf2_haxe/build.py` on December 19, 2026). **Confirmed in the game (December 19, 2026, BFX clones):** the unit took the new gun, with a 5-round clip and 1,000 damage per shot. The gun's name was missing in the menu: the game looks up `weapons.<class name with its first two _ as dots>`, and `weapons.py` now writes that text (the gun's `label`) into the gun file. Not yet seen: the stock clones, and the new name text.
+Method A, as `bf2_haxe/examples/weapon` with `bf2lib.ScriptMod` / `Match` and `bf2/internal/classes` (first as a separate `matchlib`, `guns.json` and `weapon_test/build.py`; moved into `bf2lib` and `bf2_haxe/build.py` on December 19, 2026). **Confirmed in the game (December 19, 2026, BFX clones):** the unit took the new gun, with a 5-round clip and 1,000 damage per shot. The gun's name was missing in the menu: the game looks up `weapons.<class name with its first two _ as dots>`, and `weapons.py` now writes that text (the gun's `label`) into the gun file. Not yet seen: the stock clones, and the new name text.
 
 - The script runs from `user_script_N` and waits for the mission's first `AddUnitClass`, when all sides are read. A hook on `ReadDataFile` tells whether BFX's or the stock clones are in the match, because a gun file whose parent is not loaded most likely crashes the game.
 - The build checks that every parent is in the side file, that no name is taken and that an ordnance comes before its weapon.

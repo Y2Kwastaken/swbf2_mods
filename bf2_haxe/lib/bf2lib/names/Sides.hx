@@ -2,7 +2,7 @@ package bf2lib.names;
 
 import bf2lib.Types;
 
-// Written by bf2_tools/gen_names.py
+// Written by `bf2 names write`
 /** Side files: `Sides.rep.load([rep_hero_yoda])` **/
 class Sides {
 	public static inline final all = new SideFile<All, AllParts, AllWeapons>("SIDE\\all.lvl");

@@ -1,4 +1,4 @@
-# Also what your editor reads for completion. Build with ../bf2_haxe/build.py
+# Also what your editor reads for completion. Built by the Taskfile at the root of the repo
 --class-path ../bf2_haxe/lib
 --class-path src
 --main ConversionLite

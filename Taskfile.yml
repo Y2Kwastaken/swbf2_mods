@@ -1,0 +1,144 @@
+# The one way to build. `task` lists everything; a step whose files have not changed is skipped (`task -f <name>` does it anyway).
+# Task is https://taskfile.dev: `sudo dnf install go-task` on Fedora (its command there is go-task).
+version: '3'
+
+output: prefixed
+
+vars:
+  BF2: bf2/bin/bf2
+
+tasks:
+  default:
+    silent: true
+    cmd: '"{{.TASK_EXE}}" --list'
+
+  # --- each mod: task <mod>, task <mod>:install, :uninstall, :zip
+
+  vpm:
+    desc: Vanilla Plus Menus (dinput8.dll and the menus)
+    cmd: {task: build, vars: {MOD: vanilla_plus_menus, OUT: haxe/build/out/vanilla_plus_menus.lvl}}
+
+  netfix:
+    desc: Net fix (dsound.dll)
+    cmd: {task: build, vars: {MOD: netfix, OUT: build/dsound.dll}}
+
+  cisplus:
+    desc: BFX CIS Plus
+    cmd: {task: build, vars: {MOD: bfx_cis_plus, OUT: build/out/bfx_cis_plus.lvl}}
+
+  laststand:
+    desc: Last Stand
+    cmd: {task: build, vars: {MOD: last_stand, OUT: build/out/last_stand.lvl}}
+
+  cvl:
+    desc: Conversion Lite
+    cmd: {task: build, vars: {MOD: conversion_lite, OUT: build/addon/CVL/addme.script}}
+
+  bdx:
+    desc: BFX for Dark Times
+    cmd: {task: build, vars: {MOD: dt_bfx_addon, OUT: build/addon/BDX/addme.script}}
+
+  taris:
+    desc: 'Example: an addon with a mission'
+    cmd: {task: build, vars: {MOD: bf2_haxe/examples/taris, OUT: build/addon/BHX/addme.script}}
+
+  weapon:
+    desc: 'Example: new guns'
+    cmd: {task: build, vars: {MOD: bf2_haxe/examples/weapon, OUT: build/out/weapon_test.lvl}}
+
+  unit:
+    desc: 'Example: changed units'
+    cmd: {task: build, vars: {MOD: bf2_haxe/examples/unit, OUT: build/out/unit_test.lvl}}
+
+  build:
+    internal: true
+    label: '{{.MOD}}'
+    prefix: '{{base .MOD}}'
+    deps: [bf2]
+    # (the parts of the program that make the files count too; the rest of it, the installer say, builds nothing again)
+    sources:
+      - '{{.MOD}}/**/*'
+      - bf2_haxe/lib/**/*.hx
+      - 'bf2/internal/{build,haxe,lvl,luac,classes,assets,msh,hud,modtools,repo}/*'
+      - exclude: '{{.MOD}}/**/build/**/*'
+      - exclude: '{{.MOD}}/dist/**/*'
+      - exclude: '{{.MOD}}/**/*.{txt,md,log}'
+      - exclude: bf2/**/*_test.go
+    generates: ['{{.MOD}}/{{.OUT}}']
+    cmd: '{{.BF2}} build {{.MOD}}'
+
+  '*:check':
+    desc: Only compile a mod and try it out in the simulated game (a few seconds)
+    vars: {NAME: '{{index .MATCH 0}}'}
+    deps: [bf2]
+    cmd: '{{.BF2}} check {{.NAME}}'
+
+  '*:install':
+    desc: Build one mod and put it into the game (close the game first)
+    vars: {NAME: '{{index .MATCH 0}}'}
+    deps: [bf2, '{{.NAME}}']
+    cmd: '{{.BF2}} install {{.NAME}}'
+
+  '*:uninstall':
+    desc: Take one mod out of the game
+    vars: {NAME: '{{index .MATCH 0}}'}
+    deps: [bf2, '{{.NAME}}']
+    cmd: '{{.BF2}} uninstall {{.NAME}}'
+
+  '*:zip':
+    desc: 'One mod by itself, to hand out: <mod>/dist/'
+    vars: {NAME: '{{index .MATCH 0}}'}
+    deps: [bf2, '{{.NAME}}']
+    cmd: '{{.BF2}} release zip {{.NAME}}'
+
+  vpm:source:
+    desc: The source of Vanilla Plus Menus and of what builds it, as a zip
+    cmds:
+      - mkdir -p vanilla_plus_menus/dist
+      - git archive --format=zip --prefix='Vanilla Plus Menus source/' -o vanilla_plus_menus/dist/Vanilla_Plus_Menus_source.zip HEAD Taskfile.yml bf2 bf2_haxe vanilla_plus_menus modpack/pack.json
+
+  # --- all of them
+
+  mods:
+    desc: Every mod
+    deps: [vpm, netfix, cisplus, laststand, cvl, bdx]
+
+  install:
+    desc: Build every mod and put the whole pack into the game (close the game first)
+    deps: [bf2, mods]
+    cmd: '{{.BF2}} install all'
+
+  zips:
+    desc: The zip of every mod
+    deps: [bf2, mods]
+    cmds:
+      - for: [vpm, netfix, cisplus, laststand, cvl, bdx]
+        cmd: '{{$.BF2}} release zip {{.ITEM}}'
+
+  release:main:
+    desc: 'The whole pack, for people who do not have it: modpack/dist/..._Setup.exe'
+    deps: [bf2, mods]
+    cmd: '{{.BF2}} release main'
+
+  release:patch:
+    desc: 'What changed since the last main release, for people who have the pack: modpack/dist/..._Patch.exe'
+    deps: [bf2, mods]
+    cmd: '{{.BF2}} release patch {{.CLI_ARGS}}'
+
+  # --- the tools
+
+  bf2:
+    desc: The program that does the Battlefront II work
+    run: once
+    sources: [bf2/go.mod, "bf2/**/*.go", "bf2/**/*.lua", {exclude: "bf2/**/*_test.go"}]
+    generates: [bf2/bin/bf2]
+    dir: '{{.TASKFILE_DIR}}'
+    cmd: cd bf2 && go build -o bin/bf2 ./cmd/bf2
+
+  test:
+    desc: The tests of the install rules and the tools
+    dir: bf2
+    cmds:
+      - test -z "$(gofmt -l .)"
+      - go vet ./...
+      - go test ./...

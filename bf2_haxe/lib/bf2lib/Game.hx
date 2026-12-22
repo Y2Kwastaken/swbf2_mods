@@ -6,7 +6,7 @@ import haxe.extern.Rest;
 /**
 	The game's own mission functions, under their own names. Argument types come
 	from the Mod Tools' scripting guide and from how the stock missions call them;
-	`tools/check_names.py` confirms every name exists in the game.
+	`bf2 names check` confirms every name exists in the game.
 	Menu functions are not in here.
 **/
 @:native("_G")

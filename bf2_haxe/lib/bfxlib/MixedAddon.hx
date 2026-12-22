@@ -11,7 +11,7 @@ import bf2lib.Mission;
 	first text the game reads for a unit stays. So those names are left out of the addon's own
 	text: a BFX mission reads BFX's, a stock one those the build writes to `STOCK_NAMES`. **/
 class MixedAddon extends Addon {
-	/** The build puts this file together, see bf2_haxe/build.py. **/
+	/** The build puts this file together, see bf2/internal/build. **/
 	static inline final STOCK_NAMES = "stock_names.lvl";
 
 	public function new(folder:String, ?options:AddonOptions) {

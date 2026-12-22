@@ -2,7 +2,7 @@ package bfxlib.names;
 
 import bf2lib.Types;
 
-// Written by bf2_tools/gen_names.py
+// Written by `bf2 names write`
 /** Units in SIDE\BFX\imp.lvl **/
 enum abstract BfxImp(String) to String {
 	/** TIE Bomber **/

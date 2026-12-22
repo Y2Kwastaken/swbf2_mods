@@ -2,7 +2,7 @@ package bf2lib.names;
 
 import bf2lib.Types;
 
-// Written by bf2_tools/gen_names.py
+// Written by `bf2 names write`
 /** Weapons in SIDE\gar.lvl **/
 enum abstract GarWeapons(String) to String {
 	var com_weap_inf_pistol = "com_weap_inf_pistol";

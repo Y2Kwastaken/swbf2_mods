@@ -1,4 +1,4 @@
-# The main menus of Vanilla Plus Menus. Built by ../build.sh
+# The main menus of Vanilla Plus Menus. Built by the Taskfile at the root of the repo
 --class-path ../../bf2_haxe/lib
 --class-path src
 --main vpm.VanillaPlus

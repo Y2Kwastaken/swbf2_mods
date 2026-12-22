@@ -1,0 +1,75 @@
+{
+	"about": [
+		"The BX Commando Droid's models, textures and animations, out of Battlefront Redux's cis.lvl (Raigiku; the model, animations and rifle are kinetossimpetus's):",
+		"    bf2 lift bfx_cis_plus/assets/bx.json <Redux SIDE/cis.lvl>",
+		"It REPLACES bx/, with every change made there. It is only needed to lift more.",
+		"A model without a collision mesh in Redux gets -nocollision. A swing of the sword does 300, like the MagnaGuard's.",
+		"Redux's throw (shoot_secondary) is a jab of under half a second that never comes back, and looks like a smack: without it the game uses its own.",
+		"The knife is the game's own stab (41 frames), faster. The pistol's only moves the upper body, so its name has no _full."
+	],
+	"layers": [
+		"cis_inf_tcw_commando",
+		"cis_inf_tcw_cptcommando"
+	],
+	"pieces": [
+		{"kind": "zaf_", "name": "bx"},
+		{"kind": "zaa_", "name": "bx"},
+		{"kind": "tex_", "name": "red"},
+		{"kind": "tex_", "name": "bx_commando"},
+		{"kind": "modl", "name": "cis_inf_droidcommando"},
+		{"kind": "gmod", "name": "cis_inf_droidcommando"},
+		{"kind": "modl", "name": "cis_1st_commando"},
+		{"kind": "gmod", "name": "cis_1st_commando"},
+		{"kind": "coll", "name": "cis_1st_commando"},
+		{"kind": "tex_", "name": "sniperrifle_partm"},
+		{"kind": "tex_", "name": "sniperrifle_part1"},
+		{"kind": "modl", "name": "cis_weap_inf_bx_sniper_rifle"},
+		{"kind": "gmod", "name": "cis_weap_inf_bx_sniper_rifle"},
+		{"kind": "coll", "name": "cis_weap_inf_bx_sniper_rifle"},
+		{"kind": "tex_", "name": "m_scopeglass"},
+		{"kind": "tex_", "name": "cis_weap_inf_rg4d"},
+		{"kind": "modl", "name": "cis_weap_inf_rg4d"},
+		{"kind": "tex_", "name": "bx_officer"},
+		{"kind": "tex_", "name": "bx_sword"},
+		{"kind": "modl", "name": "cis_weap_inf_sword"}
+	],
+	"combos": {
+		"bxsword": {
+			"Damage(200)": "Damage(300)",
+			"Damage(173)": "Damage(300)"
+		}
+	},
+	"options": {
+		"cis_inf_droidcommando": "-lodgroup soldier -nocollision -keepmaterial override_texture",
+		"cis_weap_inf_rg4d": "-nocollision"
+	},
+	"animations": {
+		"bones": "cis_inf_droidcommando",
+		"and": [
+			"bone_root"
+		],
+		"names": [
+			"bx_sabre_stand_idle_emote_full",
+			"bx_sabre_stand_walkforward_full",
+			"bx_sabre_stand_runforward_full",
+			"bx_sabre_sprint_full",
+			"bx_sabre_stand_attack1c_full",
+			"bx_sabre_jumpattack_fall_full",
+			"bx_sabre_jumpattack_land_full",
+			"bx_sabre_jumpattack_recover_full"
+		],
+		"leaveOut": [
+			"bx_pistol_stand_shoot_secondary_full",
+			"bx_pistol_crouch_shoot_secondary_full",
+			"bx_rifle_stand_shoot_secondary_full",
+			"bx_rifle_crouch_shoot_secondary_full"
+		]
+	},
+	"faster": {
+		"frames": 25,
+		"names": {
+			"human_rifle_stand_shoot_secondary2_full": "bx_rifle_stand_shoot_secondary2_full",
+			"human_tool_stand_shoot_secondary2": "bx_pistol_stand_shoot_secondary2"
+		}
+	}
+}

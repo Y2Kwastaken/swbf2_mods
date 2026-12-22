@@ -2,23 +2,45 @@
 
 My Star Wars Battlefront II (2005) mods. Each folder has a README.
 
-| Folder                | What it is                                                                                           |
-| --------------------- | ---------------------------------------------------------------------------------------------------- |
-| `bf2_haxe/`           | Write missions and menus in Haxe instead of Lua, with types. Builds the addons below                 |
-| `bf2_tools/`          | Scripts that read and write the game's files, and run the Mod Tools                                  |
-| `vanilla_plus_menus/` | The stock main menus, made to fit a wide screen, with settings to hide eras and space maps           |
-| `netfix/`             | `dsound.dll` that works around online drops and the victory-screen hang                              |
-| `dt_bfx_addon/`       | Battlefront Extreme eras on the Dark Times II maps, in Haxe (`bf2_haxe/build.py dt_bfx_addon`)       |
-| `conversion_lite/`    | The Conversion Pack's land maps alone, with stock and BFX eras (`bf2_haxe/build.py conversion_lite`) |
-| `bfx_cis_plus/`       | BFX's CIS on a level with the Republic, and two new BX droids (`bf2_haxe/build.py ../bfx_cis_plus`)  |
-| `last_stand/`         | A team is not beaten while a human on it is alive (`bf2_haxe/build.py ../last_stand`)                 |
-| `modpack/`            | Battlefront Plus Pack: one installer (a window, for non-technical players) for all of the above plus BFX and Dark Times II |
-| `research/`           | What was read from BFX and the game: numbers behind `bfx_cis_plus`, how a match is lost (`last-stand.md`) |
-
-The test mod `bf2_haxe/examples/weapon` gives the clone rifleman a one-hit gun, stock and BFX.
-Settings (paths to the Mod Tools and the game) go in `build.local` here, at the root.
-
-Releases are built into each folder's `dist/`, which git ignores along with other mods' files. `modpack/build_modpack.py` gathers every mod's
-build into the pack and reads BFX 2.2's installer and Dark Times II from `mods/` (not in git); see `modpack/README.md`.
+| Folder                | What it is                                                                                           | Task |
+| --------------------- | ---------------------------------------------------------------------------------------------------- | --- |
+| `vanilla_plus_menus/` | The stock main menus, made to fit a wide screen, with settings to hide eras and space maps           | `vpm` |
+| `netfix/`             | `dsound.dll` that works around online drops and the victory-screen hang                              | `netfix` |
+| `bfx_cis_plus/`       | BFX's CIS on a level with the Republic, and two new BX droids                                        | `cisplus` |
+| `last_stand/`         | A team is not beaten while a human on it is alive                                                    | `laststand` |
+| `conversion_lite/`    | The Conversion Pack's land maps alone, with stock and BFX eras                                       | `cvl` |
+| `dt_bfx_addon/`       | Battlefront Extreme eras on the Dark Times II maps                                                   | `bdx` |
+| `modpack/`            | Battlefront Plus Pack: one installer for all of the above plus BFX and Dark Times II                 | |
+| `bf2_haxe/`           | Write missions, match scripts and menus in Haxe instead of Lua, with types. Examples: `taris`, `weapon`, `unit` | |
+| `bf2/`                | The program that builds all of this, reads the game's files, and holds the install rules             | `bf2` |
+| `research/`           | What was read from BFX and the game: numbers behind `bfx_cis_plus`, how a match is lost (`last-stand.md`) | |
 
 What was learned about the game is in `.claude/skills/swbf2-modding/SKILL.md`.
+
+## Building
+
+Everything goes through [Task](https://taskfile.dev) (Fedora: `sudo dnf install go-task`; the command there is `go-task`, elsewhere `task`).
+What has not changed is skipped.
+
+```
+go-task                      what there is
+go-task cisplus              build one mod
+go-task cisplus:check        only compile it and try it out in the simulated game
+go-task cisplus:install      build it and put it into the game (:uninstall takes it out)
+go-task cisplus:zip          the mod by itself, to hand out: bfx_cis_plus/dist/
+go-task install              every mod, with BFX and Dark Times II, into the game
+go-task zips                 the zip of every mod
+go-task release:main         the pack, for people who do not have it: modpack/dist/..._Setup.exe
+go-task release:patch        what changed, for people who do: modpack/dist/..._Patch.exe
+go-task test
+```
+
+Needs Go, Haxe 4.3, luajit, Wine, `mingw32-gcc`, `innoextract` and the BF2 Mod Tools. Two paths go in `build.local` here at the root (not in git):
+
+```
+BF2_MODTOOLS="$HOME/BF2_ModTools"
+SWBF2_GAMEDATA="/path/to/GameData"
+```
+
+Each mod has a `mod.json` with its name, version, files and needs: a new version is changed there and nowhere else. How releases work is
+in `modpack/README.md`.

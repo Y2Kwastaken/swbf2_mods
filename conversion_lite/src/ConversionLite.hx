@@ -1,4 +1,5 @@
 import ConversionNames;
+import bf2lib.ModInfo;
 import bf2lib.Army;
 import bf2lib.ConquestMission;
 import bf2lib.LandMission.Locals;
@@ -16,7 +17,7 @@ import bfxlib.names.*;
 class ConversionLite {
 	static final addon = new MixedAddon("CVL", {
 		title: "Conversion Lite",
-		version: "0.3.2",
+		version: ModInfo.version(),
 		copyFrom: [
 			"../mods/ConversionPack/app/addon/BF1/data/_LVL_PC",
 			"../mods/ConversionPack/app/DATA/_LVL_PC",

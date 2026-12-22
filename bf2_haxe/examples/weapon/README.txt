@@ -7,10 +7,10 @@ research/bfx-cis-overhaul-plan.md use the same thing.
 
 Needs the unofficial 1.3 patch. BFX 2.2 is only needed for the BFX half.
 
-Build and try (in bf2_haxe):
-  ./build.py examples/weapon --check      compile, make the guns, play simulated matches against the script
-  ./build.py examples/weapon --install    build, then copy into GameData (close the game first)
-  ./build.py examples/weapon --uninstall
+Build and try (from the root of the repo):
+  go-task weapon:check      compile, make the guns, play simulated matches against the script
+  go-task weapon:install    build, then copy into GameData (close the game first)
+  go-task weapon:uninstall
 
 What it puts in GameData/data/_lvl_pc:
   user_script_N.lvl           the loader the patch runs in every match; N is the first free number from 11
@@ -32,4 +32,4 @@ rep_inf_ep3_rifleman: the regiments of BFX (501st, 212th...) are classes of thei
 
 Changing the gun: edit src/WeaponTest.hx. `damage`, `clip`, `reloadTime` and `shotDelay` are there; any other
 value of the game's ODF files goes in `weapon: [...]` or `ordnance: [...]`. Show a gun's values with
-  python3 -I ../bf2_tools/weapons.py show "<GameData>/data/_lvl_pc/side/BFX/rep.lvl" rep_weap_DC-15_Blaster_Carbine
+  bf2/bin/bf2 show class "<GameData>/data/_lvl_pc/side/BFX/rep.lvl" rep_weap_DC-15_Blaster_Carbine

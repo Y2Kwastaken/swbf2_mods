@@ -1,0 +1,28 @@
+{
+	"id": "dt2",
+	"title": "Dark Times II: Rising Son",
+	"version": "2",
+	"about": "A big mod with its own story, units and maps: the Dark Times era, between the Clone Wars and the Galactic Civil War.",
+	"needs": [
+		"patch13"
+	],
+	"provides": "dt2",
+	"kind": "files",
+	"items": [
+		{
+			"kind": "tree",
+			"from": "mods/Dark_Times_II_-_Rising_Son/app/addon/BDT",
+			"src": "dt2/addon/BDT",
+			"dest": "addon/BDT"
+		},
+		{
+			"kind": "file",
+			"from": "mods/Dark_Times_II_-_Rising_Son/app/DATA/_LVL_PC/custom_gc_11.lvl",
+			"src": "dt2/custom_gc_11.lvl",
+			"dest": "data/_lvl_pc/custom_gc_11.lvl",
+			"marker": [
+				"Dark Times: The Rising Son"
+			]
+		}
+	]
+}

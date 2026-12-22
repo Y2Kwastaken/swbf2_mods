@@ -6,7 +6,7 @@ package bf2lib;
 
 		new MenuMod("my_menus", {title: "My Menus", version: "1.0"});
 
-	`build.py` makes `<id>.lvl` from the script and a loader for every number.
+	the build makes `<id>.lvl` from the script and a loader for every number.
 **/
 class MenuMod {
 	/** True while the build only asks what the script is: it must not set anything up then (`if (MenuMod.describing) return;`). **/

@@ -281,7 +281,7 @@ typedef GunSpec = {
 	final ?shotDelay:Float;
 
 	/** Any other values of the weapon, with the names of the ODF files: `["MaxRange" => 100]`.
-		`tools/weapons.py show` lists a weapon's. **/
+		`bf2 show class` lists a weapon's. **/
 	final ?weapon:Map<String, PropertyValue>;
 
 	/** The same for the shot it fires (a copy of the parent's), where the damage is. **/

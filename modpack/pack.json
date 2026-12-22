@@ -1,0 +1,14 @@
+{
+	"name": "Battlefront Plus Pack",
+	"version": "0.2.0",
+	"parts": [
+		"modpack/parts/bfx",
+		"modpack/parts/dt2",
+		"vanilla_plus_menus",
+		"netfix",
+		"bfx_cis_plus",
+		"last_stand",
+		"conversion_lite",
+		"dt_bfx_addon"
+	]
+}

@@ -39,10 +39,9 @@ keep hidden maps.
 
 ## Install
 
-- **Windows:** drag `GameData` (the folder with `BattlefrontII.exe`) onto `Install.bat`.
-- **Linux / Steam Deck:** `bash install.sh "<game folder>/GameData"`
-
-Uninstall with `Install.bat /uninstall "<...>\GameData"` or `bash install.sh --uninstall "<...>/GameData"`.
+- **Windows:** run `Install.exe`. It finds the game or asks for it. Uninstall it like any other program.
+- **Linux / Steam Deck:** run `./install-linux.sh` (or `./install-linux.sh "<game folder>/GameData"`, if it does not find the game).
+  Uninstall with `./install-linux.sh --uninstall`.
 
 It adds `vanilla_plus_menus*.lvl` and a small loader, `custom_gc_<N>.lvl`, to `data/_lvl_pc`, and
 `dinput8.dll` to `GameData`. The DLL saves the settings in `Vanilla_Plus_Menus.cfg` and swaps the HUD.
@@ -51,13 +50,13 @@ after uninstalling a mod with a lower number.
 
 ## Build
 
-You need the BF2 Mod Tools, Haxe, Wine, Python 3 and, for the DLL, `i686-w64-mingw32-gcc`. The paths go in
-`build.local` (`BF2_MODTOOLS`, `SWBF2_GAMEDATA`).
+From the root of the repo, which has a README of its own about what you need:
 
 ```
-./build.sh             # into haxe/build/out
-./build.sh --install   # and into the game
-./build.sh --dist      # and the release zips, into dist/
+go-task vpm            # into haxe/build/out
+go-task vpm:install    # and into the game
+go-task vpm:zip        # the release, into dist/
+go-task vpm:source     # and its source
 ```
 
 The scripts are Haxe, in `haxe/src/vpm`. `VanillaPlus.hx` starts everything; `Places.hx` turns pixels of a

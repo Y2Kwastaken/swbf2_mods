@@ -1,4 +1,6 @@
-swbf2_netfix 1.4
+Net fix
+=======
+
 For Star Wars Battlefront II (2005) Classic, Steam version. Separate from any
 other mod; works with or without the Unofficial 1.3 patch.
 
@@ -39,20 +41,16 @@ WHAT IT DOES
   It checks the game's code before changing anything; if the exe isn't the
   expected one it changes nothing and says so in the log.
 
-INSTALL (everyone who plays together; the host matters most)
-  Copy dsound.dll into the game's GameData folder, next to BattlefrontII.exe.
-  Updating from an older version: just replace dsound.dll.
+EVERYONE WHO PLAYS TOGETHER needs it; the host matters most.
   Linux / Steam Deck: the game won't load it unless you add this to the
   game's Steam launch options:  WINEDLLOVERRIDES="dsound=n,b" %command%
   (with gamescope, put it before gamescope, not after the --).
-  The log's first line should read "swbf2_netfix 1.4 loaded".
+  The first line of GameData/swbf2_netfix.log should then say "swbf2_netfix
+  <version> loaded".
 
 WHEN SOMETHING BREAKS
   Note the time, finish playing, then send GameData/swbf2_netfix.log (and the
   .old one if you've restarted the game since).
-
-UNINSTALL
-  Delete dsound.dll (and swbf2_netfix.log*) from GameData.
 
 It passes every sound call straight to Windows' own dsound.dll.
 Source: src/netfix.c. Notes on the game's netcode: NOTES.md.

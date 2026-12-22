@@ -1,5 +1,6 @@
 package vpm;
 
+import bf2lib.ModInfo;
 import bf2lib.Call;
 import bf2lib.Hooks;
 import bf2lib.Log;
@@ -14,7 +15,7 @@ import menulib.ScreenName;
 	replaces none of the game's files. It can run again when the menus are loaded again. **/
 class VanillaPlus {
 	static function main() {
-		new MenuMod("vanilla_plus_menus", {title: "Vanilla Plus Menus", version: "1.0", loaderVariable: "vpm_LoaderSlot"});
+		new MenuMod("vanilla_plus_menus", {title: "Vanilla Plus Menus", version: ModInfo.version(), loaderVariable: "vpm_LoaderSlot"});
 		if (MenuMod.describing) return;
 		Settings.start();
 		Widescreen.start();

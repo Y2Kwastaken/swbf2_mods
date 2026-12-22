@@ -123,8 +123,8 @@ value.
 
 | Part | Why |
 | --- | --- |
-| `bf2_tools/units.py`: writes an `entc` (new unit class) like `weapons.py` writes `wpnc` | steps C and D need new classes |
-| `bf2_tools/assets.py`: lift named `modl`, `skel`, `tex_`, `zaf_`, `zaa_` from another `.lvl`, first DXT copy only, with a prefix | Redux assets |
+| `bf2/internal/classes`: writes an `entc` (new unit class) like a `wpnc` | steps C and D need new classes |
+| `bf2 lift`: lift named `modl`, `skel`, `tex_`, `zaf_`, `zaa_` from another `.lvl`, first DXT copy only, with a prefix | Redux assets |
 | `ScriptMod.swap` / `addClass`: a hook on `AddUnitClass` and `SetupTeams` | fill a slot with another class, or add one |
 
 Unknown at the time: whether a new class loads, how many rows the spawn screen holds (the clones have 9), and whether the AI uses a 10th.

@@ -23,18 +23,15 @@ in it), `Maps.hx` (the maps) and `DarkTimesNames.hx` (names of files, posts and 
 
 ## Building
 
-Needs Haxe 4.3, Python 3, luajit, Wine and the Mod Tools. Each mission is tried out
-before packing. Run `vanilla_plus_menus/build.sh` once first, it sets Wine up.
+From the root of the repo (its README says what to install and where the paths go). Each mission is tried out in a simulated game before
+packing.
 
-	./build.py examples/taris             # makes examples/taris/build/addon/BHX
-	./build.py examples/taris --install   # and copies it to the game
-	./build.py examples/taris --check     # quick: compile and try out only
-	./build.py examples/taris --dist      # and zips it, with README.txt, into dist/
+	go-task taris             # makes bf2_haxe/examples/taris/build/addon/BHX
+	go-task taris:install     # and copies it to the game
+	go-task taris:check       # quick: compile and try out only
 
-Paths go in `build.local` at the root of the repo (one file for every project; the environment works too):
-
-	BF2_MODTOOLS="$HOME/BF2_ModTools"
-	SWBF2_GAMEDATA="/path/to/GameData"
+A new project needs a `build.hxml` and a `mod.json` (copy the example's: name, version, kind, and where its output goes), and works right away
+with `bf2/bin/bf2 build <its folder>`. Give it a few lines in `Taskfile.yml` like the others to call it by a short name.
 
 ## Words
 
@@ -181,14 +178,13 @@ mod.gun(BfxSides.rep, BfxRepWeapons.rep_weap_DC_15_Blaster_Carbine,
 	{name: "rifle", label: "My Rifle", damage: 1000, clip: 5}).giveTo(BfxRep.rep_inf_ep3_rifleman);
 ```
 
-`./build.py <project>` makes the script, a file for each gun and the loaders for `user_script_11` to `20`, plays simulated matches against
-the script, and with `--install` / `--uninstall` puts it in the game and takes it out. A gun is a copy of an old one with a few values
-changed (`../bf2_tools/weapons.py` writes the file); `SetClassProperty` cannot change a gun's values, only give a unit another gun. The build stops when the
+The build makes the script, a file for each gun and the loaders for `user_script_11` to `20`, and plays simulated matches against the script. A gun is a copy of an old one with a few values
+changed (`../bf2/internal/classes/guns.go` writes the file); `SetClassProperty` cannot change a gun's values, only give a unit another gun. The build stops when the
 units that get the gun do not carry its parent (the game would crash), or a name is taken. A gun is read only in a match that read one of its units.
 The same class in stock and BFX is two guns, each from its own side file (`Sides` / `BfxSides`).
 
-`--dist` zips the mod for others: installers for Windows and Linux (`../bf2_tools/installer`), the files, a loader for every number, and the project's
-`README.txt` up to a line that starts with `DEVELOPMENT`.
+`go-task <mod>:zip` makes a zip for others: an installer for Windows, a script for Linux, the files, and the project's `README.txt` up to a line that
+starts with `DEVELOPMENT`.
 
 What else a `ScriptMod` can do; `../bfx_cis_plus` uses all of it:
 
@@ -226,8 +222,6 @@ whole screen to learn from.
 To use the parts of someone else's screen, describe them in an `extern class`, with the
 real name in `@:native`. Only the names and types, no code; see `PatchMenus.hx` there.
 
-A project without an `Addon` is compiled with `../bf2_tools/haxelua.py <project> <out.lua>`.
-
 ## What is in lib/bfxlib
 
 For addons that use units of Battlefront Extreme 2.2. It only holds names; players need
@@ -245,8 +239,8 @@ Another mod can get a library of its own next to it in the same way.
 
 After a side file changes, or to list a map's command posts:
 
-	python3 -I ../bf2_tools/gen_names.py <GameData>
-	python3 -I ../bf2_tools/gen_names.py --posts MyPost map.lvl map_conquest
+	bf2/bin/bf2 names write
+	bf2/bin/bf2 names posts MyPost map.lvl map_conquest
 
 A function that is missing from `Game.hx` can be added there in one line, or called with
 `untyped __lua__("TheFunction({0})", value)`. Use `UnitClass.named("x")` for your own units.
@@ -258,7 +252,7 @@ An addon can carry files of another mod, if its authors allow it. Name the folde
     new Addon("CVL", {copyFrom: ["../mods/ConversionPack/app/addon/BF1/data/_LVL_PC"]});
 
 Whatever the missions read with `AddonFiles.own` is then copied from there, with only the layers they name and
-without the uncompressed copies of textures (`../bf2_tools/assets.py`). Names of the copied vehicles come along.
+without the uncompressed copies of textures (`../bf2/internal/assets`). Names of the copied vehicles come along.
 
 Vehicle spots in a copied map can get another vehicle, for that side. The missions then load that one:
 
@@ -268,46 +262,25 @@ Vehicle spots in a copied map can get another vehicle, for that side. The missio
 
 ## Kinds of project
 
-`build.py` asks the compiled script what it is (it runs `main` once against a simulated game):
+The build asks the compiled script what it is (it runs `main` once against a simulated game):
 
 | `main` makes | Builds |
 | --- | --- |
-| `Addon` | an addon folder: maps, missions, text (`--install`, `--dist`) |
-| `ScriptMod` | a script for every match and its guns, with loaders for `user_script_11` to `20` (`--install`, `--uninstall`, `--dist`) |
-| `MenuMod` | the main menus' script and loaders for `custom_gc_11` to `20`. The release (HUDs, DLL, installers) is made by `vanilla_plus_menus/build.sh` |
-
-## What is in ../bf2_tools
-
-The build's own parts are there, next to the tools for reading files (`README.md` there).
-
-| File | |
-| --- | --- |
-| `haxelua.py`, `lua50.py`, `shim.lua` | Haxe to Lua the game can run |
-| `sim.lua` | the simulated game that tries each mission out |
-| `assets.py` | copies and trims files of other mods |
-| `gen_names.py` | writes `names/` from side files, or lists command posts |
-| `sim_match.lua` | plays matches against a `ScriptMod` for `build.py` |
-| `units.py`, `modl.py`, `anims.py`, `combos.py`, `textures.py` | write and read units, models, animations, combos and textures for `ScriptMod.pack` |
-| `installer/` | the installers that `--dist` puts in a `ScriptMod`'s zip |
-| `weapons.py` | writes files of new guns for `ScriptMod`; `weapons.py show <side.lvl> <gun>` shows a gun and its parents with their values |
-| `modtools.py` | the settings (`build.local`), the Wine prefix, and ScriptMunge / LevelPack |
-| `slots.py` | the loader files for `custom_gc_N` and `user_script_N`, free number, uninstall |
-| `lvl.py` | chunks, names as numbers (`fnv`), finding a file whatever its case |
-| `check_names.py` | confirms that the functions in `Game.hx` and `Events.hx` exist in the game |
-
-`lvlscan.py`, `luaread.py` and `dis50.py` there read the game's files; the build takes the addon's text from `lvltext.py`.
+| `Addon` | an addon folder: maps, missions, text |
+| `ScriptMod` | a script for every match and its guns, with loaders for `user_script_11` to `20` |
+| `MenuMod` | the main menus' script and loaders for `custom_gc_11` to `20`, and the smaller HUDs |
 
 ## Good to know
 
-- The game runs Lua 5.0. Haxe writes 5.1, so `../bf2_tools/lua50.py` converts the result
-  and `../bf2_tools/shim.lua` adds the missing functions. Bit operations (`&`, `<<`) are not
+- The game runs Lua 5.0. Haxe writes 5.1, so `../bf2/internal/haxe/lua50.go` converts the result
+  and `shim.lua` there adds the missing functions. Bit operations (`&`, `<<`) are not
   available and stop the build.
 - Numbers are 32-bit floats: whole numbers are exact up to about 16 million.
 - Regular expressions (`EReg`), files and threads do not work in the game.
 - `__lua__` code sees the project's own globals; write `_G.Name = ...` to set one
   the game should see.
 - A Lua error in the game's log names `<script>:<line>`; look in `build/scripts/`.
-- The Mod Tools' `luac` stops at **100 local variables in one function** (`too many local variables (limit=100)`), which `--check` (luajit)
+- The Mod Tools' `luac` stops at **100 local variables in one function** (`too many local variables (limit=100)`), which `:check` (luajit)
   does not see: only a full build, or `wine ~/BF2_ModTools/ToolsFL/bin/luac.exe -o out.luac build/scripts/<file>.lua`, shows it. `final`s
   inside an anonymous function in a long list (the map lists of `conversion_lite` and `dt_bfx_addon`) become locals of the function around
   it: put them in a static helper function.

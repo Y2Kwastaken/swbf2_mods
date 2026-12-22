@@ -1,0 +1,14 @@
+{
+	"id": "laststand",
+	"title": "Last Stand",
+	"version": "1.0.1",
+	"about": "A team is not beaten while a human on it is alive. Stock Battlefront II ends the match when your team's count hits 0, even with you still on your feet; with this the match goes on until you fall too. Works on every map and era. Online, the host needs it.",
+	"needs": [
+		"patch13"
+	],
+	"kind": "match",
+	"output": "build/out",
+	"loaderMarker": [
+		"last_stand_LoaderSlot"
+	]
+}

@@ -1,0 +1,59 @@
+{
+	"id": "bfx",
+	"title": "Battlefront Extreme",
+	"version": "2.2",
+	"about": "The big overhaul of the Clone Wars and Galactic Civil War eras: new armies, units, weapons and sounds. Adds its own eras to the map list.",
+	"needs": [
+		"patch13"
+	],
+	"provides": "bfx",
+	"kind": "files",
+	"unpack": {
+		"installer": "mods/bfx_2.2_setup.exe",
+		"folder": "mods/BFX_2.2_unpacked"
+	},
+	"items": [
+		{
+			"kind": "tree",
+			"from": "mods/BFX_2.2_unpacked/app/ADDON/BFX",
+			"src": "bfx/addon/BFX",
+			"dest": "addon/BFX"
+		},
+		{
+			"kind": "tree",
+			"from": "mods/BFX_2.2_unpacked/app/DATA/_LVL_PC/SIDE/BFX",
+			"src": "bfx/side/BFX",
+			"dest": "data/_lvl_pc/side/BFX"
+		},
+		{
+			"kind": "file",
+			"from": "mods/BFX_2.2_unpacked/app/DATA/_LVL_PC/FPM/ALL/alltwilek.lvl",
+			"src": "bfx/fpm/all/alltwilek.lvl",
+			"dest": "data/_lvl_pc/fpm/all/alltwilek.lvl"
+		},
+		{
+			"kind": "file",
+			"from": "mods/BFX_2.2_unpacked/app/DATA/_LVL_PC/FPM/CIS/cisig88.lvl",
+			"src": "bfx/fpm/cis/cisig88.lvl",
+			"dest": "data/_lvl_pc/fpm/cis/cisig88.lvl"
+		},
+		{
+			"kind": "file",
+			"from": "mods/BFX_2.2_unpacked/app/DATA/_LVL_PC/FPM/REP/repatrtdrv.lvl",
+			"src": "bfx/fpm/rep/repatrtdrv.lvl",
+			"dest": "data/_lvl_pc/fpm/rep/repatrtdrv.lvl"
+		},
+		{
+			"kind": "file",
+			"from": "mods/BFX_2.2_unpacked/app/DATA/_LVL_PC/FPM/REP/repgree.lvl",
+			"src": "bfx/fpm/rep/repgree.lvl",
+			"dest": "data/_lvl_pc/fpm/rep/repgree.lvl"
+		},
+		{
+			"kind": "file",
+			"from": "mods/BFX_2.2_unpacked/app/DATA/_LVL_PC/FPM/REP/repshadow.lvl",
+			"src": "bfx/fpm/rep/repshadow.lvl",
+			"dest": "data/_lvl_pc/fpm/rep/repshadow.lvl"
+		}
+	]
+}

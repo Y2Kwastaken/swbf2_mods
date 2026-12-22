@@ -1,0 +1,10 @@
+{
+	"id": "taris",
+	"title": "Taris Example",
+	"version": "0.1",
+	"needs": [
+		"patch13"
+	],
+	"kind": "addon",
+	"output": "build/addon/BHX"
+}

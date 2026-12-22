@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs freeze.c under Wine (about 20 s) and checks its log. WINEPREFIX has to be one with 32-bit support, such as the Mod Tools' (bf2_tools/modtools.py).
+# Runs freeze.c under Wine (about 20 s) and checks its log. WINEPREFIX has to be one with 32-bit support, such as the Mod Tools' (~/.wine-bf2modtools).
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; OUT="$HERE/../build/test"; mkdir -p "$OUT"
 i686-w64-mingw32-gcc -O2 -w -mincoming-stack-boundary=2 -fno-omit-frame-pointer -static-libgcc -Wl,--image-base,0x400000 -o "$OUT/freeze.exe" "$HERE/freeze.c"

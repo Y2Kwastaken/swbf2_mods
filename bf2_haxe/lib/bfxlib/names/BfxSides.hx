@@ -2,7 +2,7 @@ package bfxlib.names;
 
 import bf2lib.Types;
 
-// Written by bf2_tools/gen_names.py
+// Written by `bf2 names write`
 /** Side files: `BfxSides.rep.load([rep_hero_yoda])` **/
 class BfxSides {
 	public static inline final clones212 = new SideFile<Bfx212, Bfx212Parts, NoWeapons>("SIDE\\BFX\\212.lvl");

@@ -8,10 +8,10 @@ See research/unit-attributes.md.
 
 Needs the unofficial 1.3 patch. BFX 2.2 is only needed for the BFX parts.
 
-Build and try (in bf2_haxe):
-  ./build.py examples/unit --check      compile, play simulated matches against the script
-  ./build.py examples/unit --install    build, then copy into GameData (close the game first)
-  ./build.py examples/unit --uninstall
+Build and try (from the root of the repo):
+  go-task unit:check      compile, play simulated matches against the script
+  go-task unit:install    build, then copy into GameData (close the game first)
+  go-task unit:uninstall
 
 What to look for
   1. Instant Action as the Republic, clone rifleman, on a stock Clone Wars map and on a BFX one: you run

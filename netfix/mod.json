@@ -1,0 +1,21 @@
+{
+	"id": "netfix",
+	"title": "Net fix",
+	"version": "1.4",
+	"about": "Fixes dropped connections and stalls in online games, and keeps a log that helps find the cause of problems.",
+	"kind": "dll",
+	"output": "build",
+	"dll": "dsound.dll",
+	"dllMarker": [
+		"swbf2_netfix"
+	],
+	"compile": {
+		"sources": [
+			"src/netfix.c",
+			"src/dsound.def"
+		],
+		"flags": [
+			"-fno-omit-frame-pointer"
+		]
+	}
+}

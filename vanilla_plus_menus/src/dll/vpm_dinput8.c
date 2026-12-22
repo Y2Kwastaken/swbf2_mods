@@ -181,7 +181,7 @@ __attribute__((naked)) static void tail_stub(void)
 /* Options > Vanilla Plus > HUD Size. When the game reads the one-player HUD
  * ("1playerhud", a hud_ chunk of ingame.lvl), it is given a smaller copy
  * instead: data\_lvl_pc\vanilla_plus_menus_hud<N>.lvl, made by
- * tools/make_hud.py. The game reads chunks through a stream object that can
+ * bf2/internal/hud. The game reads chunks through a stream object that can
  * also read from memory, so the copy is handed over as a memory stream.
  * Loading a second HUD from Lua does not work: both get drawn.
  *

@@ -54,20 +54,18 @@ DEVELOPMENT
 One script run in every match by the 1.3 patch (user_script_N.lvl). Why: research/bfx-cis-*.md;
 bfx-cis-vs-republic.md has where the two armies stand now. Which maps get the BX droids is one list, `missions` in src/BfxCisPlus.hx: the build changes those missions of BFX itself (see PATCH below).
 The BX units' source files are in assets/bx: models and animations (.msh), textures (.png), the sword's attacks and their damage
-(combos/bxsword.combo). The build makes the .lvl from them. assets/make_bx.py lifted them, and running it again overwrites them.
+(combos/bxsword.combo). The build makes the .lvl from them. They were lifted out of Redux with
+assets/bx.json (`bf2 lift`, see bf2/README.md); doing that again overwrites them.
 
-Build and try (in bf2_haxe):
-  ./build.py ../bfx_cis_plus --check       compile, make the guns, play simulated matches
-  ./build.py ../bfx_cis_plus --install     build, then copy into GameData (close the game first)
-  ./build.py ../bfx_cis_plus --dist        build, then zip it for others into dist/ (this file up to DEVELOPMENT, installers, files)
-  ./build.py ../bfx_cis_plus --uninstall
+Build and try (from the root of the repo):
+  go-task cisplus:check       compile, make the guns, play simulated matches
+  go-task cisplus:install     build, then copy into GameData (close the game first); cisplus:uninstall takes it out
+  go-task cisplus:zip         build, then zip it for others into dist/ (this file up to DEVELOPMENT, installers, files)
 
 Open
   - One crash on Mustafar, 1:45 into a hosted match; cause not found (netfix/NOTES.md).
   - Not confirmed from playing: the burst rifle's pause between bursts, the faster knife, the grenade throw, the addon maps, the Droid Marine.
-  - The mission patch is checked in a Lua 5.0 built like the game's and in the installer on Linux; Install.bat's new part (hash check, backup) was not run at all.
-  - Install.bat was tried under Wine only. Finding its own loader again (update, uninstall) did not work there, since Wine's findstr
-    does not read such files; a second loader does nothing.
+  - The mission patch is checked in a Lua 5.0 built like the game's.
 
 What to look for
   1. Coruscant as the CIS: the BX Commando Droid where the Shadow Droid was. No T-pose, both guns and the first-person arms show.

@@ -52,7 +52,9 @@
 #include <string.h>
 #include <intrin.h>
 
-#define VERSION "1.4"
+#ifndef VERSION
+#define VERSION "dev" /* the build gives the one in mod.json */
+#endif
 
 /* ---------- log ---------- */
 

@@ -19,8 +19,8 @@ Needs the unofficial 1.3 patch. In an online match the host has to have it: the 
 Seen in matches (research/last-stand.md): the hold with one human, and a plain loss and win left alone. Not yet seen: two humans on one team,
 the end of a last stand (the human falls after a hold), online.
 
-Install: build with `../bf2_haxe/build.py ../last_stand --install` (close the game first), or use the Battlefront Plus Pack.
-Uninstall: `--uninstall`, or the pack. It adds last_stand.lvl and one user_script_N.lvl to GameData/data/_lvl_pc and
+Install: `task laststand:install` (close the game first), or use its own zip or the Battlefront Plus Pack.
+Uninstall: `task laststand:uninstall`, or the installer you used. It adds last_stand.lvl and one user_script_N.lvl to GameData/data/_lvl_pc and
 changes no game file.
 
 If it does nothing, GameData/Vanilla_Plus_Menus_lua.log (the file has to exist, empty, with dinput8.dll of Vanilla Plus

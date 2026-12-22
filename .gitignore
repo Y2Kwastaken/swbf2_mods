@@ -1,10 +1,13 @@
 # build output and releases
 build/
+!bf2/internal/build/
+bin/
+.task/
 dist/
 build.local
 *.log
 __pycache__/
-mods/
+mods
 
 # netfix: the game's own program and its disassembly, and drop logs (player ids)
 netfix/re/BattlefrontII.exe*

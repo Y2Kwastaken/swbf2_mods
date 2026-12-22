@@ -1,0 +1,13 @@
+{
+	"id": "unit",
+	"title": "Unit Test",
+	"version": "0.1",
+	"needs": [
+		"patch13"
+	],
+	"kind": "match",
+	"output": "build/out",
+	"loaderMarker": [
+		"unit_test_LoaderSlot"
+	]
+}

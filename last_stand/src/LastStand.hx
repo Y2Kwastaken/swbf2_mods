@@ -1,3 +1,4 @@
+import bf2lib.ModInfo;
 import bf2lib.Call;
 import bf2lib.Game;
 import bf2lib.Hooks;
@@ -18,7 +19,7 @@ class LastStand {
 	static final tag = "last_stand: ";
 
 	static function main() {
-		new ScriptMod("last_stand", {title: "Last Stand", version: "1.0.1"});
+		new ScriptMod("last_stand", {title: "Last Stand", version: ModInfo.version()});
 		if (!(untyped __lua__("(rawget(_G, 'BF2HX_DESCRIBING') ~= nil)") : Bool)) Match.whenUnitsLoaded(waitForSetup);
 	}
 

@@ -2,7 +2,7 @@ package bfxlib.names;
 
 import bf2lib.Types;
 
-// Written by bf2_tools/gen_names.py
+// Written by `bf2 names write`
 /** Weapons in SIDE\BFX\imp.lvl **/
 enum abstract BfxImpWeapons(String) to String {
 	/** DLT-20A Blaster Rifle **/
