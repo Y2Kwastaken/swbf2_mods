@@ -5,8 +5,7 @@ buttons, blueprints and fonts, but nothing overlaps, and there are settings for 
 
 You need the PC version with the **Unofficial v1.3 patch r129 or newer**. No game or patch files are replaced.
 
-> **Status: 1.0.** Campaign, Galactic Conquest, Instant Action, Create, Join, Galaxy and the settings page were seen
-> in the game at 1920x1080. Other pages and screen sizes were only drawn in a simulated game.
+> **Status: 1.0.** Every page was seen in the game at 1920x1080 except Profile. Other screen sizes were only drawn in a simulated game.
 
 ## What it does
 

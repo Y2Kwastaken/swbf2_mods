@@ -192,6 +192,7 @@ What else a `ScriptMod` can do; `../bfx_cis_plus` uses all of it:
 | --- | --- |
 | `mod.unit(side, unit, {health: 450, speed: 8})` | changes values of a unit class |
 | `mod.pack("bx", BfxSides.cis)` | a side file of the mod's own, from the sources in `assets/bx/`: `models/*.msh`, `animations/<bank>/*.msh`, `combos/*.combo`, `textures/*.png` |
+| `mod.roomForCombos()` | room for sword moves in every mission. Needed when a new unit has a sword (the game crashes without it), and the build asks for it with any `pack` |
 | `mod.shot(...)`, `mod.weapon(...)`, `mod.newUnit(...)` | new classes in that file, each a copy of one of the game's with some values said again |
 | `mod.patchMission("BFX", "cor1a_con", BfxSides.cis, {swap: [swapUnit(...)], read: [...], packs: [pack]})` | changes a mission of another addon, in its compiled script, when the mod is built: another class where it names one, more names in its read of a side file, a file of the mod read after it. The build writes the addon's `mission.lvl` with the changes (the installer keeps the original in `GameData/mod_backups`, and checks its hash) |
 | `mod.announce("BFX_CIS_PLUS", [pack])` | sets a global at the start of each match, only if those files exist: other mods ask `bfxlib.CisPlus.installed()` and use its classes when it is there, and fall back when not |

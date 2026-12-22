@@ -1,7 +1,7 @@
 # BattlefrontII.exe: soldiers, keys and memory pools
 
-December 19, 2026. Read from a disassembly of the Steam program (base 0x400000, not encrypted), to find out why the BX Captain threw
-grenades with the reload key. Network code is in `netfix/NOTES.md`, guns and `SetClassProperty` in `weapon-modding.md`.
+Read from a disassembly of the Steam program (base 0x400000, not encrypted). Network code is in `netfix/NOTES.md`, guns and
+`SetClassProperty` in `guns-and-units.md`.
 **Seen** means it was also seen in the running game; the rest is only read.
 
 ## Which keys a soldier gets
@@ -20,8 +20,7 @@ grenades with the reload key. Network code is in `netfix/NOTES.md`, guns and `Se
 **So a soldier with a gun and a sword lists: gun, grenades, sword.** Everything keeps its normal key, with the sword in hand too. No patch to the
 program is needed. **Seen** on the BX Captain.
 
-Tried and wrong: `ForceMode` (about the camera), taking the inherited knife away, and the idea that channel 1 cannot fire
-beside a sword (it did, on the reload key).
+`ForceMode` has nothing to do with it: that is about the camera.
 
 ## Where things are
 
@@ -46,13 +45,13 @@ gives nothing back only when the heap is full.
 **The `Combo` pools do not grow.** Their code asks "used >= size?" before each one (0x4756a5, 0x475d00, 0x475d20, 0x475d80; used is pool + 0x3c, size + 0x34) and
 gives nothing when full. A soldier's sword then has a combo without states, and the game crashes the moment that soldier spawns: access violation at
 **0x68bc6e**, reading 1c. The sizes when a mission sets none: Combo 32, State 100, Transition 85, Condition 70, Attack 120, DamageSample 1200.
-- Seen 2026-12-22 on Mustafar (`mus1a`, BFX Clone Wars): five BFX Clone Wars Conquest missions set no `Combo` sizes (Death Star, Endor, Kamino, Mustafar,
-  Naboo). BFX alone fits. With BFX CIS Plus's own file the pools are full (State 100/100, Transition 85/85), and Darth Maul, the last to be read, has no
-  combo: a crash each time he spawns. BFX CIS Plus 1.2.2 makes room in every match (`ScriptMod.roomForCombos`), and the build refuses a `ScriptMod` with
-  units of its own that does not.
-- Mustafar with the fix: Combo 7, State 120, Transition 105, Condition 78, Attack 115, DamageSample 1478. The room (`Pools.hx`): 50, 650, 650, 650, 550, 6000.
+- **Seen** on Mustafar (`mus1a`, BFX Clone Wars): five BFX Clone Wars Conquest missions set no `Combo` sizes (Death Star, Endor, Kamino, Mustafar,
+  Naboo). BFX alone fits. With the BX Captain's sword the pools were full (State 100/100, Transition 85/85), and Darth Maul, the last to be read, had no
+  combo: a crash each time he spawned. `ScriptMod.roomForCombos` makes room in every match, and the build refuses a `ScriptMod` with units of its own without it.
+- The room it makes (`Pools.hx`): Combo 50, State 650, Transition 650, Condition 650, Attack 550, DamageSample 6000. The most that any of the pack's 175
+  missions uses: 11, 213, 182, 139, 185, 1650.
 
 ## How it was read
 
 `objdump -d -M intel` of a copy of the program, then by hand from the class names that its RTTI keeps. The program in `GameData` was never changed.
-A patch would have had to go in a DLL, find its place by byte pattern, and act on one class only.
+`netfix/re/xref.py` and `dref.py` find where a text or an address is used.

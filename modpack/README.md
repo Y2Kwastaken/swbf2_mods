@@ -6,7 +6,7 @@ Conversion Lite and BFX for Dark Times. It is for people who are not technical.
 | File | For | Made by |
 | --- | --- | --- |
 | `Battlefront_Plus_Pack_<version>_Setup.exe` (about 700 MB) | people who do not have the pack, or want to start clean | `go-task release:main` |
-| `Battlefront_Plus_Pack_<version>_Patch.exe` (a few MB) | people who have it | `go-task release:patch` |
+| `Battlefront_Plus_Pack_<version>_Patch.exe` (about 50 MB) | people who have it, any version since 0.1 | `go-task release:patch` |
 | `<Mod>_v<version>.zip` | people who want one mod | `go-task <mod>:zip`, `go-task zips` |
 
 All of them are [Inno Setup](https://jrsoftware.org/isinfo.php) installers for Windows; on Linux they run under Wine. The zips also have
@@ -100,4 +100,4 @@ That is how it finds installs with no manifest, also those of the old installer.
 - On a copy of a real game folder made with `cp -al` (hard links, no disk) **break the link of `modpack_install.log` first**
   (`cp --remove-destination`): it is appended to in place, and a test run once wrote into the player's real log through the shared inode.
 - Install into the player's real game only while it is closed (`pgrep -f '[G]ameData.BattlefrontII'`), and only when the owner has said to.
-- Tried under Wine only: **no installer has run on a real Windows PC yet.**
+- Here installers can only be tried under Wine. What they do on a real Windows PC is not checked.

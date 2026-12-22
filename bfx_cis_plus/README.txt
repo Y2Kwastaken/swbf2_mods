@@ -51,8 +51,8 @@ The BX model, animations, sword and rifle are kinetossimpetus's, from Battlefron
 
 DEVELOPMENT
 
-One script run in every match by the 1.3 patch (user_script_N.lvl). Why: research/bfx-cis-*.md;
-bfx-cis-vs-republic.md has where the two armies stand now. Which maps get the BX droids is one list, `missions` in src/BfxCisPlus.hx: the build changes those missions of BFX itself (see PATCH below).
+One script run in every match by the 1.3 patch (user_script_N.lvl), and BFX's mission.lvl with 12 missions changed when the mod is built
+(`missions` in src/BfxCisPlus.hx is the list of maps). Why, BFX's own numbers and where the two armies stand: research/bfx-cis.md.
 The BX units' source files are in assets/bx: models and animations (.msh), textures (.png), the sword's attacks and their damage
 (combos/bxsword.combo). The build makes the .lvl from them. They were lifted out of Redux with
 assets/bx.json (`bf2 lift`, see bf2/README.md); doing that again overwrites them.
@@ -62,16 +62,7 @@ Build and try (from the root of the repo):
   go-task cisplus:install     build, then copy into GameData (close the game first); cisplus:uninstall takes it out
   go-task cisplus:zip         build, then zip it for others into dist/ (this file up to DEVELOPMENT, installers, files)
 
-Open
-  - Before 1.2.2 the game crashed on Mustafar in the Clone Wars each time Darth Maul came. Solved.
-  - Not confirmed from playing: the burst rifle's pause between bursts, the faster knife, the grenade throw, the addon maps, the Droid Marine.
-  - The mission patch is checked in a Lua 5.0 built like the game's.
+Every changed mission was played in the real game by a scripted player, as nearly every class (the lab, 2026-12-22). How these feel is not confirmed by a player yet: the burst
+rifle's pause between bursts, the faster knife, the grenade throw, the Droid Marine.
 
-What to look for
-  1. Coruscant as the CIS: the BX Commando Droid where the Shadow Droid was. No T-pose, both guns and the first-person arms show.
-  2. Kamino or Utapau: the BX Captain. The rifle first, the sword as the second main weapon. The grenade key throws, reload reloads.
-  3. Mustafar: the Neimoidian Sniper has the new rifle, and the BX Commando is there. Death Star: the same rifle, with the Shadow Droid.
-  4. Hoth: Droid Marine and Engineer Droid in their rows.
-  5. If the game closes while loading, report the map. The BX file is read by the mission itself, right after BFX's CIS file.
-  6. Alderaan and the other addon maps: no BX droids unless the addon (Conversion Lite, BFX for Dark Times) asks for them.
-  The log (GameData/Vanilla_Plus_Menus_lua.log, with dinput8.dll of Vanilla Plus Menus) says "BFX_CIS_PLUS is set" when the mod has found its file.
+The log (GameData/Vanilla_Plus_Menus_lua.log, with dinput8.dll of Vanilla Plus Menus) says "BFX_CIS_PLUS is set" when the mod has found its file.

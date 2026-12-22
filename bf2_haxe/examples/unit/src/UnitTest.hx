@@ -7,8 +7,8 @@ import bfxlib.names.BfxCis;
 import bfxlib.names.BfxSides;
 
 /** Test mod: the clone rifleman is tough, fast and jumps high, in the stock Republic and in BFX's, and
-	BFX's basic battle droid gets the 450 health that research/bfx-cis-overhaul-plan.md suggests. It shows
-	whether `SetClassProperty` changes a soldier class. **/
+	BFX's basic battle droid falls to any hit. It shows what `SetClassProperty` does to a soldier class
+	(research/guns-and-units.md). **/
 class UnitTest {
 	static function main() {
 		final mod = new ScriptMod("unit_test", {title: "Unit Test", version: "0.1"});

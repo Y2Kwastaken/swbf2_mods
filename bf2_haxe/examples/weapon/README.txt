@@ -2,8 +2,7 @@ Weapon test
 ===========
 
 Test mod, not for release. Gives the clone rifleman a gun that kills with one hit and holds 5
-shots, in the stock Republic and in Battlefront Extreme's. The CIS fixes in
-research/bfx-cis-overhaul-plan.md use the same thing.
+shots, in the stock Republic and in Battlefront Extreme's. bfx_cis_plus uses the same thing.
 
 Needs the unofficial 1.3 patch. BFX 2.2 is only needed for the BFX half.
 

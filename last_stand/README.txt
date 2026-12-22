@@ -16,12 +16,19 @@ what is left: the other side has to kill you.
   - Bot counts, bot slots and class limits are untouched.
 
 Needs the unofficial 1.3 patch. In an online match the host has to have it: the host's game decides when a team is beaten.
-Seen in matches (research/last-stand.md): the hold with one human, the end when that human falls, and a plain loss and win left alone. Not yet
-seen: two humans on one team, online.
 
-Install: `task laststand:install` (close the game first), or use its own zip or the Battlefront Plus Pack.
-Uninstall: `task laststand:uninstall`, or the installer you used. It adds last_stand.lvl and one user_script_N.lvl to GameData/data/_lvl_pc and
+Install: use its own zip or the Battlefront Plus Pack.
+Uninstall: with the installer you used.
+
+It adds last_stand.lvl and one user_script_N.lvl to GameData/data/_lvl_pc and
 changes no game file.
 
 If it does nothing, GameData/Vanilla_Plus_Menus_lua.log (the file has to exist, empty, with dinput8.dll of Vanilla Plus
 Menus installed) has the lines "last_stand:": "team N is not beaten" each time it holds a defeat back.
+
+DEVELOPMENT
+
+How the game ends a match is in the swbf2-modding skill (How a match is lost). Seen in matches: the hold with one human, the end when that
+human falls, a plain loss and a win left alone. Not yet seen: two humans on one team, online.
+
+Build (from the root of the repo): go-task laststand, laststand:check, laststand:install, laststand:zip.

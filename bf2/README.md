@@ -15,7 +15,7 @@ The program behind the Taskfile: it builds the mods, makes the releases, holds t
 | `msh`, `assets`, `hud` | models and animations; copying files of other mods without what is not used; the smaller HUDs |
 | `install`, `installcmd` | the install rules (see `../modpack/README.md`), and their command line. `cmd/helper` is only these two, and goes into the installers |
 | `release` | the installers, patches and zips |
-| `show`, `names`, `lift` | the commands below |
+| `show`, `names`, `lift`, `lab` | the commands below |
 
 ## Looking inside files
 
@@ -71,6 +71,16 @@ bf2/bin/bf2 names write                                  bf2_haxe/lib's lists of
 bf2/bin/bf2 names posts MyPost map.lvl map_conquest      an enum of a map's command posts
 bf2/bin/bf2 names check                                  do the functions in Game.hx and Events.hx exist in the game?
 ```
+
+## The real game, off screen
+
+```
+bf2/bin/bf2 lab setup                        a throwaway copy of the installed game in build/lab, with no network and no Steam
+bf2/bin/bf2 lab play pol1a_con CRAXa_con     plays missions one after another, as every class of both teams, with a picture of each
+```
+
+Linux only (gamescope and Proton). `BF2_LAB=<folder>` is another copy, to play in several at once. **Do not `cp` over a file in the copy**: most are hard links
+to the installed game. `bf2 pack install --game build/lab/GameData` puts a build there.
 
 ## Lifting models from another mod
 

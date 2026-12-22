@@ -1,7 +1,7 @@
 /*
  * swbf2_netfix: dsound.dll proxy for Star Wars Battlefront II (2005, Steam/GOG build)
  *
- * Not part of Modern Shell UI. Loaded by the game because it uses DirectSound; every
+ * Loaded by the game because it uses DirectSound; every
  * DirectSound call goes straight to the system dsound.dll.
  *
  * What it changes (each piece only if the game's bytes are exactly as expected):

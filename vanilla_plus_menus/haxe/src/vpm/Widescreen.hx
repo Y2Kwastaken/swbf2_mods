@@ -22,7 +22,7 @@ import menulib.Screen;
 	the whole were 800 wide, and put in the middle (it is "compatible"). Only the background and
 	the bars at the top go over the full width.
 
-	In the normal 4:3 mode nothing of this happens. (The same approach as Modern Shell UI's.) **/
+	In the normal 4:3 mode nothing of this happens. **/
 class Widescreen {
 	static inline final WIDTH = 800;
 	static inline final HEIGHT = 600;

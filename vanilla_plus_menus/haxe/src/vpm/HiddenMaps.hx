@@ -7,8 +7,7 @@ import menulib.LuaMap;
 import menulib.LuaValue;
 
 /** Leaves the space maps and the eras you don't want out of Instant Action, and out of Create
-	too if you like (the "Space Maps", "Eras to Show" and "Hide In" settings). The same as
-	in Modern Shell UI.
+	too if you like (the "Space Maps", "Eras to Show" and "Hide In" settings).
 
 	The patch fills the map list anew each time one of the two screens opens, from a list that
 	this does not touch. It reads a map's eras and modes from the map's entry, so a copy of

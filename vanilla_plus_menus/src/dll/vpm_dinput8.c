@@ -13,8 +13,6 @@
  * passed straight on to the real one. Under Proton it normally loads by
  * itself; if not, the launch option WINEDLLOVERRIDES="dinput8=n,b" does it.
  *
- * (The same code as Modern Shell UI's, with names of its own.)
- *
  * How the functions get in: the engine registers its ScriptCB_* functions
  * in one loop, then tail-jumps on to the rest of its script setup. That
  * jump is pointed at a small stub that registers ours first. Everything is

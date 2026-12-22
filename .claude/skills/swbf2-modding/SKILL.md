@@ -8,9 +8,8 @@ description: Everything learned so far about modding Star Wars Battlefront II (2
 What was learned while building this repo. Most of it was seen in the running game or read from the game's scripts;
 what is only likely says so. The game is the Steam/GOG PC version with the unofficial 1.3 patch, r129, run through Proton.
 
-`GameData` below is the folder with `BattlefrontII.exe`. `README.md` files in each folder say how to build and use them,
-`netfix/NOTES.md` has the network findings. An earlier menu mod, Modern Shell UI, is only in the git history: `git show 6979a64:modern_shell_ui/...`
-(its `docs/COMPATIBILITY.md` says how the menus get along with other mods).
+`GameData` below is the folder with `BattlefrontII.exe`. The README in each folder says how to build and use it,
+`netfix/NOTES.md` has the network findings.
 
 ## What is in the repo
 
@@ -22,9 +21,9 @@ what is only likely says so. The game is the Steam/GOG PC version with the unoff
 | `modpack` | `Battlefront Plus Pack` | Inno Setup installers (a main release and patches) for all of these plus BFX 2.2 and Dark Times II; see `modpack/README.md` |
 | `conversion_lite` | `CVL` | 21 land maps of the Conversion Pack, Conquest, stock and BFX eras |
 | `bf2_haxe/examples/weapon` | `user_script_N.lvl` | test mod: a new gun for the clone rifleman, stock and BFX (seen working for BFX clones) |
-| `bfx_cis_plus` | `user_script_N.lvl` | BFX's CIS rebalanced, two new BX droids with their own models (played) |
-| `last_stand` | `user_script_N.lvl` | a team is not beaten while a human on it is alive; the human is counted (seen working in matches, see *How a match is lost*) |
-| `research/` | | BFX's numbers, soldiers and keys in the program (`battlefront-exe-soldiers.md`), guns, unit values |
+| `bfx_cis_plus` | `user_script_N.lvl`, BFX's `mission.lvl` | BFX's CIS rebalanced, two new BX droids with their own models (played) |
+| `last_stand` | `user_script_N.lvl` | a team is not beaten while a human on it is alive (see *How a match is lost*) |
+| `research/` | | `bfx-cis.md`: BFX's droids, its line-ups and where the armies stand; `guns-and-units.md`: what a unit and a gun are made of; `battlefront-exe-soldiers.md`: keys, slots and memory pools in the program |
 | `dt_bfx_addon` | `BDX` | BFX eras on 13 Dark Times II maps (`BDT`) |
 | `vanilla_plus_menus` | `custom_gc_N.lvl`, `dinput8.dll` | menus |
 | `netfix` | `dsound.dll` | online fixes |
@@ -41,7 +40,7 @@ Use the game's own: **addon** (a folder in `GameData/addon`), **map** (an entry 
 - **Lua 5.0.2**, numbers are 32-bit floats: whole numbers are exact only up to 2^24.
 - No `#`, `%`, `...` as a value, `string.match`, `string.gmatch`, `select`, `math.fmod`, `math.huge`. Use `table.getn`,
   `math.mod`, the `arg` table (with `arg.n`), `string.find`, `string.gfind`.
-- At most 200 locals per function and 32 upvalues in the game, but **the Mod Tools' `luac` (ScriptMunge) stops at 100 locals**:
+- At most 32 upvalues, and **100 locals per function**: the game could take 200, but the Mod Tools' `luac` (ScriptMunge) stops with
   `too many local variables (limit=100)`. `go-task <mod>:check` does not see it (it only runs luajit): run `wine ToolsFL/bin/luac.exe -o out.luac file.lua`
   on the munged script, or a full build. Haxe turns `final`s inside an anonymous function in a big list into locals of the function around
   it, so keep per-map lists in static helper functions (`Rides.concordDawn*`).
@@ -190,7 +189,9 @@ are the globals `gSelectedTextColor`, `gUnselectedTextColor`, `gTitleTextColor` 
 - Locals (Wookiees, Gungans...) are a third and fourth team: `LandMission.locals`.
 - A repaint (a side layer that changes a unit) needs the original unit loaded first. The other way around most likely crashes the
   game while loading (BFX's Empire snow units on Fest and Mon Calamari). the build checks the order.
-- `SetMemoryPoolSize` is the size a pool starts with; copy the numbers of a stock mission of the same kind.
+- `SetMemoryPoolSize` is the size a pool starts with; copy the numbers of a stock mission of the same kind. Most pools grow when they are full
+  (0x6dc370). **The `Combo` pools do not**: a mod that adds a unit with a sword to somebody else's mission has to make room (`mod.roomForCombos()`), or the next hero crashes the
+  game when it spawns (Mustafar, Darth Maul). `research/battlefront-exe-soldiers.md` has the numbers.
 - A black soldier on the spawn screen is a class that is not unlocked yet, not a broken model.
 - Battlefront Extreme (BFX) only adds files: units in `data/_lvl_pc/side/BFX`, its eras are the letters `a` (Clone Wars) and
   `b` (Civil War).
@@ -210,7 +211,6 @@ are the globals `gSelectedTextColor`, `gUnselectedTextColor`, `gTitleTextColor` 
   terrain, which is freed by then. So the first such map after starting the game looks right, and one played after a BFX or stock map with
   terrain is black. Seen and cured in the real game on 2026-12-21: Raxus Prime, Methlyn, Concord Dawn, Haruun Kal, and a corner of Alderaan. The build
   (`terrain` in `bf2/internal/assets`) writes `null_detailmap` into every copied map that names none. A new map from the Mod Tools should name a detail texture.
-- The type of a map's global light (`lght`: 1 directional, 2 point, 3 spot) has nothing to do with it, although the game only counts type 1 as the sun.
 
 ### Vehicles
 
@@ -227,18 +227,19 @@ are the globals `gSelectedTextColor`, `gUnselectedTextColor`, `gTitleTextColor` 
   3 AT-TE. The AT-TE also needs the pool `CommandWalker`.
 - The stock `_sc` fighters have the same takeoff and landing values as ones made for land, but are faster, and BFX's are about twice as
   fast again. `SetClassProperty(class, "MinSpeed" / "MidSpeed" / "MaxSpeed" / "BoostSpeed", n)`; 20 / 45 / 75 / 95 is about what the
-  Conversion Pack has on land. They sound right with a bank of `sound\\spa.lvl` (`spa2cw`, `spa1gcw`). All of this: not yet seen in the game.
+  Conversion Pack has on land. They sound right with a bank of `sound\\spa.lvl` (`spa2cw`, `spa1gcw`). Conversion Lite plays with these; nobody has reported how they fly.
 - Leave out on land: `*_gunship_sc`, the stock `cis_fly_droidgunship` and `imp_fly_trooptrans`. They are big command ships with 25000 health.
 - `rep_fly_gunship` is in the stock `rep.lvl` but not in BFX's; `gun_walk_kaadu` only in the stock `gun.lvl`. Load those from the stock file in BFX eras too.
 - A turret on a map can be a building of its own, not a vehicle spot: `bes_bldg_aaa_turret` on Bespin: Platforms. Its class has to be loaded for the map.
 
 ## How a match is lost
 
-Read from the Mod Tools' `Objective.lua` and seen in the logs of real matches (`research/last-stand.md`).
+Read from the Mod Tools' `Objective.lua` and seen in the logs of real matches.
 
 - **Every death takes a ticket from its team, a human's too** (`OnCharacterDeath` in `Objective.lua`: `AddReinforcements(team, -1)` while the count is above 0). The HUD number is that count.
 - **At 0 the match is lost on the spot**: `OnTicketCountChange` calls `MissionDefeat(team)`, a plain global, with the human and bots still alive. So a script can hold it back
-  by hooking `MissionDefeat` (`Hooks.around` and `call.skip()`) and set the count again with `SetReinforcementCount`. That is all `last_stand` does.
+  by hooking `MissionDefeat` (`Hooks.around` and `call.skip()`) and set the count again with `SetReinforcementCount`. That is all `last_stand` does, each time and
+  not once per team. With no human alive at 0 the call goes through.
 - The ticket event comes after the death event, so a death handler sees the count from before the death. `GetNumTeamMembersAlive(team)` includes humans.
 - The game spawns no bot while the units alive are as many as the tickets (alive never went above tickets in 100+ readings); a human can still spawn above that, while the count is above 0.
   So there is no need for `AllowAISpawn` to keep bots out of a last stand.
@@ -249,7 +250,7 @@ Read from the Mod Tools' `Objective.lua` and seen in the logs of real matches (`
 
 ## Guns
 
-Seen working in a match for BFX's clone rifle: a new gun given with `WEAPONSECTION` + `WeaponName` after the units load, 5 shots and 1,000 damage (`research/weapon-modding.md`, `bf2_haxe/examples/weapon`). Its name in the menu is the text key `weapons.` + class name with its first two `_` as `.` (`rep_weap_inf_rifle` is `weapons.rep.weap.inf_rifle`); a `Locl` chunk in the gun file adds it, placed before the guns: a weapon looks its name up once while it loads.
+Seen working in a match for BFX's clone rifle: a new gun given with `WEAPONSECTION` + `WeaponName` after the units load, 5 shots and 1,000 damage (`research/guns-and-units.md`, `bf2_haxe/examples/weapon`). Its name in the menu is the text key `weapons.` + class name with its first two `_` as `.` (`rep_weap_inf_rifle` is `weapons.rep.weap.inf_rifle`); a `Locl` chunk in the gun file adds it, placed before the guns: a weapon looks its name up once while it loads.
 
 - A gun is three classes with parents: the unit (`WEAPONSECTION` / `WeaponName`), the weapon (`wpnc`: clip, delay, model) and the
   ordnance (`ordc`: damage, speed, color). Damage is in the ordnance. Many guns share `com_...` parents.
@@ -265,7 +266,6 @@ Seen working in a match for BFX's clone rifle: a new gun given with `WEAPONSECTI
 - **A match cannot tell its map.** An addon's map borrows the game's sound banks, and the loading screen is read before `user_script_N` starts (a simulator that starts
   the mod early hides this). So nothing in a match guesses: to change a mission's units, patch the mission (`ScriptMod.patchMission`, compiled
   scripts changed by `bf2/internal/luac` when the mod is built, in the addon's `mission.lvl`), or let the addon's own code choose (`bfxlib.CisPlus`).
-- A memory pool that is too small grows by itself (0x6dc370): not a likely cause of a crash.
 - **A gun the HUD does not know is drawn huge**: set `HUDTag` to one it does (`cis_weap_inf_sniperrifle`).
 - Some values repeat, and all of them count: `WEAPONSECTION`, and `OrdnanceName` / `EnergyDrain` / `NEXTCHARGE` for the charges of a weapon such as BFX's knife
   (`com_weap_melee_attack`, a `cannon` on channel 1). Never put them in a dict.
@@ -292,7 +292,7 @@ instead of raw strings, and as little as possible to write for a normal case.
 - The output runs in its own environment, so its classes do not clash with the game's globals. To share something with
   Lua, set it in `_G`.
 - `bf2lib`: the stock game, and what missions, menus and matches share (`Hooks`, `Match`, `ScriptMod`). `bfxlib`: BFX. `menulib`: menus. Anything about one mod stays out of `bf2lib`.
-- After a change in `lib/` or `bf2/`, build everything: `go-task mods taris weapon unit` (a minute or so). `:check` empties the
+- After a change in `lib/` or `bf2/`, build everything: `go-task mods taris weapon unit`. `:check` empties the
   project's `build/`, not `dist/` or the installed copy.
 - The simulator finds missing files, layers, classes and command posts, and script errors. It does not know speeds, memory or
   looks: only the real game shows those.
@@ -311,10 +311,9 @@ instead of raw strings, and as little as possible to write for a normal case.
 
 ### Hooks
 
-**Several of our mods hook the same functions in one match, so `Hooks` goes by the mod's id** (`Hooks.mod`, set by `ScriptMod` and `MenuMod`: make those first). Before
-that, the second mod's hook replaced the first one's: Last Stand, loaded after BFX CIS Plus, silently turned off all of its health and gun changes on every map, while the
-BX droids (patched into the missions) stayed. In a working BFX Clone Wars match the Lua log has lines such as `bfx_cis_plus: cis_inf_sniper slot 1 now has bfx_cis_plus_e5s`.
-The build plays each script mod's matches with Last Stand before and after it too.
+**Several of our mods hook the same functions in one match, so `Hooks` goes by the mod's id** (`Hooks.mod`, set by `ScriptMod` and `MenuMod`: make those first), or the
+second mod's hook replaces the first one's without a word. In a working BFX Clone Wars match the Lua log has lines such as
+`bfx_cis_plus: cis_inf_sniper slot 1 now has bfx_cis_plus_e5s`. The build plays each script mod's matches with Last Stand before and after it too.
 
 Use `bf2lib.Hooks`, not a wrapper by hand. It keeps the original, does not hook twice when scripts load again, and
 logs an error in your code without stopping the menu. A function that is not defined yet cannot be hooked: the game's
@@ -335,8 +334,8 @@ Lua state.
   game folder's copy (`WINEDLLOVERRIDES="dsound=n,b" %command%`, or the same override for the program in the prefix's
   registry).
 - Build 32-bit with mingw and `-mincoming-stack-boundary=2`: the game does not align the stack.
-- Find places in the program by byte pattern, check that there is exactly one match, and do nothing when there is not. The
-  program is loaded at varying addresses.
+- Find places in the program by byte pattern and check that there is exactly one match (`dinput8.dll`), or use the Steam program's addresses and check the
+  bytes there first (`dsound.dll`). Do nothing when they do not fit.
 - Online play goes through GOG Galaxy's peer-to-peer network, not plain UDP, although scripts still say GameSpy. Drops
   happen on servers hosted by players, not on dedicated ones.
 
@@ -353,17 +352,17 @@ Lua state.
 - **In the game**: a second `custom_gc_N` that loads *before* the mod can wrap the engine functions and print the final state
   of every element, and walk through the screens by itself: `ScriptCB_SetIFScreen`, and for clicks the
   global `gHandleMouse(gCurPopup or gCurScreenTable, x, y)` every frame, in pixels, followed by `Input_Accept`. (The
-  screen's own `HandleMouse` alone is not enough.) Compare that log between two builds. Fade-in times of text are random
+  screen's own `HandleMouse` alone is not enough.) Simpler, and enough to open every page: from the screen's `Update`, `this.CurButton = tag` and `this:Input_Accept(1)`.
+  Accept the profile first (`_accept` on `ifs_login`), then click tabs (`_tab_options`, `_tab_vpm`): a page opened before the profile is loaded gives errors
+  that no player sees. The game's Career page logs an error each frame by itself, also without our mods. Compare that log between two builds. Fade-in times of text are random
   in a match, and so are bots' names.
 - **The real game, off screen**: `bf2/bin/bf2 lab setup` makes a throwaway copy of the installed game in `build/lab` with its own Wine folder, no network and no
   Steam. `bf2 lab play pol1a_con CRAXa_con` plays missions one after another in one run and takes a picture of each, about 17 seconds a map. Play a
-  map alone *and* after others: that shows what an earlier map does to a later one. Use it for how a map looks or loads, before calling something
-  fixed (a guess about Raxus Prime's sun was released as a fix without it). It puts the player into the match as every class of both teams for a moment,
+  map alone *and* after others: that shows what an earlier map does to a later one. Use it before calling something fixed: a guess was once released as
+  a fix without it. It puts the player into the match as every class of both teams for a moment,
   heroes too, and logs each ("LAB: team 1 cis_inf_rifleman health 450"). To try a build: `bf2 pack install --game build/lab/GameData`. **Never `cp` over a
   file there**: the copy is made of hard links, so that writes into the real game (`cp --remove-destination` is safe). `BF2_LAB=<folder>` is another copy:
   six play at once on this PC. For online play somebody has to play.
-- **Room for sword moves**: the `Combo` pools do not grow. A mod that adds a unit with a sword to somebody else's mission has to make room
-  (`mod.roomForCombos()`), or the next hero crashes the game when it spawns (Mustafar, Darth Maul). `research/battlefront-exe-soldiers.md` has the numbers.
 - **The player by script**: `SelectCharacterTeam(c, team)`, `SelectCharacterClass(c, class)` (0 = the first `AddUnitClass`), `SpawnCharacter(c, matrix)`
   works while the team page is still up; `GetEntityMatrix` of a bot is a good place. `SetClassProperty(class, "PointsToUnlock", 0)` for the special ones.
   A full team or a full class (its `max`) refuses the player: kill a bot of it first. `KillObject(GetCharacterUnit(c))` is a real death: the ticket goes, `OnCharacterDeath` runs.
@@ -379,6 +378,5 @@ Lua state.
 ## Publishing
 
 The Battlefront Plus Pack (`modpack/`) also ships BFX 2.2 (from its installer) and Dark Times II, by the owner's decision.
-Otherwise releases hold only our own files, with one exception. Other people's units, worlds and scripts are read from where the player
-installed them. The exception is `conversion_lite`: its zip has the Conversion Pack team's maps, and no permission to reuse them was
-found in the pack's documents. Ask the team before making it public. Credit in readmes is one link, no lists of names. `build/`, `dist/`, `build.local`, logs (they can hold player ids) and the game's program stay out of git.
+`conversion_lite` has the Conversion Pack's maps in it, and `bfx_cis_plus` the BX model and movements from Redux. Everything else of other people is read from where the player
+installed it. Nothing is uploaded by a build: the owner hands releases out. Credit in readmes is one link, no lists of names. `build/`, `dist/`, `build.local`, logs (they can hold player ids) and the game's program stay out of git.

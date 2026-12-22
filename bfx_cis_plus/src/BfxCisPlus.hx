@@ -6,7 +6,7 @@ import bfxlib.names.BfxCisWeapons;
 import bfxlib.CisPlus;
 import bfxlib.names.BfxSides;
 
-/** BFX CIS Plus: the Separatists of Battlefront Extreme 2.2, on a level with the other armies (research/bfx-cis-*.md). **/
+/** BFX CIS Plus: the Separatists of Battlefront Extreme 2.2, on a level with the other armies (research/bfx-cis.md). **/
 class BfxCisPlus {
 	static function main() {
 		final mod = new ScriptMod("bfx_cis_plus", {title: "BFX CIS Plus", version: ModInfo.version()});
@@ -79,7 +79,7 @@ class BfxCisPlus {
 		silenced.giveTo(BfxCis.cis_inf_recon_alt, 2);
 	}
 
-	/** Who the droids field on which of BFX's maps (research/bfx-cis-lineups.md). These are changes to BFX's own missions, made when
+	/** Who the droids field on which of BFX's maps (research/bfx-cis.md). These are changes to BFX's own missions, made when
 		the mod is built: each mission knows its map, so there is nothing to guess in a match. Every change puts another class in a row
 		that is there already: no mission has more than nine. The maps of BFX for Dark Times and Conversion Lite choose in their own
 		code (`BfxArmies.droids`). **/
@@ -174,7 +174,7 @@ class BfxCisPlus {
 	}
 
 	/** BFX turned the droideka's machine gun into a scatter gun that cools slowly and roots it in place
-		(research/bfx-cis-droideka.md). The gun gets back what the stock game had: shots that go where it
+		(research/bfx-cis.md). The gun gets back what the stock game had: shots that go where it
 		aims, full-speed-ish movement, the stock cool-down, and a longer burst than either. The shield is made tougher on top. **/
 	static function droideka(mod:ScriptMod) {
 		mod.gun(BfxSides.cis, BfxCisWeapons.cis_weap_inf_repeater, {
