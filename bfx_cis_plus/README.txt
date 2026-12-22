@@ -2,8 +2,8 @@ BFX CIS Plus
 ============
 
 The Separatists of Battlefront Extreme, on a level with the Republic, with two new droids. A patch for BFX's Clone Wars era:
-it replaces one file of BFX 2.2 (addon/BFX/data/_LVL_PC/mission.lvl), with 12 of its 18 Clone Wars Conquest missions changed
-(who is where, below) and the rest of its 85 scripts as they were. The installer keeps the original in GameData/mod_backups,
+it replaces one file of BFX 2.2 (addon/BFX/data/_LVL_PC/mission.lvl), with 17 of its 18 Clone Wars Conquest missions changed
+(who is where and in which paint, below) and the rest of its 85 scripts as they were. The installer keeps the original in GameData/mod_backups,
 refuses to touch a file that is not BFX 2.2's, and the uninstaller puts the original back. Needs the unofficial 1.3 patch and
 Battlefront Extreme 2.2. In an online match everyone needs the same version.
 
@@ -47,15 +47,24 @@ WHAT CHANGES
                       Balmorra                                  K
   Every other addon map keeps its own army; the changes to droids and guns apply there too.
 
+  Paint: droids in the colors of the map, as the clones have them. Only looks: the same droids, guns and health, and each class keeps the
+  color that tells it apart (green Engineer, yellow Commander, orange Aerial Droid)
+  Snow      Hoth, Mygeeto                                       white, with a light gray Super Battle Droid or Droid Marine
+  Jungle    Dagobah, Endor, Felucia, Kashyyyk, Yavin 4          olive camouflage
+  Volcanic  Mustafar                                            charcoal
+  Geonosis  Geonosis                                            Engineer and Commander in the red of BFX's Battle Droid there
+  The other maps keep the paint BFX gave them.
+
 The BX model, animations, sword and rifle are kinetossimpetus's, from Battlefront Redux by Raigiku.
 
 DEVELOPMENT
 
-One script run in every match by the 1.3 patch (user_script_N.lvl), and BFX's mission.lvl with 12 missions changed when the mod is built
-(`missions` in src/BfxCisPlus.hx is the list of maps). Why, BFX's own numbers and where the two armies stand: research/bfx-cis.md.
+One script run in every match by the 1.3 patch (user_script_N.lvl), and BFX's mission.lvl with 17 missions changed when the mod is built
+(`missions` and `paints` in src/BfxCisPlus.hx are the lists of maps). Why, BFX's own numbers and where the two armies stand: research/bfx-cis.md.
 The BX units' source files are in assets/bx: models and animations (.msh), textures (.png), the sword's attacks and their damage
 (combos/bxsword.combo). The build makes the .lvl from them. They were lifted out of Redux with
 assets/bx.json (`bf2 lift`, see bf2/README.md); doing that again overwrites them.
+The paints are assets/{snow,jungle,volcanic,geonosis}/textures: BFX's droid skins with the body repainted. Their alpha is the shine: keep it.
 
 Build and try (from the root of the repo):
   go-task cisplus:check       compile, make the guns, play simulated matches

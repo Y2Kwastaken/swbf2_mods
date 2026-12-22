@@ -378,6 +378,9 @@ func (m *scriptMod) checkPatch(p missionPatch, side *classes.Side, own map[strin
 		if k == nil {
 			return fmt.Errorf("%s is not a file of this mod (mod.pack)", file)
 		}
+		if len(k.classes) == 0 { // (only pictures: it needs nothing, and may be read after any file)
+			continue
+		}
 		if slashes(k.parents) != slashes(p.file) {
 			return fmt.Errorf("%s is made from %s, not %s", file, k.parents, p.file)
 		}

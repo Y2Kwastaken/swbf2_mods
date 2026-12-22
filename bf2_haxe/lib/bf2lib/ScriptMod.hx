@@ -98,7 +98,7 @@ class ScriptMod {
 		What `spec` says is done to the mission's calls, which have to be plain (a global, and constants for its arguments):
 		`swap` puts another class where the mission names one (in `SetupTeams` and `AddUnitClass`, not in the `ReadDataFile` of `file`,
 		which has to go on reading the old one); `read` adds classes of `file` to its read; `packs` are files of this mod that are
-		read straight after it. The build stops when the mission does not name what `swap` says, or has not read what a pack is made from. **/
+		read straight after it (one with only pictures can go after any file, to repaint what that file holds). The build stops when the mission does not name what `swap` says, or has not read what a pack is made from. **/
 	public function patchMission<U, P, W>(addon:String, mission:String, file:SideFile<U, P, W>, spec:MissionPatch<U>):Void
 		patches.push({addon: addon, mission: mission, file: file, swap: spec.swap ?? [], read: [for (u in (spec.read ?? [])) (cast u : String)],
 			packs: [for (p in (spec.packs ?? [])) (cast p : String)]});

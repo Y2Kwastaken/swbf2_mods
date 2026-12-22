@@ -16,6 +16,7 @@ class BfxCisPlus {
 		droideka(mod);
 		final bx = bxUnits(mod);
 		missions(mod, bx);
+		paints(mod);
 		// the mods that use these droids (BFX for Dark Times, Conversion Lite) ask for this: `bfxlib.CisPlus`
 		mod.announce(CisPlus.MARKER, [bx]);
 	}
@@ -107,6 +108,25 @@ class BfxCisPlus {
 			}
 			if (swap.length > 0) mod.patchMission("BFX", map + "a_con", BfxSides.cis, {swap: swap, read: read, packs: plus ? [bx] : []});
 		}
+	}
+
+	/** Droids painted for the map, as BFX does it for its clones: only pictures, read over the ones of `cis.lvl` (the last one read is used), so
+		the classes, models and guns stay as they are. The colors that tell the classes apart stay too: green for the engineer, yellow for the
+		commander, orange for the Aerial Battle Droid. The other maps keep BFX's paint. Pictures: `assets/<paint>/textures/`. **/
+	static function paints(mod:ScriptMod) {
+		final snow:SideFile<NoUnits, NoUnits, NoUnits> = mod.pack("snow", BfxSides.cis);
+		final jungle:SideFile<NoUnits, NoUnits, NoUnits> = mod.pack("jungle", BfxSides.cis);
+		final volcanic:SideFile<NoUnits, NoUnits, NoUnits> = mod.pack("volcanic", BfxSides.cis);
+		// (not the Battle Droid: BFX has a red one for this map, and these match it)
+		final geonosis:SideFile<NoUnits, NoUnits, NoUnits> = mod.pack("geonosis", BfxSides.cis);
+
+		mod.patchMission("BFX", "myg1a_con", BfxSides.cis, {packs: [snow]});
+		for (map in ["dag1", "end1", "fel1", "yav1"]) mod.patchMission("BFX", map + "a_con", BfxSides.cis, {packs: [jungle]});
+		mod.patchMission("BFX", "geo1a_con", BfxSides.cis, {packs: [geonosis]});
+		// these read a paint of BFX's own from jungle.lvl, after cis.lvl: ours has to come after that
+		mod.patchMission("BFX", "hot1a_con", BfxSides.jungle, {packs: [snow]});
+		mod.patchMission("BFX", "kas2a_con", BfxSides.jungle, {packs: [jungle]});
+		mod.patchMission("BFX", "mus1a_con", BfxSides.jungle, {packs: [volcanic]});
 	}
 
 	/** The BX droids: a commando with a burst rifle and a fast knife, and a captain with a carbine and a vibrosword. Models, textures and

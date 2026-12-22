@@ -39,7 +39,9 @@ Settled by playing: spread, damage and cooling. The shield's wear is the price f
   rows** with `AddUnitClass` (recon, elite, commander), then a hero. No BFX mission has more than nine rows. A class that is not loaded crashes the game.
 - The clones change their look with the map (seven sets of classes of their own) and their recon row (five kinds). The droids hardly change:
   the table has all of it. Battle, Assault, Engineer and Super Battle Droid, MagnaGuard and Commander Droid are on every map.
-- A droid skin of a map is a texture read over the normal one, not a class.
+- A droid skin of a map is a texture read over the normal one, not a class: the last one read is used, so a paint has to come after `cis.lvl` and after
+  BFX's own paint (`jungle.lvl` on Hoth, Kashyyyk and Mustafar). BFX CIS Plus paints nine maps that way (`paints` in its source). Rifleman, rocketeer and
+  sniper share `cis_inf_battledroid`; engineer `_green`, commander `_yellow`, Aerial `_air`; officer and Droid Marine share `cis_inf_sbdroid`.
 - `cis_inf_marine` is on no map of BFX. Hoth's engineer is a Pilot Droid, a leftover.
 
 BFX's own Clone Wars Conquest missions, without the mod:

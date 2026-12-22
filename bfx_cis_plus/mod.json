@@ -1,8 +1,8 @@
 {
 	"id": "cisplus",
 	"title": "BFX CIS Plus",
-	"version": "1.2.2",
-	"about": "Makes the Separatist droids a match for the clones in Battlefront Extreme, and adds two elite droids: the BX Commando and the BX Captain. Changes one Battlefront Extreme file (the original is kept and put back if you uninstall).",
+	"version": "1.3.0",
+	"about": "Makes the Separatist droids a match for the clones in Battlefront Extreme, and adds two elite droids: the BX Commando and the BX Captain. Droids wear snow, jungle, volcanic or Geonosis paint on nine maps. Changes one Battlefront Extreme file (the original is kept and put back if you uninstall).",
 	"needs": [
 		"patch13",
 		"bfx"
