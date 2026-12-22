@@ -6,7 +6,7 @@ Conversion Lite and BFX for Dark Times. It is for people who are not technical.
 | File | For | Made by |
 | --- | --- | --- |
 | `Battlefront_Plus_Pack_<version>_Setup.exe` (about 700 MB) | people who do not have the pack, or want to start clean | `go-task release` |
-| `Battlefront_Plus_Pack_<version>_Patch.exe` (about 50 MB) | people who have it, any version since 0.1 | `go-task release` |
+| `Battlefront_Plus_Pack_<version>_Patch.exe` (about 50 MB) | people who have it, any version since 0.1 | `go-task release:patch`, `go-task release` |
 | `<Mod>_v<version>.zip` | people who want one mod | `go-task release`, or `go-task <mod>:zip` for one |
 
 All of them are [Inno Setup](https://jrsoftware.org/isinfo.php) installers for Windows; on Linux they run under Wine. The zips also have
@@ -20,7 +20,9 @@ All of them are [Inno Setup](https://jrsoftware.org/isinfo.php) installers for W
 
 ## Making a release
 
-1. `go-task release`, or `go-task release -- 0.3` to pick the number.
+1. `go-task release:patch` for a small update, `go-task release` for one with a new Setup; `-- 0.3` after either picks the number.
+   The Setup is most of the time (700 MB to compress, then to unpack again as a test). Without a new one, people who do not have the pack
+   install the last Setup and then the patch.
 2. Commit what it changed: the raised versions and `releases/<version>.json`.
 3. Hand the files out. **Nothing is uploaded by the build.**
 
@@ -34,10 +36,11 @@ In order, it stops at the first thing that is wrong:
 - runs the Setup on a made-up game folder, and the Patch on one with the last main release (if its Setup is still in `dist/`), and compares every file.
 
 It all goes to `modpack/dist/` of the repository itself, also from a git worktree: the installers, and `Single_mods_<version>/`.
-A version that was made before with other files is refused. `go-task release:main` and `go-task release:patch` make only one of the two installers.
+A version that was made before with other files is refused. `bf2 release main` and `bf2 release patch` make one installer and nothing else.
+The game with the last main release in it is kept in `modpack/build/game_with_<version>`, so that trying a patch takes seconds.
 
 A **patch** has the whole files that differ from an older main release (`releases/`), not pieces of files. By default that is the first one there
-was, so one patch is for everybody; `go-task release:patch -- --from 0.2.3` makes a smaller one, for people who have that version or a later one. It is cumulative: it brings that version *and every later one* to the new
+was, so one patch is for everybody; `bf2 release patch --from 0.2.3` makes a smaller one, for people who have that version or a later one. It is cumulative: it brings that version *and every later one* to the new
 version, so nobody has to install two patches in a row. It only updates what a player has installed.
 
 A file that the patch has goes in whatever is in the game now: changed, copied there by hand, deleted, or BFX installed again. Our files outside

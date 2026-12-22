@@ -31,7 +31,7 @@ A <mod> is its short name (cisplus) or its folder (bf2_haxe/examples/weapon).
   release zip <mod>           one mod by itself: <mod>/dist/<Title>_v<version>.zip
   release source              the source of Vanilla Plus Menus: vanilla_plus_menus/dist/
   release versions [v]        raise the pack's version (to v) and that of every mod that changed
-  release all                 all of it into modpack/dist, and try both installers
+  release all [--patch]       all of it into modpack/dist, and try the installers; --patch: without the big Setup
   release try                 only that: the installers of this version, on made-up game folders
 `
 

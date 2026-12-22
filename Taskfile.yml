@@ -126,15 +126,13 @@ tasks:
     internal: true
     deps: [bf2, test, mods]
 
-  release:main:
-    desc: 'The whole pack, for people who do not have it: modpack/dist/..._Setup.exe'
-    deps: [bf2, mods]
-    cmd: '{{.BF2}} release main'
-
   release:patch:
-    desc: 'What changed since the first main release, for people who have the pack: modpack/dist/..._Patch.exe'
-    deps: [bf2, mods]
-    cmd: '{{.BF2}} release patch {{.CLI_ARGS}}'
+    desc: 'The same without the big Setup, for a small update: task release:patch, or task release:patch -- 0.2.5'
+    cmds:
+      - task: tested
+      - '{{.BF2}} release versions {{.CLI_ARGS}}'
+      - task: mods
+      - '{{.BF2}} release all --patch'
 
   # --- the tools
 

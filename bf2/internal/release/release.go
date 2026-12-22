@@ -41,13 +41,15 @@ func Run(args []string) error {
 	case cmd == "versions" && len(args) <= 1:
 		return r.raiseVersions(strings.Join(args, ""))
 	case cmd == "all" && len(args) == 0:
-		return r.everything()
+		return r.everything(true)
+	case cmd == "all" && len(args) == 1 && args[0] == "--patch":
+		return r.everything(false)
 	case cmd == "try" && len(args) == 0:
 		p, err := r.stagePack()
 		if err != nil {
 			return err
 		}
-		return r.try(p)
+		return r.try(p, true)
 	}
 	return errors.New("unknown release command; run bf2 to see them")
 }
@@ -275,14 +277,17 @@ func (r Repo) patchRelease(from string) error {
 	if err != nil {
 		return err
 	}
-	return r.patch(p, from)
+	if p, err = r.patch(p, from); err != nil {
+		return err
+	}
+	return r.compilePatch(p)
 }
 
-// patch makes the patch to a pack that was gathered, from an older main release: the first there was, so that it is for everybody.
-func (r Repo) patch(whole *install.Payload, from string) error {
+// patch gathers what the patch to a whole pack brings, and writes the release down. It counts from an older main release: the first there was, so that it is for everybody.
+func (r Repo) patch(whole *install.Payload, from string) (*install.Payload, error) {
 	past, err := r.past()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	var base *install.Payload
 	for _, old := range past {
@@ -292,25 +297,25 @@ func (r Repo) patch(whole *install.Payload, from string) error {
 		}
 	}
 	if base == nil {
-		return fmt.Errorf("there is no main release before %s to make a patch from (modpack/releases)", whole.Version)
+		return nil, fmt.Errorf("there is no main release before %s to make a patch from (modpack/releases)", whole.Version)
 	}
 	patch := *whole // (the whole one may be in use for the Setup)
 	p := &patch
 	full := p.Dir
 	p.Kind, p.Carried, p.Dir = install.KindPatch, carried(p, past, base.Version), r.build("patch")
 	if err := os.RemoveAll(p.Dir); err != nil {
-		return err
+		return nil, err
 	}
 	for _, f := range p.Carried {
 		if err := link(filepath.Join(full, f), filepath.Join(p.Dir, f)); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	if err := writePayload(p); err != nil {
-		return err
+		return nil, err
 	}
 	if err := r.record(p); err != nil {
-		return err
+		return nil, err
 	}
 	var size int64
 	for _, c := range p.Components {
@@ -323,5 +328,9 @@ func (r Repo) patch(whole *install.Payload, from string) error {
 		}
 	}
 	fmt.Printf("== the patch updates %s and every later version: %d files, %.1f MB before compression\n", base.Version, len(p.Carried), float64(size)/1e6)
+	return p, nil
+}
+
+func (r Repo) compilePatch(p *install.Payload) error {
 	return r.compile(p, installer{kind: "patch", name: fmt.Sprintf("%s_%s_Patch", fileName(p.Name), p.Version), out: r.dist()})
 }

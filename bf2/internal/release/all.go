@@ -137,8 +137,9 @@ func setVersion(path, from, to string) error {
 	return os.WriteFile(path, line.ReplaceAll(b, []byte("${1}"+to+`"`)), 0o644)
 }
 
-// everything makes all that is handed out with a version, and tries both installers.
-func (r Repo) everything() error {
+// everything makes all that is handed out with a version, and tries the installers. The Setup is most of the work, and a small update can
+// do without a new one: who does not have the pack installs the last Setup, then the patch.
+func (r Repo) everything(withSetup bool) error {
 	p, err := r.stagePack()
 	if err != nil {
 		return err
@@ -150,7 +151,13 @@ func (r Repo) everything() error {
 	if ids := unraised(p, before(past, p.Version)); len(ids) > 0 {
 		return fmt.Errorf("changed, with the version of the last release: %s. Run `bf2 release versions` and build again", strings.Join(ids, ", "))
 	}
-	if err := r.record(p); err != nil { // (first: the patch and the zips look at what was released)
+	if withSetup { // (first: the patch and the zips look at what was released)
+		if err := r.record(p); err != nil {
+			return err
+		}
+	}
+	patch, err := r.patch(p, "")
+	if err != nil {
 		return err
 	}
 	if err := ensureInno(); err != nil {
@@ -165,9 +172,11 @@ func (r Repo) everything() error {
 		return err
 	}
 	jobs := []func() error{
-		func() error { return r.setup(p) },
-		func() error { return r.patch(p, "") },
+		func() error { return r.compilePatch(patch) },
 		func() error { return r.sourceZip(single) },
+	}
+	if withSetup {
+		jobs = append(jobs, func() error { return r.setup(p) })
 	}
 	for _, m := range mods {
 		if m.Provides == "" { // (not other people's)
@@ -177,7 +186,7 @@ func (r Repo) everything() error {
 	if err := together(4, jobs); err != nil {
 		return err
 	}
-	if err := r.try(p); err != nil {
+	if err := r.try(p, withSetup); err != nil {
 		return err
 	}
 	fmt.Printf("\n== %s %s is in %s\n   Commit modpack/releases/%s.json and the raised versions.\n", p.Name, p.Version, r.dist(), p.Version)
