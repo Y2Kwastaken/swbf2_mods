@@ -5,7 +5,7 @@ buttons, blueprints and fonts, but nothing overlaps, and there are settings for 
 
 You need the PC version with the **Unofficial v1.3 patch r129 or newer**. No game or patch files are replaced.
 
-> **Status: 1.0.** Every page was seen in the game at 1920x1080 except Profile. Other screen sizes were only drawn in a simulated game.
+> **Status.** Every page was seen in the game at 1920x1080 except Profile. Other screen sizes were only drawn in a simulated game.
 
 ## What it does
 
@@ -17,6 +17,8 @@ You need the PC version with the **Unofficial v1.3 patch r129 or newer**. No gam
 - **Join, Galaxy, Profile, Campaign, Galactic Conquest.** Rearranged so that everything is readable.
 - **No Buddies and Leaderboard tabs.** Buddies turns the screen black, and Leaderboard probably does too.
 - **Save Setup / Load Setup.** Three named setups of modes, eras and playlist.
+- **The version of the Battlefront Plus Pack**, if you have it, at the bottom right. (At 4:3 not on Instant Action and Create, where
+  the map's description is there.)
 
 ## Settings
 
@@ -55,7 +57,7 @@ From the root of the repo, which has a README of its own about what you need:
 go-task vpm            # into haxe/build/out
 go-task vpm:install    # and into the game
 go-task vpm:zip        # the release, into dist/
-go-task vpm:source     # and its source
+go-task vpm:source     # and its source (as it is now, committed or not)
 ```
 
 The scripts are Haxe, in `haxe/src/vpm`. `VanillaPlus.hx` starts everything; `Places.hx` turns pixels of a

@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 
 	"bf2/internal/install"
 )
@@ -84,15 +85,26 @@ func download(url, sha, to string) error {
 	return err
 }
 
+var (
+	building sync.Mutex
+	built    = map[string]bool{}
+)
+
 // helper builds the program inside the installers.
 func (r Repo) helper(goos, goarch, name string) (string, error) {
+	building.Lock() // (several installers are made at the same time)
+	defer building.Unlock()
 	out := r.build(name)
+	if built[out] {
+		return out, nil
+	}
 	c := exec.Command("go", "build", "-trimpath", "-ldflags=-s -w", "-o", out, "./cmd/helper")
 	c.Dir = r.Path("bf2")
 	c.Env = append(os.Environ(), "CGO_ENABLED=0", "GOOS="+goos, "GOARCH="+goarch)
 	if msg, err := c.CombinedOutput(); err != nil {
 		return "", fmt.Errorf("the helper did not build: %w\n%s", err, msg)
 	}
+	built[out] = true
 	return out, nil
 }
 

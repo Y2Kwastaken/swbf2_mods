@@ -3,11 +3,13 @@
  * (2005, Steam "Classic" BattlefrontII.exe).
  *
  * The game's menu scripts (Lua 5.0) cannot open files. This DLL gives them
- * exactly two functions, both limited to one file next to the game's exe
- * (GameData\Vanilla_Plus_Menus.cfg):
+ * exactly three functions. Two are limited to one file next to the game's exe
+ * (GameData\Vanilla_Plus_Menus.cfg), the third only reads what the pack's
+ * installer wrote there (GameData\modpack_manifest.json):
  *
  *     vpm_LoadSettings()      -> the file's text ("" if there is none)
  *     vpm_SaveSettings(text)  -> "ok" when written, "" otherwise
+ *     vpm_PackVersion()       -> the installed pack's version ("" if none)
  *
  * It is loaded because the game imports DINPUT8.dll; DirectInput8Create is
  * passed straight on to the real one. Under Proton it normally loads by
@@ -138,6 +140,33 @@ static int __cdecl l_save(lua_State *L)
 	return 1;
 }
 
+/* The "version" at the top of the manifest, before the first component's. */
+static int __cdecl l_pack(lua_State *L)
+{
+	static const char key[] = "\"version\": \"";
+	char path[MAX_PATH], buf[513 + 16], version[24];
+	DWORD got = 0, i, n = 0;
+	HANDLE h;
+	version[0] = 0;
+	memset(buf, 0, sizeof buf);
+	path_next_to_exe(path, "modpack_manifest.json");
+	if (path[0]) {
+		h = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+		if (h != INVALID_HANDLE_VALUE) {
+			if (!ReadFile(h, buf, 512, &got, NULL)) got = 0;
+			CloseHandle(h);
+		}
+	}
+	for (i = 0; buf[i] && memcmp(buf + i, "\"components\"", 12); i++) {
+		if (i + sizeof key > got || memcmp(buf + i, key, sizeof key - 1)) continue;
+		for (i += sizeof key - 1; n < sizeof version - 1 && (buf[i] == '.' || (buf[i] >= '0' && buf[i] <= '9')); i++) version[n++] = buf[i];
+		version[n] = 0;
+		break;
+	}
+	api.pushstring(L, version);
+	return 1;
+}
+
 /* ----------------------------------------------------- the hook point -- */
 
 void *vpm_orig_tail __asm__("vpm_orig_tail") __attribute__((used)) = 0;
@@ -152,6 +181,9 @@ void __cdecl vpm_register(void)
 	api.settable(L, LUA_GLOBALSINDEX);
 	api.pushstring(L, "vpm_SaveSettings");
 	api.pushcclosure(L, l_save, 0);
+	api.settable(L, LUA_GLOBALSINDEX);
+	api.pushstring(L, "vpm_PackVersion");
+	api.pushcclosure(L, l_pack, 0);
 	api.settable(L, LUA_GLOBALSINDEX);
 	if (g_luaLog) {
 		api.pushstring(L, "print");

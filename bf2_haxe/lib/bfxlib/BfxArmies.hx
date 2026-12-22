@@ -39,8 +39,12 @@ typedef DroidOptions = {
 	/** More rows after the commander (1 to 2 bots each), for a tenth class on the spawn screen. **/
 	var ?more:Array<BfxCis>;
 
-	/** Painted for Kashyyyk. **/
+	/** BFX's skin for Kashyyyk: red shoulders for the Battle, Assault and Assassin Droid. **/
 	var ?jungle:Bool;
+
+	/** The colors of BFX CIS Plus, for all battle droids. Where it is not installed the droids look as BFX has them (with `jungle` too,
+		if that is given). **/
+	var ?paint:CisPlus.DroidPaint;
 
 	/** The BX Commando Droid in the place of the Shadow Droid, if BFX CIS Plus is installed (`bfxlib.CisPlus`). Where it is not, the
 		Shadow Droid stays. Leave `spy` out. **/
@@ -284,6 +288,8 @@ class BfxArmies {
 				BfxSides.cis.load(units.concat(more));
 				if (bx) CisPlus.read();
 				if (o.jungle) BfxSides.jungle.load([], [cis_inf_kas_rifleman, cis_inf_kas_rocketeer, cis_inf_kas_sniper]);
+				if (o.paint == Geonosis) BfxSides.desert.load([], [cis_inf_geo_rifleman, cis_inf_geo_rocketeer, cis_inf_geo_sniper]);
+				if (o.paint != null) CisPlus.paint(o.paint);
 			},
 			soldier: BfxCis.cis_inf_rifleman,
 			assault: BfxCis.cis_inf_rocketeer,

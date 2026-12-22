@@ -53,6 +53,8 @@ WHAT CHANGES
   Jungle    Dagobah, Endor, Felucia, Kashyyyk, Yavin 4          olive camouflage
   Volcanic  Mustafar                                            charcoal
   Geonosis  Geonosis                                            Engineer and Commander in the red of BFX's Battle Droid there
+  With Conversion Lite: snow on both Rhen Var maps, jungle on Haruun Kal, Kashyyyk Docks and Islands and Yavin Arena, Geonosis on the Spire.
+  With BFX for Dark Times: snow on Fest and Mon Calamari, jungle on Kashyyyk Treetops and Tibrin, volcanic on Sullust.
   The other maps keep the paint BFX gave them.
 
 The BX model, animations, sword and rifle are kinetossimpetus's, from Battlefront Redux by Raigiku.
@@ -60,7 +62,7 @@ The BX model, animations, sword and rifle are kinetossimpetus's, from Battlefron
 DEVELOPMENT
 
 One script run in every match by the 1.3 patch (user_script_N.lvl), and BFX's mission.lvl with 17 missions changed when the mod is built
-(`missions` and `paints` in src/BfxCisPlus.hx are the lists of maps). Why, BFX's own numbers and where the two armies stand: research/bfx-cis.md.
+(`missions` and `paints` in src/BfxCisPlus.hx are the lists of maps; those of the two addons say `paint:` in their own sources). Why, BFX's own numbers and where the two armies stand: research/bfx-cis.md.
 The BX units' source files are in assets/bx: models and animations (.msh), textures (.png), the sword's attacks and their damage
 (combos/bxsword.combo). The build makes the .lvl from them. They were lifted out of Redux with
 assets/bx.json (`bf2 lift`, see bf2/README.md); doing that again overwrites them.

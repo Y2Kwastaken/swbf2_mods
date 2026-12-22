@@ -1,0 +1,1574 @@
+{
+ "name": "Battlefront Plus Pack",
+ "version": "0.2.4",
+ "kind": "main",
+ "components": [
+  {
+   "id": "bfx",
+   "title": "Battlefront Extreme",
+   "version": "2.2",
+   "about": "The big overhaul of the Clone Wars and Galactic Civil War eras: new armies, units, weapons and sounds. Adds its own eras to the map list.",
+   "needs": [
+    "patch13"
+   ],
+   "provides": "bfx",
+   "size": 803762460,
+   "items": [
+    {
+     "kind": "tree",
+     "src": "bfx/addon/BFX",
+     "dest": "addon/BFX"
+    },
+    {
+     "kind": "tree",
+     "src": "bfx/side/BFX",
+     "dest": "data/_lvl_pc/side/BFX"
+    },
+    {
+     "kind": "file",
+     "src": "bfx/fpm/all/alltwilek.lvl",
+     "dest": "data/_lvl_pc/fpm/all/alltwilek.lvl"
+    },
+    {
+     "kind": "file",
+     "src": "bfx/fpm/cis/cisig88.lvl",
+     "dest": "data/_lvl_pc/fpm/cis/cisig88.lvl"
+    },
+    {
+     "kind": "file",
+     "src": "bfx/fpm/rep/repatrtdrv.lvl",
+     "dest": "data/_lvl_pc/fpm/rep/repatrtdrv.lvl"
+    },
+    {
+     "kind": "file",
+     "src": "bfx/fpm/rep/repgree.lvl",
+     "dest": "data/_lvl_pc/fpm/rep/repgree.lvl"
+    },
+    {
+     "kind": "file",
+     "src": "bfx/fpm/rep/repshadow.lvl",
+     "dest": "data/_lvl_pc/fpm/rep/repshadow.lvl"
+    }
+   ],
+   "files": [
+    {
+     "path": "bfx/addon/BFX/addme.script",
+     "sha": "aa87eb982a17fb4aa5fac802c2f5a74683c71d90ba81579d92860c1411564e56",
+     "size": 5288
+    },
+    {
+     "path": "bfx/addon/BFX/data/_LVL_PC/BFX/cor.lvl",
+     "sha": "ae781e6ecb82ca5cda6c4153dc20385d67ec7d9e57431a51897f47d772e6623d",
+     "size": 1651304
+    },
+    {
+     "path": "bfx/addon/BFX/data/_LVL_PC/BFX/end.lvl",
+     "sha": "669a607b7705276cf592a684984dd8dbbd7384b98de8b865f8ea0cc075d5ce31",
+     "size": 8196
+    },
+    {
+     "path": "bfx/addon/BFX/data/_LVL_PC/BFX/geo.lvl",
+     "sha": "fdb90a500a36f4b44a34584d56e6336046983c49d9f0b93f3afd680c96f77ed7",
+     "size": 19856
+    },
+    {
+     "path": "bfx/addon/BFX/data/_LVL_PC/BFX/hot.lvl",
+     "sha": "15d897c5ae17483100fc8c7189905f950f6d7da84ff177862d572a6bac1828c8",
+     "size": 780356
+    },
+    {
+     "path": "bfx/addon/BFX/data/_LVL_PC/BFX/sky.lvl",
+     "sha": "4b37bf575b1197ed25bc10cc3890ce80ed4c93a0b9d727290035219cd7226185",
+     "size": 1983476
+    },
+    {
+     "path": "bfx/addon/BFX/data/_LVL_PC/Sound/bfx.lvl",
+     "sha": "60d6479383e5c947cbb3be798e0beaca31686a1341af7596d070afd7d9beb81b",
+     "size": 15379212
+    },
+    {
+     "path": "bfx/addon/BFX/data/_LVL_PC/Sound/global.lvl",
+     "sha": "0fc030ccc89cec9776ee141545d3f6d758cc7065fc28b4241f66eae64c776094",
+     "size": 8
+    },
+    {
+     "path": "bfx/addon/BFX/data/_LVL_PC/core.lvl",
+     "sha": "a3c1e6d1b57a70f6d2ddd36391b72ee7034b858f7619f0cbb837343bb3913a28",
+     "size": 2552684
+    },
+    {
+     "path": "bfx/addon/BFX/data/_LVL_PC/mission.lvl",
+     "sha": "f410b430afeae2256930e0d7da18cbb3f83c6e3e57bbf3a9f975ea670c44d05a",
+     "size": 633756
+    },
+    {
+     "path": "bfx/fpm/all/alltwilek.lvl",
+     "sha": "6b771fc759ef3bc668b9524f21b845d1c4a08f599d9b477362a2bf70d473af3b",
+     "size": 383692
+    },
+    {
+     "path": "bfx/fpm/cis/cisig88.lvl",
+     "sha": "9e27c614e88dab5a1959ddc27371506237075e562c4fdbf4a37b58134dfba993",
+     "size": 680536
+    },
+    {
+     "path": "bfx/fpm/rep/repatrtdrv.lvl",
+     "sha": "2a7dbdb9a4ffae0b8d0fd861edef7c87bdce6b709bd55b6bfdb083595efbf975",
+     "size": 490344
+    },
+    {
+     "path": "bfx/fpm/rep/repgree.lvl",
+     "sha": "62d1acb7acab84e38820d7b1e3c7581dbd08fb36aedda78d48b31f2ed162edfa",
+     "size": 490424
+    },
+    {
+     "path": "bfx/fpm/rep/repshadow.lvl",
+     "sha": "e68d23b92f5a0aea5383dd45a46633866e0511a38510e2e7eb74363a3b338be8",
+     "size": 490424
+    },
+    {
+     "path": "bfx/side/BFX/212.lvl",
+     "sha": "dba383c22b166d58dda81a6fc1ac150d48bf66c08ebd3b65558c70559b319657",
+     "size": 7373084
+    },
+    {
+     "path": "bfx/side/BFX/327.lvl",
+     "sha": "b0cea33ed36332e4b2f6ea48ab726ac9bfb2ebdd30b6d9b59358d779310166fe",
+     "size": 6080272
+    },
+    {
+     "path": "bfx/side/BFX/501.lvl",
+     "sha": "cec0c62c8d2317f107917221378499dbae630329f4cbd6bb289b18e7067b8bbd",
+     "size": 4712528
+    },
+    {
+     "path": "bfx/side/BFX/all.lvl",
+     "sha": "3f32d5c4dceaa3a445f18a7189e5c342a314886344e2260f087da58f79e09962",
+     "size": 146061088
+    },
+    {
+     "path": "bfx/side/BFX/cis.lvl",
+     "sha": "dc1cba30645f7a30d249a4b88a7cbfcacbe7da97ffd60d5a5b1a6aafa74c13f7",
+     "size": 147633532
+    },
+    {
+     "path": "bfx/side/BFX/desert.lvl",
+     "sha": "1ee3deeb6275d3b3754c217754ae74106ab587179144598499a743ada8f809c9",
+     "size": 12847708
+    },
+    {
+     "path": "bfx/side/BFX/fleet.lvl",
+     "sha": "5ca330309e8ba85829d445d0f95d5b62c95b5cd154c2ea0fa899047b7b9dec87",
+     "size": 6835328
+    },
+    {
+     "path": "bfx/side/BFX/gam.lvl",
+     "sha": "31f4e1aaccf4ee29d9a77cf7efe89ad4afa6df9250ce1d15ced9e54037a421f9",
+     "size": 10647464
+    },
+    {
+     "path": "bfx/side/BFX/geo.lvl",
+     "sha": "74b8d708ff83356842664dd4d51d320023b844e44223315ddbac72130c133b94",
+     "size": 2750856
+    },
+    {
+     "path": "bfx/side/BFX/imp.lvl",
+     "sha": "30e1f84ce78f91e26c64d013c90eae7f71d89eed1bb694a8f18def6ddc93a972",
+     "size": 127816176
+    },
+    {
+     "path": "bfx/side/BFX/jungle.lvl",
+     "sha": "3de2fca4eecf38e401578cce38814933bffbc1b879462b5074494de226d119a1",
+     "size": 24053116
+    },
+    {
+     "path": "bfx/side/BFX/rep.lvl",
+     "sha": "35baa2dc1fb4c39e6a8487c433b814bf18e969b1b94a463f708bf1c23df69f66",
+     "size": 199638932
+    },
+    {
+     "path": "bfx/side/BFX/shk.lvl",
+     "sha": "4bbc0ec47212ea1fc3e9e91673f4ac42287552d75b5ab27a4a199fa8997fc3b6",
+     "size": 9957052
+    },
+    {
+     "path": "bfx/side/BFX/snow.lvl",
+     "sha": "319a9ac0a639fa8d307c468cabefaa21161f32e0d17da4e56fe3da3ee454b57d",
+     "size": 21687824
+    },
+    {
+     "path": "bfx/side/BFX/tur.lvl",
+     "sha": "ebf70812e50dff22ce0a817b7e53ee5595cd047cdf3a4fdba17a44a249d8d913",
+     "size": 41286856
+    },
+    {
+     "path": "bfx/side/BFX/wok.lvl",
+     "sha": "a5230f660884b117844012bc79b84f47f45ad413ca648a67922b549f2bf5b355",
+     "size": 8831088
+    }
+   ]
+  },
+  {
+   "id": "dt2",
+   "title": "Dark Times II: Rising Son",
+   "version": "2",
+   "about": "A big mod with its own story, units and maps: the Dark Times era, between the Clone Wars and the Galactic Civil War.",
+   "needs": [
+    "patch13"
+   ],
+   "provides": "dt2",
+   "size": 1649035705,
+   "items": [
+    {
+     "kind": "tree",
+     "src": "dt2/addon/BDT",
+     "dest": "addon/BDT"
+    },
+    {
+     "kind": "file",
+     "src": "dt2/custom_gc_11.lvl",
+     "dest": "data/_lvl_pc/custom_gc_11.lvl",
+     "marker": [
+      "Dark Times: The Rising Son"
+     ]
+    }
+   ],
+   "files": [
+    {
+     "path": "dt2/addon/BDT/addme.script",
+     "sha": "6a217d4209a88aefcd735f9b6f7509849d2e9d02286280dd153ef7f8316f313c",
+     "size": 10696
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/BDT/BDT.lvl",
+     "sha": "eae964923230437dafc0c8fe08ec09ddf5aa64a87cac39b4dcc1f057704bf257",
+     "size": 2875204
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/BDT/alt_sky.lvl",
+     "sha": "40aa56e64a6a594493c93a6ea1923718c104ed5e53d92a85ca7850642223f244",
+     "size": 38164972
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/BDT/dag1.lvl",
+     "sha": "656c462fe2ba88d652707f1d9ae6d07684a85a3acc6c49284c4688493cf66098",
+     "size": 31228
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/BDT/end1.lvl",
+     "sha": "d1f83913bb44c4ecd8044578b1bd6a76ed93919ceb0cebfd943cc4b5d764f12f",
+     "size": 3486768
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/BDT/fel1.lvl",
+     "sha": "862d2005e09ec44aed9df87ce54fa8fb7fa94cdae36e883b74bffa1bf0c08e54",
+     "size": 61120
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/BDT/geo1.lvl",
+     "sha": "922b987377ec8b465979d6c72404e4ce6c9760f1d5b421a0ab390106c5f0c654",
+     "size": 4784
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/BDT/hot1.lvl",
+     "sha": "113dc5d11ceabcbd820ed48b78cbcc0467576859ddf032ee255fc92ecd09ab77",
+     "size": 1683192
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/BDT/hoth_objective.lvl",
+     "sha": "6ca32e146aa3b855eefd741be905474730ecd41e7d57e66368595b46cf345dcb",
+     "size": 20196672
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/BDT/iftlocal.lvl",
+     "sha": "4a93bb5516264c702d1e0b575a65e797134804df42352f797437015b6075964a",
+     "size": 281864
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/BDT/kas2.lvl",
+     "sha": "f7bc95de2b9a6c379ddea546526cae1808604212c4caed37be8e94c33b9c065f",
+     "size": 1681524
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/CCR/CCR.lvl",
+     "sha": "a577623ed0e0c294828429fd79b5ed826ad7c0ed2ff82fa5f667b80a78eac552",
+     "size": 40825244
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/CCR/CCR_dsky.lvl",
+     "sha": "c3ab136dcca48da9fe23fef1b69befadce3f88e81a13ea0892f0ad04968eca3a",
+     "size": 898480
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/CCR/CCR_esky.lvl",
+     "sha": "6dded5b8ada37b9a89cafaab9508b144e8bfe99616f3dde02d1b1144cd3bb5ee",
+     "size": 898484
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/CCR/CCR_nsky.lvl",
+     "sha": "301e883355efe24291262b43daed15ec0b5bd39c58c81aa9e8881d70b14db213",
+     "size": 898484
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/DFL/DFL.lvl",
+     "sha": "042f615eeb7026f40d2fcd10fe59bcb5dff2efc9dc945c26a884fbdf11122342",
+     "size": 43626820
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/DFL/DFL_dsky.lvl",
+     "sha": "4f9fc819c453cc9841acb837ca77531b1dce9b810f7aca4f9fba30df60b7ad78",
+     "size": 1332476
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/DFL/DFL_esky.lvl",
+     "sha": "900b156032b16c6c7eec64bcbdbdd40b9585424495837ff2e0b2a526f6eeb9e1",
+     "size": 2252264
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/DFL/DFL_nsky.lvl",
+     "sha": "02a5dfb0b009bc44c1c16a3383c2e4ef8318aadd78f9d32a0e3030f790b9be5f",
+     "size": 3151412
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/KSC/KSC.lvl",
+     "sha": "c7477cb07ff8077de11fb682f35b786d7428a48e254cfbbed76e8e0a21032dcc",
+     "size": 32967392
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/KTV/KTV.lvl",
+     "sha": "7a77cdd83d4e8fcf4694c7464d51d24ae4d4517ab708c003711c6a5e37b2b107",
+     "size": 28369864
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/KTV/KTV_dsky.lvl",
+     "sha": "8e9e321e955b4299836b22e0c263f18d337c9a64e40271800b6d4b89f6ae77a4",
+     "size": 3828004
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/KTV/KTV_nsky.lvl",
+     "sha": "1dacfbdae5b121e8d3e2a1ee4692a274478659b93eaa2cd0e7977293dff085c9",
+     "size": 3654224
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/KTV/KTV_rsky.lvl",
+     "sha": "df79ce6ea20850b7bd30b83dd2e6d82e1cba83c63a68d64e7ca18c83c12ad2c2",
+     "size": 3828608
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Load/balload.lvl",
+     "sha": "c5b33f38b9e2a6e7e44e475d3df91d337e679a6fb96d3cbe7f9a82d09f4617cc",
+     "size": 3496108
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Load/ccrload.lvl",
+     "sha": "d5dd8318abc5f1d4970529b9d09c3b966e9bf77642f3add2a41cd736ddb420c5",
+     "size": 3496108
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Load/dflload.lvl",
+     "sha": "faa33a0b33db3943d4f03772de09fe9a0dae835a1857dcb0a0ae4aec54227e12",
+     "size": 3496108
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Load/fesload.lvl",
+     "sha": "b8d13bcf9ef1da05a31d420ec5d4e42da25ff7b0148fb873a825104536be1bd0",
+     "size": 3496108
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Load/imdload.lvl",
+     "sha": "bd2b3ba768f58ab7348957e6852db30dfc75129e465bb15bebd71539265cc439",
+     "size": 3496108
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Load/kasload.lvl",
+     "sha": "38deedc9537bc797ef46329a6070091278153d0166f34001ae0ffbd56f7a320d",
+     "size": 3496108
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Load/kscload.lvl",
+     "sha": "e65aafa20f84aa997ddf2d3cb0d46304d520768dc31c68045ee4a152d79faf21",
+     "size": 3496108
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Load/loadscreen.lvl",
+     "sha": "4a2467e02cf6d832d098f421904c4c2f5f1415bfefc6abebd37bf6978b20421f",
+     "size": 3496108
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Load/mcaload.lvl",
+     "sha": "b6acf1538c405a34caa61db98fb9058d40b2f5b5fcfeefc7b2eefa35080cfce8",
+     "size": 3496108
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Load/mcsload.lvl",
+     "sha": "655ca36b3b32eefe1a3e920f9c47d77a95a84b82bf02d9ab32b5963220446b27",
+     "size": 3496108
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Load/nsdload.lvl",
+     "sha": "8ff16ad88fab32527fd385bfb7c58ab5e283a25f02e072296580b3f57d4f471a",
+     "size": 3496108
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Load/rxcload.lvl",
+     "sha": "e6aa6102a0e4dd0d55fc351f25c8bf4e19f6d0becc8a6cec4e10b210ac6f5990",
+     "size": 3496108
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Load/spacecorload.lvl",
+     "sha": "11c4f7d517e7f890da055bf1e7b3a116ea79efb0ffcc6b310053199e32d69a7f",
+     "size": 3496108
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Load/spacedanload.lvl",
+     "sha": "c7e4e68def42d1941274d3c7db150117a5235fc934a0fcacb7129786ff836a83",
+     "size": 3496108
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Load/spacenarload.lvl",
+     "sha": "28ed853ec3e23d593e2334aa220f5c19c329467da462842bcec1de7526aff47c",
+     "size": 3496108
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Load/spaceraxload.lvl",
+     "sha": "c9ce5f072c3c1c9e80944e4b13759e86a66f1cc2eef313ab9f86c8585959b365",
+     "size": 3496108
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Load/sulload.lvl",
+     "sha": "189a8e6f77ddc2a3a22c4b8aa4b8c4187a4ddf294001f04ab84c8015ec057ab2",
+     "size": 3496108
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Load/swmload.lvl",
+     "sha": "476300f1601fb491b51f53619af0068b5b3fb503b0d8842828ccb8a321f324ba",
+     "size": 3496108
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Load/tibload.lvl",
+     "sha": "a72bfb02a3d72871a7c8827f8b3e2ec2af71ce7b4a497ba1b1ecf04397b78464",
+     "size": 3496108
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/MCA/MCA.lvl",
+     "sha": "52116aaa226148d6c7ace3a333bb50b7290b5326ce1c95de10cba383cff83c14",
+     "size": 21514772
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/MCA/MCA_dsky.lvl",
+     "sha": "fa54bfa0dc50df70540bb9526a4105ae955cfeb6fe1a575e113e1c676d4a1dbd",
+     "size": 1175088
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/MCA/MCA_hsky.lvl",
+     "sha": "9ad963db62051182896fa9300de71e0a32c9dcc947994fb5d5f8cf2aca62323c",
+     "size": 1445004
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/MCA/MCA_wsky.lvl",
+     "sha": "1fe9ce7b1272e77e783e93a2cf865c53387c3011f995d95d5c21e563f86fdaf3",
+     "size": 1183044
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/MCS/MCS.lvl",
+     "sha": "20ae453736b4af83f806e42f56343e41442c813abdf84c5baa9a2389c931a816",
+     "size": 51072896
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/MCS/spa_sky.lvl",
+     "sha": "cd5b2cd8a948a254b14514a5d7e798e20676a8c6fee8506b6ecc3f301186042e",
+     "size": 3277308
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/NSD/NSD.lvl",
+     "sha": "21a69af7a5808ce83f599e9ceeeae1251ab2608a86bb365e6d82ff748f7168c5",
+     "size": 74128512
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/NSD/NSD_nsky.lvl",
+     "sha": "b26634ed417036f7eafdaee294055429d5c1ac5ef77d25647cfa2d0b39404efe",
+     "size": 16537352
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/NSD/NSD_rsky.lvl",
+     "sha": "03d64204a0df1805f33a9d7a5c1fa7f6c214fd82205da2caa26e915fe8db0fee",
+     "size": 16814696
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/RPC/RPC.lvl",
+     "sha": "863f272e7c32cbe50fad29d436f0fa7a6c21544230b5756895b890f019b4a0d0",
+     "size": 31894384
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/RPC/RPC_dsky.lvl",
+     "sha": "197f05859f0cbebc52050947b9f1033eb71ce86c9e23f6d18e765f9a58edf7c1",
+     "size": 553192
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/RPC/RPC_nsky.lvl",
+     "sha": "cc9987d1ea09fc15b401d571865a32bfd6b6e866dfc43e994ebc32e5966a20d0",
+     "size": 904068
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/RYK/RYK.lvl",
+     "sha": "112eace9428d5bb695d44a7ebb3122a7407ff647b784209e12e77ccfed37b7b3",
+     "size": 44512780
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/RYK/RYK.lvl.req",
+     "sha": "cbb516a30d3eee61dc2ba125e65ea01ea412043a7f28cbad4f1389dad3ced050",
+     "size": 5
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/RYK/RYK_dsky.lvl",
+     "sha": "2ddd3f668956f907b4a6e88461400f7213ba1718df2f83576fbeddadb0861584",
+     "size": 3228788
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/RYK/RYK_nsky.lvl",
+     "sha": "a6e6ea4b86096bfef68e55d9182c9f5238803eae02de2f24b9c56c97726fc777",
+     "size": 2354560
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/SIDE/dark.lvl",
+     "sha": "becc6de4bf1733e6a378c43f7aa6e7a2e270ddbcc844f56cfb8ff28ab5e64922",
+     "size": 291603000
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/SIDE/darkshell.lvl",
+     "sha": "21885e848f8974db00aecf8038120112ab820a666bc9cfbd0af8ce8f235d6217",
+     "size": 33787148
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/SIDE/dtspace.lvl",
+     "sha": "ae7369f322241a9f03691c6fcd57d78a203ba5e45a9167910c47b0d091165ffb",
+     "size": 100121376
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/SIDE/duel.lvl",
+     "sha": "4bf2b58e2c448758eb709a9e02cf3df0b2a90398918e01b7c69b5b1534ac9925",
+     "size": 30040
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/SIDE/haul.lvl",
+     "sha": "1ed3a0fd7ed2f50b3d91a5f510e94264fd55557bc3a19afdaa64c116a0e84c06",
+     "size": 1129392
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/SIDE/ift.lvl",
+     "sha": "bfdba500aa4dd52455c991630be1666d1b1c3f6ee0e575f9ad532609ad2d251f",
+     "size": 4077608
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/SIDE/jabh.lvl",
+     "sha": "64f08ea408ae36416ea2193fe97f3eac57a070d6981a6a48f190e1f63e16d0ab",
+     "size": 17035652
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/SIDE/lead.lvl",
+     "sha": "2a09b20e1bd513d16699f148c498f0c57ef206a9953cbe9b3e2d969041eda58f",
+     "size": 234374956
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/SIDE/rebe.lvl",
+     "sha": "df00a32f53f8d3497555151fff3e2105bacebc5e1f7c54711cebd1793187fb9f",
+     "size": 22292092
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/SIDE/tfuspace.lvl",
+     "sha": "03a49060ce49e977db41ebcf68f5e7ce8f5dba7627f2fc1a1f8ab4e7f121c4ff",
+     "size": 30678464
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/SIDE/tfuvehicles.lvl",
+     "sha": "91b0129008393dd841e3e3355334e0676d115b96f0013b3ce7e18b74a19145dc",
+     "size": 28821804
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/SJC/SJC.lvl",
+     "sha": "f786905a995d873ccdd8a017e15b88bee39438950f32344bb3d2dda6905398c4",
+     "size": 59978820
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/SJC/SJC_dsky.lvl",
+     "sha": "aae3f98eba6321434796c9afbccce0f1f91af771468a4129e86208e2e78d935f",
+     "size": 1067692
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/SJC/SJC_nsky.lvl",
+     "sha": "aae98c57f3d1cf474000ced027b94365da25d0f2d0ada919dd51d2235e138f1c",
+     "size": 893680
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/ST7/ST7.lvl",
+     "sha": "80aa93f80d8003b44b6109746a7cf2257494df020d2a0fb0c3b4e76606c56b67",
+     "size": 39614696
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/SWM/SWM.lvl",
+     "sha": "3c5169935201eab85f74774d8ea12f1b6e45e1df82db035a1d71569ffff6c498",
+     "size": 19905236
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/SWM/spa_sky.lvl",
+     "sha": "0c9f2882c01da465b0d8099ceaca7e23bd67d410e9007ddaa91476cb4e36b34d",
+     "size": 4985256
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/SWN/SWN.lvl",
+     "sha": "5b4ea195b2388d6d701d593c413736cfe589b1d0b8cfa4fe08b8f9d0b7a48726",
+     "size": 29967252
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/SWN/SWN_dsky.lvl",
+     "sha": "2356cb5f9e4c6d329ed1241725e52de0f2ae1a1d864eeefe98c7f322bfa108ca",
+     "size": 1502428
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/SWN/SWN_msky.lvl",
+     "sha": "b552825addfa732abfa13d320ff0ad7e7e3fa2d506ae70b943e8631b56635b8a",
+     "size": 1502436
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/SWN/SWN_nsky.lvl",
+     "sha": "9185666b8566c0a612c7603dd8bd58f3120578873928f6189da72707888691e3",
+     "size": 1451352
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Sound/Campaign/tes.lvl",
+     "sha": "ddc9c1c56c36c8258d7bf62159f906134a6ef1c1c06f2aef7c52198ab47720f7",
+     "size": 260688
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Sound/at5.lvl",
+     "sha": "4b2095ab6d19479141ead10fc8a24c4f4df93655e813794e157bae10ecb57884",
+     "size": 1052808
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Sound/bgl.lvl",
+     "sha": "ed2eac54ca749ccb1e61f9117b6b6695769b3fcf7e2b03c8d099184b99f3b2be",
+     "size": 540424
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Sound/ccr.lvl",
+     "sha": "3256e0d1d023be559ace15b0e17b0d1aacd89ffc96dcba25a968d6c12968ec63",
+     "size": 671652
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Sound/dfl.lvl",
+     "sha": "0c17ee58fdd08b8ffee622d2b2c9672dfaf469f473c34d6c73d0c4e3d99a8deb",
+     "size": 2890908
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Sound/global.lvl",
+     "sha": "0fc030ccc89cec9776ee141545d3f6d758cc7065fc28b4241f66eae64c776094",
+     "size": 8
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Sound/itt.lvl",
+     "sha": "ca2bfb336c7ce41f632b922ec34eb8c9cc3cd2ef8e60c54b404f2fb71156274f",
+     "size": 4629264
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Sound/ksc.lvl",
+     "sha": "c11166ab0e4084f7c3bee8907d8f5281617af0b4180ffa023210933187c9aeb4",
+     "size": 347012
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Sound/ktv.lvl",
+     "sha": "547acfa44034b2fff248781f4d00b7d4b61f63bbee7e084e1432a1ed52c816bf",
+     "size": 778804
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Sound/mca.lvl",
+     "sha": "faa1f9c1db973f2e99db04ef362f3083580cab7582c7225b01eebe7d66c28128",
+     "size": 1822328
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Sound/nsd.lvl",
+     "sha": "59f6f52d6888f3cf61571a68de95a52e95fa527e3b79870960bb60df7f05a0e5",
+     "size": 1017584
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Sound/rpc.lvl",
+     "sha": "9db50cbfb6d827f54c53919f2f63bcda9415abc3fe50b65eb37882dacf00ac09",
+     "size": 2159036
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Sound/st7.lvl",
+     "sha": "38ab7e9cc5fbd415d46899a02e53de3ff61ef11e0a0ea888561f4e76393f9570",
+     "size": 748064
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Sound/swm.lvl",
+     "sha": "a49b3a60afeeb64191333ad5bef737b674c927f788f520a4b3352d87db12ad86",
+     "size": 23152
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Sound/tes.lvl",
+     "sha": "96154a8a4f74f504f36f7f8cc7bc4e07a6ef6cef23af9c0e21560ec9c10c1dc9",
+     "size": 293788
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Sound/tesback.lvl",
+     "sha": "41a16bf5fbab85c7f1c083756d9a057159f931d081c291028cf3059d16b39d90",
+     "size": 5632
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/Sound/tib.lvl",
+     "sha": "07a8eb174ecf7c2d6848122fa0ad14d7942513b5b3f9156c847beef55d186f14",
+     "size": 459112
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/TIB/TIB.lvl",
+     "sha": "985f133f57fd279a963d65beb2f36a8eb7ac63448e116a6ce16838e6db2e9674",
+     "size": 45747468
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/TIB/TIB_dsky.lvl",
+     "sha": "931844674f52e6c14f17c7b1ec2fb1419a780fa2c7140be5ac2387a7df60f595",
+     "size": 1328844
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/TIB/TIB_rsky.lvl",
+     "sha": "3c19ce44ecfd7d4ca10d85df2e4d68e20434c2c3565fbd93b085e64bab3653d9",
+     "size": 831640
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/TIS/TIS.lvl",
+     "sha": "e6816e6070e0d0bf2c6a5aadbb7a1b19f97dabf0b1c259dca8e613a062de9816",
+     "size": 66849672
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/TIS/TIS_esky.lvl",
+     "sha": "2ec1986758485d0096b378dab296f17e046db6e15e9ad8561aeae65686c3a9a9",
+     "size": 4323548
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/TIS/TIS_rsky.lvl",
+     "sha": "44df5af4fde7fee7be119f190dbb6e2a26e06a101098521e080ddc483ea7eb5f",
+     "size": 4330432
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/TIS/TIS_ssky.lvl",
+     "sha": "578ff6ba6d4d5a4beb6ab126aac2003492c1d88126b9f13af6b797485d6960df",
+     "size": 3935752
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/biggsloc.lvl",
+     "sha": "de0bfbfcb99745a9057eb520b82d7f78a4450f1fe8e24ba8cd9f0890e5281440",
+     "size": 282196
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/bobaloc.lvl",
+     "sha": "3e05aa3f4d5428dba7472781d1a08a114810ecb63461c3659192a40b43ef8688",
+     "size": 282100
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/core.lvl",
+     "sha": "5bdc9063087dc2f554d78f643d07d80474598fa2ec362e3ad02a1cd1b87f7cd1",
+     "size": 3149044
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/dtshell.lvl",
+     "sha": "1e9737fdcf3ae491697994a47e38fd64842634f9e54fecefe9d1c52f6d3aac61",
+     "size": 19856
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/hanloc.lvl",
+     "sha": "6087e17297c76086869474c74061e5fff1d6142e680e96e5a0f71a20f5a04dac",
+     "size": 282196
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/iftlocal.lvl",
+     "sha": "ccc69cd0006b62260bd056e1b5f139db3d7d95d689e2ce1d4bd2642bf41443be",
+     "size": 282404
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/ingame.lvl",
+     "sha": "de9555ea526ba28ad7121e646f2974c8508b1af8950d3e347d1540766b6415a0",
+     "size": 1030436
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/mission.lvl",
+     "sha": "5336abda9e27cb6ca60b5098a8c93cf4c80a81fe266cfac27b14676ad6f538c5",
+     "size": 1509460
+    },
+    {
+     "path": "dt2/addon/BDT/data/_LVL_PC/vaderloc.lvl",
+     "sha": "d192f01d1976b1c609001e4eb4faf22e73b1ce15d74f25d4ec3eb813f57a2e89",
+     "size": 282196
+    },
+    {
+     "path": "dt2/custom_gc_11.lvl",
+     "sha": "0c9f6fa968e23eb8f570cc72d5ad4d880cdebbe085f554fec54172f152b47377",
+     "size": 15536
+    }
+   ]
+  },
+  {
+   "id": "vpm",
+   "title": "Vanilla Plus Menus",
+   "version": "1.0.1",
+   "about": "Better menus that fit a wide screen, a smaller in-game HUD if you want one, and a settings page.",
+   "needs": [
+    "patch13"
+   ],
+   "size": 681156,
+   "items": [
+    {
+     "kind": "file",
+     "src": "vpm/vanilla_plus_menus.lvl",
+     "dest": "data/_lvl_pc/vanilla_plus_menus.lvl"
+    },
+    {
+     "kind": "file",
+     "src": "vpm/vanilla_plus_menus_hud100.lvl",
+     "dest": "data/_lvl_pc/vanilla_plus_menus_hud100.lvl"
+    },
+    {
+     "kind": "file",
+     "src": "vpm/vanilla_plus_menus_hud100_nobg.lvl",
+     "dest": "data/_lvl_pc/vanilla_plus_menus_hud100_nobg.lvl"
+    },
+    {
+     "kind": "file",
+     "src": "vpm/vanilla_plus_menus_hud70.lvl",
+     "dest": "data/_lvl_pc/vanilla_plus_menus_hud70.lvl"
+    },
+    {
+     "kind": "file",
+     "src": "vpm/vanilla_plus_menus_hud70_nobg.lvl",
+     "dest": "data/_lvl_pc/vanilla_plus_menus_hud70_nobg.lvl"
+    },
+    {
+     "kind": "file",
+     "src": "vpm/vanilla_plus_menus_hud85.lvl",
+     "dest": "data/_lvl_pc/vanilla_plus_menus_hud85.lvl"
+    },
+    {
+     "kind": "file",
+     "src": "vpm/vanilla_plus_menus_hud85_nobg.lvl",
+     "dest": "data/_lvl_pc/vanilla_plus_menus_hud85_nobg.lvl"
+    },
+    {
+     "kind": "file",
+     "src": "vpm/dinput8.dll",
+     "dest": "dinput8.dll",
+     "marker": [
+      "vpm_SaveSettings",
+      "vpm_LoadSettings"
+     ]
+    },
+    {
+     "kind": "loader",
+     "marker": [
+      "vpm_LoaderSlot",
+      "vpm_SaveSettings"
+     ],
+     "loaderKind": "custom_gc",
+     "srcDir": "vpm/slots"
+    }
+   ],
+   "files": [
+    {
+     "path": "vpm/dinput8.dll",
+     "sha": "3c1d8c0c05aa1ea50a17e5ef7fd2918f5601ac6c07e21ac296f474f7d6d6df27",
+     "size": 23040
+    },
+    {
+     "path": "vpm/slots/custom_gc_11.lvl",
+     "sha": "74c0c0057c5d20183e124e57c2e9985f044a972cec8b874dc6b6091406d178ba",
+     "size": 632
+    },
+    {
+     "path": "vpm/slots/custom_gc_12.lvl",
+     "sha": "160c9392d6dcf600f55ace5193f2cc0df8cca150847ab755aabea720330eebd7",
+     "size": 632
+    },
+    {
+     "path": "vpm/slots/custom_gc_13.lvl",
+     "sha": "38bcf667b5feb726fc582c2a2e3db8e123565ffb7dc7b3a395fab279d1b46853",
+     "size": 632
+    },
+    {
+     "path": "vpm/slots/custom_gc_14.lvl",
+     "sha": "52aa0337eb5812bfa87fd2fb04f498b8c2cf5d465ade6c6d81d031cfc97b9861",
+     "size": 632
+    },
+    {
+     "path": "vpm/slots/custom_gc_15.lvl",
+     "sha": "4e4042adff21f7fb18b5c86c89c40de8b02c0c356347c54ef52b89cd292fd582",
+     "size": 632
+    },
+    {
+     "path": "vpm/slots/custom_gc_16.lvl",
+     "sha": "8bf236a55f5ef1917c06efd6a58bb123724b837ed2de2e446d059c6094ba144b",
+     "size": 632
+    },
+    {
+     "path": "vpm/slots/custom_gc_17.lvl",
+     "sha": "46f149479f338f9c1a127b269ecfc158e734b60d1d79b4213c9c794cf2ac94bc",
+     "size": 632
+    },
+    {
+     "path": "vpm/slots/custom_gc_18.lvl",
+     "sha": "169598ca0029e8a0de6f7c5d842977494890a752bafe51e9b9f3b255814765eb",
+     "size": 632
+    },
+    {
+     "path": "vpm/slots/custom_gc_19.lvl",
+     "sha": "54ef06bf0be322410fea37de7a05555a2680077ad2c1bda725e92714a33130af",
+     "size": 632
+    },
+    {
+     "path": "vpm/slots/custom_gc_20.lvl",
+     "sha": "f009d8a3ca5cd904a8e82259b40304068411af9b071b1e7da887c60ae9725d0a",
+     "size": 632
+    },
+    {
+     "path": "vpm/vanilla_plus_menus.lvl",
+     "sha": "e4eae52662af7d9a5aa6a69353e43c5283e0dd0ad4ceb3b44853ff345a604ee1",
+     "size": 156108
+    },
+    {
+     "path": "vpm/vanilla_plus_menus_hud100.lvl",
+     "sha": "7eb341a7885ec79762c02a06f1a23c00668284ac3e409cd69635edfcea3ac5c8",
+     "size": 83960
+    },
+    {
+     "path": "vpm/vanilla_plus_menus_hud100_nobg.lvl",
+     "sha": "7fc4ee53815193d12bb885e71ae45ee53b1216be56f297f8b54b0c35cc1cce30",
+     "size": 83376
+    },
+    {
+     "path": "vpm/vanilla_plus_menus_hud70.lvl",
+     "sha": "c2382f070dab0cb634a8f4be5327b8dc3dbe2e5420364bf70eb5ddd46e8623c1",
+     "size": 83960
+    },
+    {
+     "path": "vpm/vanilla_plus_menus_hud70_nobg.lvl",
+     "sha": "98bc5120e4c68c33c318aa44e54e7b21b46c5ef82ce8f7623628282ec82f7c7a",
+     "size": 83376
+    },
+    {
+     "path": "vpm/vanilla_plus_menus_hud85.lvl",
+     "sha": "563e297c607c3f4c31c8f2fe0a63346b33077b186ba3fd56e295b10eaac76bc4",
+     "size": 83960
+    },
+    {
+     "path": "vpm/vanilla_plus_menus_hud85_nobg.lvl",
+     "sha": "3e81554c2c17df5b33539b24c5283b6ef20cb6d45530b94f06de9c51d09e0cba",
+     "size": 83376
+    }
+   ]
+  },
+  {
+   "id": "netfix",
+   "title": "Net fix",
+   "version": "1.4.1",
+   "about": "Fixes dropped connections and stalls in online games, and keeps a log that helps find the cause of problems.",
+   "size": 64000,
+   "items": [
+    {
+     "kind": "file",
+     "src": "netfix/dsound.dll",
+     "dest": "dsound.dll",
+     "marker": [
+      "swbf2_netfix"
+     ]
+    }
+   ],
+   "files": [
+    {
+     "path": "netfix/dsound.dll",
+     "sha": "41c36957436b8c86d12c25afc04e2b6555a8589f4a79affa04e760e2de0343a0",
+     "size": 64000
+    }
+   ]
+  },
+  {
+   "id": "cisplus",
+   "title": "BFX CIS Plus",
+   "version": "1.3.0",
+   "about": "Makes the Separatist droids a match for the clones in Battlefront Extreme, and adds two elite droids: the BX Commando and the BX Captain. Droids wear snow, jungle, volcanic or Geonosis paint on nine maps. Changes one Battlefront Extreme file (the original is kept and put back if you uninstall).",
+   "needs": [
+    "patch13",
+    "bfx"
+   ],
+   "size": 8656976,
+   "items": [
+    {
+     "kind": "file",
+     "src": "cisplus/bfx_cis_plus.lvl",
+     "dest": "data/_lvl_pc/bfx_cis_plus.lvl"
+    },
+    {
+     "kind": "file",
+     "src": "cisplus/bfx_cis_plus_bx.lvl",
+     "dest": "data/_lvl_pc/bfx_cis_plus_bx.lvl"
+    },
+    {
+     "kind": "file",
+     "src": "cisplus/bfx_cis_plus_e5.lvl",
+     "dest": "data/_lvl_pc/bfx_cis_plus_e5.lvl"
+    },
+    {
+     "kind": "file",
+     "src": "cisplus/bfx_cis_plus_e5s.lvl",
+     "dest": "data/_lvl_pc/bfx_cis_plus_e5s.lvl"
+    },
+    {
+     "kind": "file",
+     "src": "cisplus/bfx_cis_plus_geonosis.lvl",
+     "dest": "data/_lvl_pc/bfx_cis_plus_geonosis.lvl"
+    },
+    {
+     "kind": "file",
+     "src": "cisplus/bfx_cis_plus_jungle.lvl",
+     "dest": "data/_lvl_pc/bfx_cis_plus_jungle.lvl"
+    },
+    {
+     "kind": "file",
+     "src": "cisplus/bfx_cis_plus_repeater.lvl",
+     "dest": "data/_lvl_pc/bfx_cis_plus_repeater.lvl"
+    },
+    {
+     "kind": "file",
+     "src": "cisplus/bfx_cis_plus_shield.lvl",
+     "dest": "data/_lvl_pc/bfx_cis_plus_shield.lvl"
+    },
+    {
+     "kind": "file",
+     "src": "cisplus/bfx_cis_plus_silenced.lvl",
+     "dest": "data/_lvl_pc/bfx_cis_plus_silenced.lvl"
+    },
+    {
+     "kind": "file",
+     "src": "cisplus/bfx_cis_plus_snow.lvl",
+     "dest": "data/_lvl_pc/bfx_cis_plus_snow.lvl"
+    },
+    {
+     "kind": "file",
+     "src": "cisplus/bfx_cis_plus_volcanic.lvl",
+     "dest": "data/_lvl_pc/bfx_cis_plus_volcanic.lvl"
+    },
+    {
+     "kind": "patch",
+     "src": "cisplus/mission.lvl",
+     "addon": "BFX",
+     "originalSha": "f410b430afeae2256930e0d7da18cbb3f83c6e3e57bbf3a9f975ea670c44d05a",
+     "patchedShas": [
+      "c5a652f8dfd6d46ab79449cfd4e68d5575a060ecc5372fda9992d5b87b3f53a7"
+     ],
+     "patchedSha": "4475c68598f566c45c6c6af445bc4dbf82b5cfe9ad2aef72a753dea543d4e7ce"
+    },
+    {
+     "kind": "loader",
+     "marker": [
+      "bfx_cis_plus_LoaderSlot"
+     ],
+     "loaderKind": "user_script",
+     "srcDir": "cisplus/slots"
+    }
+   ],
+   "files": [
+    {
+     "path": "cisplus/bfx_cis_plus.lvl",
+     "sha": "2a634cb27917a6d3a2cddaf7622b73a6fb6aa3e4ecc84f2b31ad7835e7b843e4",
+     "size": 60728
+    },
+    {
+     "path": "cisplus/bfx_cis_plus_bx.lvl",
+     "sha": "bde04a56604f11f8b09440e216681df9720e37561dfd519f40a858f373760f2f",
+     "size": 2707244
+    },
+    {
+     "path": "cisplus/bfx_cis_plus_e5.lvl",
+     "sha": "cd2b8db816c210060b82668843120bd675d1a691a7036d1c0ff659b49e44b583",
+     "size": 816
+    },
+    {
+     "path": "cisplus/bfx_cis_plus_e5s.lvl",
+     "sha": "2036dce31a22704618a7d3be5539aff8c838cdadd986d166d0f709dd591e9e2a",
+     "size": 1104
+    },
+    {
+     "path": "cisplus/bfx_cis_plus_geonosis.lvl",
+     "sha": "b51501041347943fac308cee692c2f338751fdfd5e12aed0f15430b6ff6b5294",
+     "size": 699952
+    },
+    {
+     "path": "cisplus/bfx_cis_plus_jungle.lvl",
+     "sha": "cbed6dc6985793d9952fc14f1712c3869e869cb1a8e632cd1d01a39999723fe8",
+     "size": 1749844
+    },
+    {
+     "path": "cisplus/bfx_cis_plus_repeater.lvl",
+     "sha": "a18541d426702121cee8b2d117102f428601bb65ccfa324bf4589ef65cc3492e",
+     "size": 856
+    },
+    {
+     "path": "cisplus/bfx_cis_plus_shield.lvl",
+     "sha": "eb3beb674c2da4ee21fe4200cb81e44099b6beda2fdda977e5bc7a9e1ad5ecca",
+     "size": 516
+    },
+    {
+     "path": "cisplus/bfx_cis_plus_silenced.lvl",
+     "sha": "ccf75736a74417ee3bb5ad00232efa0a331a3038b61ea85b45e1a01ac994e79b",
+     "size": 1124
+    },
+    {
+     "path": "cisplus/bfx_cis_plus_snow.lvl",
+     "sha": "eef295e424a52cfbfa373e69fd7dd096b224f174a4a7a4e1228eec66ec140f24",
+     "size": 1399876
+    },
+    {
+     "path": "cisplus/bfx_cis_plus_volcanic.lvl",
+     "sha": "5babce9447fe1f585ef98d7b4bbbfc7a179544c3fba79b9d91b7ac23010a0daf",
+     "size": 1399876
+    },
+    {
+     "path": "cisplus/mission.lvl",
+     "sha": "4475c68598f566c45c6c6af445bc4dbf82b5cfe9ad2aef72a753dea543d4e7ce",
+     "size": 635040
+    },
+    {
+     "path": "cisplus/slots/user_script_11.lvl",
+     "sha": "c4eb2b7d07257267d45b392e2bb9fae2bfbdec0e61898f8ebded3eeff5a7e816",
+     "size": 616
+    },
+    {
+     "path": "cisplus/slots/user_script_12.lvl",
+     "sha": "275d7cb77568de7e066cdca820ccd6edc0096deb6000bc1dca6d117277b1e3c6",
+     "size": 616
+    },
+    {
+     "path": "cisplus/slots/user_script_13.lvl",
+     "sha": "4b0f84b25a073936c0267255c7fc4c6cbc288ab485325366d2d4b6deffeed9e3",
+     "size": 616
+    },
+    {
+     "path": "cisplus/slots/user_script_14.lvl",
+     "sha": "201fda021d70cdcedb2ff00fc54a0b894ebbbf2953132c3edab7ef10e6f2ee4a",
+     "size": 616
+    },
+    {
+     "path": "cisplus/slots/user_script_15.lvl",
+     "sha": "6f1532e162b56e21e449334265cc968d4bca150a47c4ba11018adcbc9e7c3980",
+     "size": 616
+    },
+    {
+     "path": "cisplus/slots/user_script_16.lvl",
+     "sha": "aba32667f72b53dd359af3307e4f3b7eb132ccc4cc76e48eba5b7e6edf7e4a20",
+     "size": 616
+    },
+    {
+     "path": "cisplus/slots/user_script_17.lvl",
+     "sha": "f5cb462b0f425196160975e5da9d45348950a1764b82d53e15227ed79b6291e0",
+     "size": 616
+    },
+    {
+     "path": "cisplus/slots/user_script_18.lvl",
+     "sha": "c49d60af160eae6ceaeec0a37e5c90367ba9f36b17f8f7d97908bb454517ed55",
+     "size": 616
+    },
+    {
+     "path": "cisplus/slots/user_script_19.lvl",
+     "sha": "3cefd04fcedff7f03b199afc1f83d76b43dab36e617635ad5c9e7d92782ab5e3",
+     "size": 616
+    },
+    {
+     "path": "cisplus/slots/user_script_20.lvl",
+     "sha": "5cc1056b92fde4db27b136f19dbe3fc2295fe8f6997ec8b4ac500e5979eb6ecc",
+     "size": 616
+    }
+   ]
+  },
+  {
+   "id": "laststand",
+   "title": "Last Stand",
+   "version": "1.0.1",
+   "about": "A team is not beaten while a human on it is alive. Stock Battlefront II ends the match when your team's count hits 0, even with you still on your feet; with this the match goes on until you fall too. Works on every map and era. Online, the host needs it.",
+   "needs": [
+    "patch13"
+   ],
+   "size": 38052,
+   "items": [
+    {
+     "kind": "file",
+     "src": "laststand/last_stand.lvl",
+     "dest": "data/_lvl_pc/last_stand.lvl"
+    },
+    {
+     "kind": "loader",
+     "marker": [
+      "last_stand_LoaderSlot"
+     ],
+     "loaderKind": "user_script",
+     "srcDir": "laststand/slots"
+    }
+   ],
+   "files": [
+    {
+     "path": "laststand/last_stand.lvl",
+     "sha": "674ee6dee8436eaf4045e0aa6986f69e00752a58d70cd4331f753f292a448dce",
+     "size": 38052
+    },
+    {
+     "path": "laststand/slots/user_script_11.lvl",
+     "sha": "320bc76162d2858b579dfe9da46b77c67bf0fa3373f123f0fe4f960402e9e816",
+     "size": 600
+    },
+    {
+     "path": "laststand/slots/user_script_12.lvl",
+     "sha": "d1d66cf86368ae8bb846760f4697f71617cf623b4e66b761649b621851af7301",
+     "size": 600
+    },
+    {
+     "path": "laststand/slots/user_script_13.lvl",
+     "sha": "31b770a31f41e4619ddbfd450bbf447cefc2f8ec1396b303163161ef9866040c",
+     "size": 600
+    },
+    {
+     "path": "laststand/slots/user_script_14.lvl",
+     "sha": "239777367645180faf3a10db4a8ceca7fb90eca9cbdec74e6171f70b2958caf6",
+     "size": 600
+    },
+    {
+     "path": "laststand/slots/user_script_15.lvl",
+     "sha": "d8c8dab795f2cf70302d8e2f57618642eefa1851007c05fa3555e36e1c133082",
+     "size": 600
+    },
+    {
+     "path": "laststand/slots/user_script_16.lvl",
+     "sha": "f4db071b63053e870e38e6a41ff7f03a691033573da6f6d5ceba10d0d060b6d3",
+     "size": 600
+    },
+    {
+     "path": "laststand/slots/user_script_17.lvl",
+     "sha": "f4e6db12a5058bd06bcfdaa4833dbdd4d01a815c72659833f5b66c7a4580ec3b",
+     "size": 600
+    },
+    {
+     "path": "laststand/slots/user_script_18.lvl",
+     "sha": "fcec0d48da6437d8dbc10611dc8863d06b83bd04a6c8aa95adce1c850b8ea8d3",
+     "size": 600
+    },
+    {
+     "path": "laststand/slots/user_script_19.lvl",
+     "sha": "70e9d0b636b3a48064650758ed70224da57c941b88116f2bde002f875367b6c5",
+     "size": 600
+    },
+    {
+     "path": "laststand/slots/user_script_20.lvl",
+     "sha": "af88dfdb479444f4816ddc3ecc9a7780f2b6b41ec7fe2d8de7d4a52bc604018c",
+     "size": 600
+    }
+   ]
+  },
+  {
+   "id": "cvl",
+   "title": "Conversion Lite",
+   "version": "0.3.5",
+   "about": "21 extra maps from the Conversion Pack. They play in the normal eras, and in the Battlefront Extreme eras if you have it.",
+   "needs": [
+    "patch13"
+   ],
+   "size": 376106532,
+   "wants": [
+    "bfx"
+   ],
+   "items": [
+    {
+     "kind": "tree",
+     "src": "cvl/CVL",
+     "dest": "addon/CVL"
+    }
+   ],
+   "files": [
+    {
+     "path": "cvl/CVL/addme.script",
+     "sha": "8e778e47fad0dfa0f130a45e00d2b9342ae8c9adbacece867036b2adb848a1b2",
+     "size": 6124
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/AB1/AB1.lvl",
+     "sha": "cfc7e7ce7e7d50c20e74718d245f77af212590f98562b1c9f0c7e833e500989c",
+     "size": 14072048
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/AT4/at4.lvl",
+     "sha": "07454c4218c7e4e41854c8f754cec3263b29e88cb2953da5be23d5f8a6a56539",
+     "size": 11176520
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/AT5/AT5.lvl",
+     "sha": "4469291492f39d0f0e7527bd900b361a9fd8ace594246fd8d39fe35a163143fb",
+     "size": 18623040
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/AT6/AT6.lvl",
+     "sha": "96d27d6a0b8bb09cd46ce16beb6ec4c4663e6db3744e29725271013d3e46c35d",
+     "size": 15792776
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/AT7/AT7.lvl",
+     "sha": "346cb0b96197ba161619b7eed979f8b293b8894c83c810ab0ca4888aac85a8b8",
+     "size": 16894748
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/BS1/BS1.lvl",
+     "sha": "d4a4513210432bd92ccb89b7a15134a25eb220f528c0854fd41fbaf79677817c",
+     "size": 9084536
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/BS2/BS2.lvl",
+     "sha": "38096a2b76f373b54ddebca06b13403b0eab0fb8e5df326a5f45c2768a32e553",
+     "size": 17835348
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/CDN/CDN.lvl",
+     "sha": "53c9969689dcd1d91572dc56f5d19c84ac858e8594ee6db7a42f0235850c9259",
+     "size": 18919060
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/ESK/ESK.lvl",
+     "sha": "a73d44bf1f7378c1711c0d275e142ed895930b094192618841e16b6e751e3915",
+     "size": 9673708
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/GO1/GO1.lvl",
+     "sha": "e2730530beb057c24464454aa5d955626ff12b90f13ed245d9a57be8ee9eaf87",
+     "size": 16356352
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/HAR/HAR.lvl",
+     "sha": "618f79992b16a076d3827ac87c1a9ff882e9f326fc2b89acf7858ed9ca3d29c6",
+     "size": 15140040
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/IBN/IBN.lvl",
+     "sha": "8eb78ffc001b02504683c6f4260b300f8d76b08583bed81418160a580cefa0d7",
+     "size": 4384204
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/KM1/KM1.lvl",
+     "sha": "573f1e9adfcf93ad36c0bb63e3785d94dd4745935bcdb4388d712f51653f38a3",
+     "size": 9077104
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/Load/AT4.lvl",
+     "sha": "66ffa2029eaafd3feb79aa38d0159d313ec6f3a3b141aca76feb1201eb14965d",
+     "size": 699508
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/Load/AT5.lvl",
+     "sha": "8b3c16ac1b69cab93a6ede423cbb60915db96797dd2e6725eedd7079e1817249",
+     "size": 699508
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/Load/AT6.lvl",
+     "sha": "69705bd2733d0f09b22eb661cf8a165ce7be6b75723c4bcc059f9d4217395966",
+     "size": 699508
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/Load/AT7.lvl",
+     "sha": "b0b44aa80095c3ad9c05c0c03ed46adaf7fafcb4f4e47055e758cc340032bbcf",
+     "size": 699508
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/Load/BS1.lvl",
+     "sha": "76d6c764e4530e4aedd0e9d2f140310c19e6b04f7694f47754999dc179e2d418",
+     "size": 699508
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/Load/BS2.lvl",
+     "sha": "d1b153940e6067b47dc884a3dc2ab5f74263d0aecc9e5da68b639e4b2727d02d",
+     "size": 699508
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/Load/CDN.lvl",
+     "sha": "78f331b23f4e4d6af7b6df3b784d983db1a8b96b303afc88c2f743721ffb49fb",
+     "size": 699508
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/Load/GO1.lvl",
+     "sha": "e1ad3d661499824cf750fcd19019c5876315ab6945d956a80ec787201a796293",
+     "size": 699508
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/Load/HAR.lvl",
+     "sha": "96e1fa9d29cfef21b7c74eda956338dceab32b09cfb54b107fc7e9d03118b67c",
+     "size": 699508
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/Load/IBN.lvl",
+     "sha": "74533d761210eb674790914b2df33ca322b790d6f4234cdb98a98a4775af8656",
+     "size": 699508
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/Load/KM1.lvl",
+     "sha": "5dbac0543a2036764dc854d42141c096dba76bc3bde37d4b1122f519beada2d4",
+     "size": 699508
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/Load/MTH.lvl",
+     "sha": "fd275202c95d09265f81a58c1d80aa15334fef7da817fc75d52a38980275fadc",
+     "size": 699508
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/Load/NPT.lvl",
+     "sha": "dbdab8553216d6006254dd27544ca4323303e4644d278f64723c2ad14f4c21c5",
+     "size": 699508
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/Load/RAT.lvl",
+     "sha": "f3f85e1dd0682800252258e8c27b275828cb87df7718035456c20f79d47267ad",
+     "size": 699508
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/Load/RAX.lvl",
+     "sha": "c2e49dded72a86efae8b3c84e24998b06796170bde0b2ad1097bd1cc5333f874",
+     "size": 699508
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/Load/RH1.lvl",
+     "sha": "7aded7815621589a7afd572df277ae2ad454a22b528a0fcbce40a34269d2fec3",
+     "size": 699508
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/Load/RNV.lvl",
+     "sha": "317d1373269295d11bb0bdd2b43022cdc10ef864e400246903dffdcd9b8cc909",
+     "size": 699508
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/Load/TA1.lvl",
+     "sha": "79c9239ca330ba341bdc63eb5f38734977915e33db1b1cb5b6cd5e8a8e8c2132",
+     "size": 699508
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/Load/YV2.lvl",
+     "sha": "93a77dd6090f1921129e3edd7065c95fa43236130f94ba4ee9b9bda0bc2f4db3",
+     "size": 699508
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/Load/alscreen.lvl",
+     "sha": "51dfa27508e98d92ccaa8abf85fc19fcb4de78521f5d4180f104ba67532fbc63",
+     "size": 699508
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/Load/esscreen.lvl",
+     "sha": "afb292e4d00877c908413225f0e2ae8ea10e3c6552ee30f29622c58bee1a67bd",
+     "size": 699508
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/MTH/MTH.lvl",
+     "sha": "6c09445ff4c1cd88b80853c45db27eb73325d467486ec2214645b95f21851786",
+     "size": 43476784
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/NPT/nabproto.lvl",
+     "sha": "36ffa4454fec2869b9ca42b140ca3951ddb4e4d310dfb751593064181e3f7b6a",
+     "size": 18005888
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/RAT/RAT.lvl",
+     "sha": "4d75033a510c9fc364b2e982e60aa144e2503bdc83c3b2f5b626fe953002ffa5",
+     "size": 5789004
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/RAX/RAX.lvl",
+     "sha": "b2dbee96541a991cd7a947f02003d642bb2ad033a465d9f66678b53524f66683",
+     "size": 9483648
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/RAX/tes.lvl",
+     "sha": "3d03a99a9230e693d649323dd51b04c90deed3ab448af383bd218bbab9414977",
+     "size": 5088
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/RH1/RH1.lvl",
+     "sha": "2c2a6bfc118d79b1fd9bba0ddbc504c0e997ffcc41603d85a4b667468e88bef8",
+     "size": 35712160
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/RNV/RNV.lvl",
+     "sha": "159cc16a2720866c5843a12ad32147a18d9545b4ab2b71c5480625870544810b",
+     "size": 42044344
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/SIDE/tat_stuff.lvl",
+     "sha": "ed735d750906d04ce3b129e373ee0f6919c624f323a0e09d9ba673aa78f0ccc3",
+     "size": 293600
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/SIDE/vehicles.lvl",
+     "sha": "0fd1a5bcaa4df2ff0690c59e4023a6fde01ba8321c341903ad038ec29c32c2df",
+     "size": 3154416
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/TA1/tat1.lvl",
+     "sha": "0355c97c61c6604664d5b4b1060ffe2c4412214279acbd9dcf430e84a9c67caf",
+     "size": 15013572
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/YV2/YV2.lvl",
+     "sha": "1f2bd60015631cc14b4a8790e4b4cac8804b82fd02a439883b62181905581eeb",
+     "size": 8644796
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/core.lvl",
+     "sha": "68f2cd6a3cf5223b9dc3080788a3be6fd0e74636ca26be7f5e2a256542be0fe9",
+     "size": 2538472
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/mission.lvl",
+     "sha": "d7068b0e9a12e0c8a0446c6316ad81716bd5c08c83a0cd7a85e3862c449e9c06",
+     "size": 214240
+    },
+    {
+     "path": "cvl/CVL/data/_LVL_PC/stock_names.lvl",
+     "sha": "e9fd878988986c155ad848e12b58f9227a2e24308fa80da08575a259a3338398",
+     "size": 5244
+    }
+   ]
+  },
+  {
+   "id": "bdx",
+   "title": "BFX for Dark Times",
+   "version": "0.2.3",
+   "about": "Battlefront Extreme's armies on 13 Dark Times II maps.",
+   "needs": [
+    "patch13",
+    "bfx",
+    "dt2"
+   ],
+   "size": 2695828,
+   "items": [
+    {
+     "kind": "tree",
+     "src": "bdx/BDX",
+     "dest": "addon/BDX"
+    }
+   ],
+   "files": [
+    {
+     "path": "bdx/BDX/addme.script",
+     "sha": "ffbe629d9b7267711c6edda15d07f51cf67e5055fad4871a9513ab9ea7f43100",
+     "size": 2904
+    },
+    {
+     "path": "bdx/BDX/data/_LVL_PC/core.lvl",
+     "sha": "f4714528f7163593ba005fcc118b20b659227d0f0129d8d3e0ed8766696a3658",
+     "size": 2533432
+    },
+    {
+     "path": "bdx/BDX/data/_LVL_PC/mission.lvl",
+     "sha": "7b5c0d78c1cd663a6640e9b7374d02a4dcecbd9c5efe88793829ae8ed9aaac52",
+     "size": 159492
+    }
+   ]
+  }
+ ]
+}

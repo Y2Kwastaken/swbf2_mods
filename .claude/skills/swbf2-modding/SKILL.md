@@ -388,4 +388,4 @@ Lua state.
 
 The Battlefront Plus Pack (`modpack/`) also ships BFX 2.2 (from its installer) and Dark Times II, by the owner's decision.
 `conversion_lite` has the Conversion Pack's maps in it, and `bfx_cis_plus` the BX model and movements from Redux. Everything else of other people is read from where the player
-installed it. Nothing is uploaded by a build: the owner hands releases out. Credit in readmes is one link, no lists of names. `build/`, `dist/`, `build.local`, logs (they can hold player ids) and the game's program stay out of git.
+installed it. `go-task release` makes everything that is handed out, raises the versions and tries both installers (`modpack/README.md`); it takes minutes, so run it in the background, then commit the versions and `modpack/releases/<version>.json`. Nothing is uploaded by a build: the owner hands releases out. Credit in readmes is one link, no lists of names. `build/`, `dist/`, `build.local`, logs (they can hold player ids) and the game's program stay out of git.

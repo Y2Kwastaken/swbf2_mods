@@ -14,7 +14,7 @@ The program behind the Taskfile: it builds the mods, makes the releases, holds t
 | `classes` | units, guns and shots of side files |
 | `msh`, `assets`, `hud` | models and animations; copying files of other mods without what is not used; the smaller HUDs |
 | `install`, `installcmd` | the install rules (see `../modpack/README.md`), and their command line. `cmd/helper` is only these two, and goes into the installers |
-| `release` | the installers, patches and zips |
+| `release` | the installers, patches and zips; `all.go` is `go-task release` |
 | `show`, `names`, `lift`, `lab` | the commands below |
 
 ## Looking inside files

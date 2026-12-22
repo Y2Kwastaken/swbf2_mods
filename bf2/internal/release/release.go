@@ -31,7 +31,23 @@ func Run(args []string) error {
 	case cmd == "patch" && len(args) == 2 && args[0] == "--from":
 		return r.patchRelease(args[1])
 	case cmd == "zip" && len(args) == 1:
-		return r.modZip(args[0])
+		m, err := r.Find(args[0])
+		if err != nil {
+			return err
+		}
+		return r.modZip(m, r.Path(m.Dir, "dist"))
+	case cmd == "source" && len(args) == 0:
+		return r.sourceZip(r.Path("vanilla_plus_menus", "dist"))
+	case cmd == "versions" && len(args) <= 1:
+		return r.raiseVersions(strings.Join(args, ""))
+	case cmd == "all" && len(args) == 0:
+		return r.everything()
+	case cmd == "try" && len(args) == 0:
+		p, err := r.stagePack()
+		if err != nil {
+			return err
+		}
+		return r.try(p)
 	}
 	return errors.New("unknown release command; run bf2 to see them")
 }
@@ -40,7 +56,7 @@ func (r Repo) build(parts ...string) string {
 	return r.Path(append([]string{"modpack", "build"}, parts...)...)
 }
 
-func (r Repo) dist() string { return r.Path("modpack", "dist") }
+func (r Repo) dist() string { return r.mainCheckout().Path("modpack", "dist") }
 
 // stagePack gathers every mod's files into modpack/build/pack, with payload.json.
 func (r Repo) stagePack() (*install.Payload, error) {
@@ -247,6 +263,10 @@ func (r Repo) mainRelease() error {
 	if err := r.record(p); err != nil {
 		return err
 	}
+	return r.setup(p)
+}
+
+func (r Repo) setup(p *install.Payload) error {
 	return r.compile(p, installer{kind: "main", name: fmt.Sprintf("%s_%s_Setup", fileName(p.Name), p.Version), out: r.dist()})
 }
 
@@ -255,20 +275,27 @@ func (r Repo) patchRelease(from string) error {
 	if err != nil {
 		return err
 	}
+	return r.patch(p, from)
+}
+
+// patch makes the patch to a pack that was gathered, from an older main release: the first there was, so that it is for everybody.
+func (r Repo) patch(whole *install.Payload, from string) error {
 	past, err := r.past()
 	if err != nil {
 		return err
 	}
 	var base *install.Payload
 	for _, old := range past {
-		older := install.CompareVersions(old.Version, p.Version) < 0
-		if older && old.Kind == install.KindMain && (from == "" || from == old.Version) {
+		older := install.CompareVersions(old.Version, whole.Version) < 0
+		if base == nil && older && old.Kind == install.KindMain && (from == "" || from == old.Version) {
 			base = old
 		}
 	}
 	if base == nil {
-		return fmt.Errorf("there is no main release before %s to make a patch from (modpack/releases)", p.Version)
+		return fmt.Errorf("there is no main release before %s to make a patch from (modpack/releases)", whole.Version)
 	}
+	patch := *whole // (the whole one may be in use for the Setup)
+	p := &patch
 	full := p.Dir
 	p.Kind, p.Carried, p.Dir = install.KindPatch, carried(p, past, base.Version), r.build("patch")
 	if err := os.RemoveAll(p.Dir); err != nil {
@@ -295,6 +322,6 @@ func (r Repo) patchRelease(from string) error {
 			}
 		}
 	}
-	fmt.Printf("== the patch updates %s and every version after it: %d files, %.1f MB before compression\n", base.Version, len(p.Carried), float64(size)/1e6)
+	fmt.Printf("== the patch updates %s and every later version: %d files, %.1f MB before compression\n", base.Version, len(p.Carried), float64(size)/1e6)
 	return r.compile(p, installer{kind: "patch", name: fmt.Sprintf("%s_%s_Patch", fileName(p.Name), p.Version), out: r.dist()})
 }

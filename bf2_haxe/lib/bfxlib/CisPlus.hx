@@ -13,6 +13,21 @@ enum abstract BxUnits(String) to String {
 	var cis_inf_bx_captain;
 }
 
+/** The colors that BFX CIS Plus can paint the droids in: a file with only pictures for each (`bfx_cis_plus/assets/<paint>/textures/`). **/
+enum abstract DroidPaint(String) to String {
+	/** white **/
+	var Snow = "snow";
+
+	/** olive camouflage **/
+	var Jungle = "jungle";
+
+	/** charcoal **/
+	var Volcanic = "volcanic";
+
+	/** red, with BFX's own Battle Droid of that map **/
+	var Geonosis = "geonosis";
+}
+
 /** How a mod finds out that BFX CIS Plus is there, and uses its droids. The mod sets a global when a match starts, but only once its
 	file is on the disk, so a mission that asks `installed` never reads a file that is not there:
 
@@ -48,4 +63,10 @@ class CisPlus {
 	/** The BX droids are made from BFX's rifleman, a sniper and the MagnaGuard: read this after `BfxSides.cis.load` with those. **/
 	public static function read():Void
 		Game.ReadDataFile(FILE);
+
+	/** Paints the droids, if BFX CIS Plus has the file (1.3.0 and later): read this last, after `cis.lvl` and BFX's own skins. **/
+	public static function paint(paint:DroidPaint):Void {
+		final file = "bfx_cis_plus_" + paint + ".lvl";
+		if (Game.ScriptCB_IsFileExist(file) != 0) Game.ReadDataFile(file);
+	}
 }

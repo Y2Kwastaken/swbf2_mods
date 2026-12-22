@@ -56,7 +56,7 @@ class ConversionLite {
 			cloneWars: {rides: [cis_hover_aat, cis_hover_stap, cis_walk_spider], fourLegs: 2},
 			civilWar: {rides: [imp_walk_atst], twoLegs: 3},
 			heroes: {republic: rep_hero_yoda, cis: cis_hero_grievous, alliance: all_hero_chewbacca, empire: imp_hero_darthvader},
-			bfxCloneWars: [BfxArmies.droids({bxCommando: true, hero: cis_hero_grievous, jungle: true}), BfxArmies.legion41Yoda()],
+			bfxCloneWars: [BfxArmies.droids({bxCommando: true, hero: cis_hero_grievous, jungle: true, paint: Jungle}), BfxArmies.legion41Yoda()],
 			bfxCivilWar: [BfxArmies.rebels({hero: all_hero_chewbacca}), BfxArmies.empire({jungle: true})],
 			cloneWarsAttackers: CIS,
 			locals: bfx -> [Natives.wookiees(bfx)],
@@ -69,7 +69,7 @@ class ConversionLite {
 				]},
 			civilWar: {rides: [all_fly_xwing_sc, all_fly_ywing_sc, imp_fly_tiebomber_sc, imp_fly_tiefighter_sc]},
 			heroes: {republic: rep_hero_yoda, cis: cis_hero_grievous, alliance: all_hero_chewbacca, empire: imp_hero_emperor},
-			bfxCloneWars: [BfxArmies.legion41(), BfxArmies.droids({hero: cis_hero_grievous, jungle: true})],
+			bfxCloneWars: [BfxArmies.legion41(), BfxArmies.droids({hero: cis_hero_grievous, jungle: true, paint: Jungle})],
 			bfxCivilWar: [BfxArmies.rebels({hero: all_hero_chewbacca}), BfxArmies.empire({hero: imp_hero_emperor, jungle: true})],
 			locals: bfx -> [Natives.wookiees(bfx)],
 		});
@@ -160,7 +160,7 @@ class ConversionLite {
 				],
 			},
 			heroes: {republic: rep_hero_macewindu, cis: cis_hero_countdooku, alliance: null, empire: null},
-			bfxCloneWars: [BfxArmies.episode2(), BfxArmies.droids()],
+			bfxCloneWars: [BfxArmies.episode2(), BfxArmies.droids({paint: Geonosis})],
 			bfxCivilWar: [BfxArmies.rebels({hero: all_hero_hansolo_tat}), BfxArmies.empire({hero: imp_hero_bossk})],
 			locals: bfx -> [Natives.geonosians(bfx)],
 		});
@@ -185,7 +185,7 @@ class ConversionLite {
 				twoLegs: 2,
 			},
 			heroes: {republic: rep_hero_macewindu, cis: cis_hero_grievous, alliance: all_hero_luke_jedi, empire: imp_hero_emperor},
-			bfxCloneWars: [BfxArmies.legion212Windu(), BfxArmies.droids({hero: cis_hero_grievous, jungle: true})],
+			bfxCloneWars: [BfxArmies.legion212Windu(), BfxArmies.droids({hero: cis_hero_grievous, jungle: true, paint: Jungle})],
 			bfxCivilWar: [BfxArmies.rebels(), BfxArmies.empire({hero: imp_hero_bossk, jungle: true})],
 		});
 		add({
@@ -265,14 +265,14 @@ class ConversionLite {
 			cloneWars: {rides: [cis_hover_aat, rep_hover_fightertank, rep_walk_atte], sixLegs: 1},
 			civilWar: {rides: [all_hover_combatspeeder, imp_hover_fightertank, imp_walk_atat], fourLegs: 1},
 			heroes: {republic: rep_hero_kiyadimundi, cis: cis_hero_countdooku, alliance: all_hero_luke_jedi, empire: imp_hero_darthvader},
-			bfxCloneWars: [BfxArmies.marinesMundi(), BfxArmies.droids()],
+			bfxCloneWars: [BfxArmies.marinesMundi(), BfxArmies.droids({paint: Snow})],
 			bfxCivilWar: [BfxArmies.rebelsSnow(), BfxArmies.empireSnow()],
 		});
 		add({
 			id: RhenVarCitadel, from: Battlefront1, name: "Rhen Var: Citadel", map: ConversionMaps.rhenVarCitadel,
 			about: "An abandoned Jedi Temple on the ice planet of Rhen Var.",
 			heroes: {republic: rep_hero_kiyadimundi, cis: cis_hero_jangofett, alliance: all_hero_hansolo_tat, empire: imp_hero_bobafett},
-			bfxCloneWars: [BfxArmies.marinesMundi(), BfxArmies.droids({bxCommando: true, hero: cis_hero_jangofett})],
+			bfxCloneWars: [BfxArmies.marinesMundi(), BfxArmies.droids({bxCommando: true, hero: cis_hero_jangofett, paint: Snow})],
 			bfxCivilWar: [BfxArmies.rebelsSnow(), BfxArmies.empireSnow()],
 		});
 		add({
@@ -303,7 +303,7 @@ class ConversionLite {
 			cloneWars: {rides: [cis_hover_aat, rep_hover_fightertank]},
 			civilWar: {rides: [all_hover_combatspeeder, imp_hover_fightertank]},
 			heroes: {republic: rep_hero_yoda, cis: cis_hero_countdooku, alliance: all_hero_luke_jedi, empire: imp_hero_emperor},
-			bfxCloneWars: [BfxArmies.legion41Yoda(), BfxArmies.droids({bxCaptain: true, hero: cis_hero_ventress, jungle: true})],
+			bfxCloneWars: [BfxArmies.legion41Yoda(), BfxArmies.droids({bxCaptain: true, hero: cis_hero_ventress, jungle: true, paint: Jungle})],
 			bfxCivilWar: [BfxArmies.rebels({hero: all_hero_kyle_katarn}), BfxArmies.empire({hero: imp_hero_emperor, jungle: true})],
 		});
 	}

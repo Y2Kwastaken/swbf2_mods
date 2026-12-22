@@ -22,6 +22,8 @@ The Conversion Pack itself is not needed.
 Install: use its own zip or the Battlefront Plus Pack.
 Uninstall: with the installer you used.
 
+With BFX CIS Plus, the droids are painted for the snow, jungle and Geonosis maps.
+
 Online, everyone in the match needs it.
 
 Concord Dawn has no stock Clone Wars, and Geonosis: Spire no stock Civil War.

@@ -48,6 +48,7 @@ class VanillaPlus {
 		Backgrounds.fit(cast screen);
 		FirstPage.watch(screen, name);
 		OtherPages.arrange(screen, name);
+		PackVersion.show(screen, name);
 		switch name {
 			case "ifs_legal":
 				Logos.watch(screen);

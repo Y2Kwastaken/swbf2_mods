@@ -24,11 +24,7 @@ exec "$(dirname "$0")/files/helper-linux" friendly "$@"
 `
 
 // modZip makes the zip of one mod by itself. The files are in it once: Install.exe and install-linux.sh both read them from files/.
-func (r Repo) modZip(name string) error {
-	m, err := r.Find(name)
-	if err != nil {
-		return err
-	}
+func (r Repo) modZip(m repo.Mod, folder string) error {
 	work := r.build("zip_" + m.ID)
 	if err := os.RemoveAll(work); err != nil {
 		return err
@@ -65,7 +61,7 @@ func (r Repo) modZip(name string) error {
 	if err := os.WriteFile(filepath.Join(work, "README.txt"), []byte(strings.ReplaceAll(readme, "\n", "\r\n")), 0o644); err != nil {
 		return err
 	}
-	out := r.Path(m.Dir, "dist", fmt.Sprintf("%s_v%s.zip", fileName(m.Title), m.Version))
+	out := filepath.Join(folder, fmt.Sprintf("%s_v%s.zip", fileName(m.Title), m.Version))
 	return zipFolder(work, strings.ReplaceAll(m.Title, ":", ""), out)
 }
 

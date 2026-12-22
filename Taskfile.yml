@@ -93,9 +93,8 @@ tasks:
 
   vpm:source:
     desc: The source of Vanilla Plus Menus and of what builds it, as a zip
-    cmds:
-      - mkdir -p vanilla_plus_menus/dist
-      - git archive --format=zip --prefix='Vanilla Plus Menus source/' -o vanilla_plus_menus/dist/Vanilla_Plus_Menus_source.zip HEAD Taskfile.yml bf2 bf2_haxe vanilla_plus_menus modpack/pack.json
+    deps: [bf2]
+    cmd: '{{.BF2}} release source'
 
   # --- all of them
 
@@ -115,13 +114,25 @@ tasks:
       - for: [vpm, netfix, cisplus, laststand, cvl, bdx]
         cmd: '{{$.BF2}} release zip {{.ITEM}}'
 
+  release:
+    desc: 'All that is handed out, tested and tried, in modpack/dist: task release, or task release -- 0.3'
+    cmds:
+      - task: tested
+      - '{{.BF2}} release versions {{.CLI_ARGS}}'
+      - task: mods # (again, those whose version was raised: it is in the DLLs)
+      - '{{.BF2}} release all'
+
+  tested:
+    internal: true
+    deps: [bf2, test, mods]
+
   release:main:
     desc: 'The whole pack, for people who do not have it: modpack/dist/..._Setup.exe'
     deps: [bf2, mods]
     cmd: '{{.BF2}} release main'
 
   release:patch:
-    desc: 'What changed since the last main release, for people who have the pack: modpack/dist/..._Patch.exe'
+    desc: 'What changed since the first main release, for people who have the pack: modpack/dist/..._Patch.exe'
     deps: [bf2, mods]
     cmd: '{{.BF2}} release patch {{.CLI_ARGS}}'
 

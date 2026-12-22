@@ -21,7 +21,8 @@ class DarkTimesAddon {
 					bxCommando: true,
 					sniper: cis_inf_nem_sniper,
 					hero: cis_hero_darthmaul,
-					jungle: true
+					jungle: true,
+					paint: Volcanic
 				}))).mission(BfxCivilWar, Conquest,
 			new BfxConquest(Maps.sullust, BfxArmies.empire({spy: imp_inf_royalguard, hero: imp_hero_emperor}), BfxArmies.rebels({hero: all_hero_ferus_olin})));
 
@@ -44,7 +45,8 @@ class DarkTimesAddon {
 				BfxArmies.droids({
 					special: cis_inf_airdroid,
 					hero: cis_hero_grievous,
-					jungle: true
+					jungle: true,
+					paint: Jungle
 				}))).mission(BfxCivilWar, Conquest,
 			new BfxConquest(Maps.kashyyyk, BfxArmies.empire({soldier: imp_inf_rifleman_alt, hero: imp_hero_bossk, jungle: true}),
 				BfxArmies.rebels({spy: all_inf_recon_twilek, hero: all_hero_chewbacca})));
@@ -70,7 +72,7 @@ class DarkTimesAddon {
 
 		addon.extendMap(MapId.Fest)
 			.mission(BfxCloneWars, Conquest,
-				new BfxConquest(Maps.fest, BfxArmies.marinesMundi(), BfxArmies.droids({jungle: true})).vehicles(() -> {
+				new BfxConquest(Maps.fest, BfxArmies.marinesMundi(), BfxArmies.droids({jungle: true, paint: Snow})).vehicles(() -> {
 					BfxSides.rep.load([rep_hover_fightertank]);
 					BfxSides.cis.load([cis_tread_snailtank]);
 				},
@@ -98,7 +100,8 @@ class DarkTimesAddon {
 				BfxArmies.droids({
 					special: cis_inf_airdroid,
 					hero: cis_hero_grievous,
-					jungle: true
+					jungle: true,
+					paint: Jungle
 				}))).mission(BfxCivilWar, Conquest,
 			new BfxConquest(Maps.tibrin, BfxArmies.empire({commander: imp_inf_commander_alt, jungle: true}),
 				BfxArmies.rebels({elite: all_inf_wookiee, hero: all_hero_hansolo_tat})));
@@ -130,7 +133,8 @@ class DarkTimesAddon {
 					bxCommando: true,
 					special: cis_inf_airdroid,
 					hero: cis_hero_darthmaul,
-					jungle: true
+					jungle: true,
+					paint: Snow
 				}))).mission(BfxCivilWar, Conquest, new BfxConquest(Maps.monCalamari, BfxArmies.empireSnow(), BfxArmies.rebelsSnow()));
 
 		addon.extendMap(MapId.Corellia).mission(BfxCloneWars, Conquest,

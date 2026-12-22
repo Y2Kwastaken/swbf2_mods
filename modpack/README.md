@@ -5,9 +5,9 @@ Conversion Lite and BFX for Dark Times. It is for people who are not technical.
 
 | File | For | Made by |
 | --- | --- | --- |
-| `Battlefront_Plus_Pack_<version>_Setup.exe` (about 700 MB) | people who do not have the pack, or want to start clean | `go-task release:main` |
-| `Battlefront_Plus_Pack_<version>_Patch.exe` (about 50 MB) | people who have it, any version since 0.1 | `go-task release:patch` |
-| `<Mod>_v<version>.zip` | people who want one mod | `go-task <mod>:zip`, `go-task zips` |
+| `Battlefront_Plus_Pack_<version>_Setup.exe` (about 700 MB) | people who do not have the pack, or want to start clean | `go-task release` |
+| `Battlefront_Plus_Pack_<version>_Patch.exe` (about 50 MB) | people who have it, any version since 0.1 | `go-task release` |
+| `<Mod>_v<version>.zip` | people who want one mod | `go-task release`, or `go-task <mod>:zip` for one |
 
 All of them are [Inno Setup](https://jrsoftware.org/isinfo.php) installers for Windows; on Linux they run under Wine. The zips also have
 `install-linux.sh`, which needs no Wine. They are not signed: Windows shows "Windows protected your PC" (More info > Run anyway).
@@ -20,12 +20,24 @@ All of them are [Inno Setup](https://jrsoftware.org/isinfo.php) installers for W
 
 ## Making a release
 
-1. Raise `version` in the `mod.json` of each mod that changed, and in `pack.json`.
-2. `go-task release:main` and `go-task release:patch`. Each writes to `dist/`. The main release also writes `releases/<version>.json`: the hash of every file in it.
-3. Try them, commit `releases/<version>.json`, and hand the files out. **Nothing is uploaded by the build.**
+1. `go-task release`, or `go-task release -- 0.3` to pick the number.
+2. Commit what it changed: the raised versions and `releases/<version>.json`.
+3. Hand the files out. **Nothing is uploaded by the build.**
 
-A **patch** has the whole files that differ from an older main release (`releases/`), not pieces of files. By default that is the last one
-before this version; `go-task release:patch -- --from 0.1` picks one. It is cumulative: it brings that version *and every later one* to the new
+In order, it stops at the first thing that is wrong:
+
+- runs `go-task test` and builds every mod;
+- raises the pack's version (the last number, unless `pack.json` has a new one already) and that of each mod whose files are not those of the last
+  release. A number that you raised yourself stays: do that when a mod got more than small changes;
+- makes the Setup, the Patch (for every version since the first), a zip of each mod and the source of Vanilla Plus Menus, and writes
+  `releases/<version>.json`: the hash of every file in the pack;
+- runs the Setup on a made-up game folder, and the Patch on one with the last main release (if its Setup is still in `dist/`), and compares every file.
+
+It all goes to `modpack/dist/` of the repository itself, also from a git worktree: the installers, and `Single_mods_<version>/`.
+A version that was made before with other files is refused. `go-task release:main` and `go-task release:patch` make only one of the two installers.
+
+A **patch** has the whole files that differ from an older main release (`releases/`), not pieces of files. By default that is the first one there
+was, so one patch is for everybody; `go-task release:patch -- --from 0.2.3` makes a smaller one, for people who have that version or a later one. It is cumulative: it brings that version *and every later one* to the new
 version, so nobody has to install two patches in a row. It only updates what a player has installed.
 
 A file that the patch has goes in whatever is in the game now: changed, copied there by hand, deleted, or BFX installed again. Our files outside
@@ -95,7 +107,8 @@ That is how it finds installs with no manifest, also those of the old installer.
   patches from several versions. Break a rule on purpose to check that a test fails when it should.
 - A throwaway game folder: `data/_lvl_pc/`, `addon/AAA-v1.3patch/addme.script` and an empty `BattlefrontII.exe`. Run an installer without its window:
   `wine Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /DIR='Z:\...\GameData'`, with `/COMPONENTS="vpm,netfix"` for some of the mods and
-  `/LOG='Z:\...\log.txt'`. Give each test a Wine folder of its own (`WINEPREFIX`). `BFPLUS_IGNORE_RUNNING=1` skips the check for an open game.
+  `/LOG='Z:\...\log.txt'`. Give each test a Wine folder of its own (`WINEPREFIX`): a copy
+  of `~/.wine-bf2inno`, as `bf2 release try` does. Do not let Wine make a new one: 11.23 looped for half an hour on that, at 100% CPU, copying `winmetadata`. `BFPLUS_IGNORE_RUNNING=1` skips the check for an open game.
 - `SWBF2_GAMEDATA=<folder> go-task netfix:install` tries a mod on another folder than the real game.
 - On a copy of a real game folder made with `cp -al` (hard links, no disk) **break the link of `modpack_install.log` first**
   (`cp --remove-destination`): it is appended to in place, and a test run once wrote into the player's real log through the shared inode.

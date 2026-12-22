@@ -30,8 +30,7 @@ go-task cisplus:install      build it and put it into the game (:uninstall takes
 go-task cisplus:zip          the mod by itself, to hand out: bfx_cis_plus/dist/
 go-task install              every mod, with BFX and Dark Times II, into the game
 go-task zips                 the zip of every mod
-go-task release:main         the pack, for people who do not have it: modpack/dist/..._Setup.exe
-go-task release:patch        what changed, for people who do: modpack/dist/..._Patch.exe
+go-task release              a new version of everything that is handed out: tested, built, versions raised, tried, in modpack/dist
 go-task test                 the tests of the install rules and the tools
 go-task lab -- setup         a throwaway copy of the real game, then: go-task lab -- play pol1a_con
 ```

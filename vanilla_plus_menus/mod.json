@@ -1,7 +1,7 @@
 {
 	"id": "vpm",
 	"title": "Vanilla Plus Menus",
-	"version": "1.0",
+	"version": "1.0.1",
 	"about": "Better menus that fit a wide screen, a smaller in-game HUD if you want one, and a settings page.",
 	"needs": [
 		"patch13"
