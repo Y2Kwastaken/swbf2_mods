@@ -154,6 +154,19 @@ func (a *addon) addme() string {
 			for k, c := range m.color {
 				flags = append(flags, []string{"red", "green", "blue"}[k]+" = "+c)
 			}
+			var named []string
+			for _, e := range m.eras {
+				if slices.ContainsFunc(p.missions, func(x mission) bool { return x.era == e.era }) {
+					s := fmt.Sprintf("name = %q", e.name)
+					if e.icon != "" {
+						s += fmt.Sprintf(", icon2 = %q", e.icon)
+					}
+					named = append(named, fmt.Sprintf("era_%s = { %s }", e.era, s))
+				}
+			}
+			if len(named) > 0 {
+				flags = append(flags, "change = { "+strings.Join(named, ", ")+" }")
+			}
 			do := "ExtendMap"
 			if m.name != "" && i == 0 {
 				do = "AddMap"

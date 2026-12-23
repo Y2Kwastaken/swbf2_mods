@@ -1,0 +1,11 @@
+{
+	"id": "deathwatch",
+	"title": "Death Watch",
+	"version": "0.1",
+	"about": "Death Watch against the Republic on Mandalore: Piazza, with Pre Vizsla and the darksaber.",
+	"needs": [
+		"patch13"
+	],
+	"kind": "addon",
+	"output": "build/addon/DWM"
+}

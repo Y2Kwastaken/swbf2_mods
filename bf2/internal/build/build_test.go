@@ -12,7 +12,7 @@ import (
 
 func TestAddme(t *testing.T) {
 	a := &addon{id: "TST", needs: []string{"BDT"}, maps: []*gameMap{
-		{id: "NEW", name: "New map", missions: []mission{{era: "c", mode: "con"}, {era: "g", mode: "con", needs: []string{"BFX"}}}},
+		{id: "NEW", name: "New map", eras: []eraName{{"c", "Old wars", "rep_icon"}}, missions: []mission{{era: "c", mode: "con"}, {era: "g", mode: "con", needs: []string{"BFX"}}}},
 		{id: "TAT2", missions: []mission{{era: "x", mode: "ass"}}},
 	}}
 	if err := a.check(); err != nil {
@@ -21,7 +21,7 @@ func TestAddme(t *testing.T) {
 	got := a.addme()
 	for _, want := range []string{
 		`if Installed({ "BDT" }) then`,
-		`AddMap("NEW", { era_c = 1, mode_con_c = 1 }, { "NEWc_con" })`,
+		`AddMap("NEW", { era_c = 1, mode_con_c = 1, change = { era_c = { name = "Old wars", icon2 = "rep_icon" } } }, { "NEWc_con" })`,
 		`if Installed({ "BFX" }) then` + "\n\t\t" + `ExtendMap("NEW", { era_g = 1, mode_con_g = 1 }, { "NEWg_con" })`,
 		`ExtendMap("TAT2", { era_x = 1, mode_assault_x = 1 }, { "TAT2x_ass" })`,
 		`..\\..\\addon\\TST\\data\\_LVL_PC\\core.lvl`,

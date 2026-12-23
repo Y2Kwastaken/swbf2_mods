@@ -35,9 +35,13 @@ type addon struct {
 type gameMap struct {
 	id, name, about string // no name: another addon's map, or the game's
 	color           []string
+	eras            []eraName
 	missions        []mission
 	namesFrom       string // the core.lvl with its name ("": the game has it, or it is ours)
 }
+
+// eraName is what the menu calls an era on a map.
+type eraName struct{ era, name, icon string }
 
 type mission struct {
 	era, mode string
@@ -158,7 +162,7 @@ func (c *config) row(a *addon, texts map[string]string, kind string, v []string)
 	if s == nil && slices.Contains([]string{"gun", "set", "patch", "announce", "pack", "class", "cset", "unitset", "give"}, kind) {
 		return fmt.Errorf("%s without a ScriptMod", kind)
 	}
-	if len(a.maps) == 0 && (kind == "color" || kind == "mission") {
+	if len(a.maps) == 0 && (kind == "color" || kind == "era" || kind == "mission") {
 		return fmt.Errorf("%s without a map", kind)
 	}
 	switch kind {
@@ -222,6 +226,12 @@ func (c *config) row(a *addon, texts map[string]string, kind string, v []string)
 		a.maps = append(a.maps, &gameMap{id: v[0], name: v[1], about: v[2]})
 	case "color":
 		a.maps[len(a.maps)-1].color = v[:3]
+	case "era":
+		m := a.maps[len(a.maps)-1]
+		if m.name == "" {
+			return fmt.Errorf("eraName: map %s is not this addon's own", m.id)
+		}
+		m.eras = append(m.eras, eraName{v[0], v[1], v[2]})
 	case "mission":
 		m := a.maps[len(a.maps)-1]
 		needs := strings.Fields(v[2])

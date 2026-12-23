@@ -166,6 +166,7 @@ func (t *tryout) run(name string, needs []string, calls []haxe.Call) (map[string
 			loaded["cis_inf_bx_commando"], loaded["cis_inf_bx_captain"] = true, true
 			continue
 		}
+		sound := bank != "" || own && strings.HasPrefix(low, "dc:sound") // (a small one of the addon's own has no banks)
 		var file string
 		if own {
 			file = lvl.Find(path[3:], t.a.copyFrom...)
@@ -177,11 +178,11 @@ func (t *tryout) run(name string, needs []string, calls []haxe.Call) (map[string
 			continue
 		}
 		if own {
-			t.copies(file, path[3:], names, bank != "" || f != "ReadDataFile")
+			t.copies(file, path[3:], names, sound || f != "ReadDataFile")
 		}
 		if f == "ReadDataFile" {
 			side := strings.Contains(low, "side")
-			if !side && (len(names) > 0 || own) && bank == "" && !strings.Contains(low, "load") {
+			if !side && (len(names) > 0 || own) && !sound && !strings.Contains(low, "load") {
 				world = append(world, read{file, names})
 			}
 			if side && bank == "" {

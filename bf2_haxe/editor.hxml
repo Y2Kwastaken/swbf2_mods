@@ -9,6 +9,7 @@
 --class-path examples/weapon/src
 --class-path ../bfx_cis_plus/src
 --class-path ../last_stand/src
+--class-path ../death_watch/src
 
 bf2lib.Addon
 --lua build/editor.lua

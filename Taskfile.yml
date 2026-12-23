@@ -38,6 +38,10 @@ tasks:
     desc: BFX for Dark Times
     cmd: {task: build, vars: {MOD: dt_bfx_addon, OUT: build/addon/BDX/addme.script}}
 
+  deathwatch:
+    desc: Death Watch (not in the pack)
+    cmd: {task: build, vars: {MOD: death_watch, OUT: build/addon/DWM/addme.script}}
+
   taris:
     desc: 'Example: an addon with a mission'
     cmd: {task: build, vars: {MOD: bf2_haxe/examples/taris, OUT: build/addon/BHX/addme.script}}

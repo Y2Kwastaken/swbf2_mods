@@ -23,6 +23,7 @@ what is only likely says so. The game is the Steam/GOG PC version with the unoff
 | `bf2_haxe/examples/weapon` | `user_script_N.lvl` | test mod: a new gun for the clone rifleman, stock and BFX (seen working for BFX clones) |
 | `bfx_cis_plus` | `user_script_N.lvl`, BFX's `mission.lvl` | BFX's CIS rebalanced, two new BX droids with their own models (played) |
 | `last_stand` | `user_script_N.lvl` | a team is not beaten while a human on it is alive (see *How a match is lost*) |
+| `death_watch` | `DWM` | Death Watch against the Republic on Mandalore: Piazza, with its own voices and sounds; not in the pack (lab only so far) |
 | `research/` | | `bfx-cis.md`: BFX's droids, its line-ups and where the armies stand; `guns-and-units.md`: what a unit and a gun are made of; `battlefront-exe-soldiers.md`: keys, slots and memory pools in the program |
 | `dt_bfx_addon` | `BDX` | BFX eras on 13 Dark Times II maps (`BDT`) |
 | `vanilla_plus_menus` | `custom_gc_N.lvl`, `dinput8.dll` | menus |
@@ -203,6 +204,14 @@ are the globals `gSelectedTextColor`, `gUnselectedTextColor`, `gTitleTextColor` 
 - A map's color in the list is `.color({red, green, blue})` in `bf2lib`. The 1.3 patch's `shell.lvl` draws it. **Orange (255, 128, 0) is what every addon map gets without a color**, or with all colors
   switched off: `addon/AAA-v1.3patch/settings/noColors.txt` exists (an option in the 1.3 patch's installer). It is a setting of each PC. In use: orange other addons, yellow Dark Times II, red
   picked, green and light blue Conversion Lite.
+- An era can have a name of its own on a map: `.eraName(Era.named("m"), "Death Watch", "cis_icon")`, the 1.3 patch's `change` in the map's list entry. Letters without a
+  meaning in the patch: i, j, u, v, z.
+- A side of its own (`death_watch`): it takes the place of one of the four the game knows (here the CIS), and the addon's text `common.sides.cis.name` gives it its name on
+  that addon's maps. Announcer lines: `SetBleedingVoiceOver` and the like, and `SetProperty(post, "VO_CIS_CISCapture", ...)` for each command post.
+- **Many voice lines must be streamed**: an 18 MB sound file read into memory was dropped without an error, with all its sounds. `OpenAudioStream("dc:sound\\x.lvl", "stream")`
+  works for an addon's own file.
+- `AddCameraShot(w, x, y, z, px, py, pz)`: a rotation (yaw times pitch, the camera looks along -z, negative x looks down) and a place in the map file's own numbers. A converted
+  map may still have another map's cameras, which look at a wall behind the team screen. About 5 above a command post is a safe place.
 - Change only what you need. A mission that reads another addon's world in place needs no copy of it, and must not ship
   other people's files.
 
@@ -266,7 +275,7 @@ Seen working in a match for BFX's clone rifle: a new gun given with `WEAPONSECTI
 - **A match cannot tell its map.** An addon's map borrows the game's sound banks, and the loading screen is read before `user_script_N` starts (a simulator that starts
   the mod early hides this). So nothing in a match guesses: to change a mission's units, patch the mission (`ScriptMod.patchMission`, compiled
   scripts changed by `bf2/internal/luac` when the mod is built, in the addon's `mission.lvl`), or let the addon's own code choose (`bfxlib.CisPlus`).
-- **A gun the HUD does not know is drawn huge**: set `HUDTag` to one it does (`cis_weap_inf_sniperrifle`).
+- **A gun the HUD does not know is drawn huge**: set `HUDTag` to one it does (`cis_weap_inf_sniperrifle`). The icon's model has to be loaded too: `rep_weap_inf_*` is in `rep.lvl`, `cis_weap_inf_*` in `cis.lvl`.
 - Some values repeat, and all of them count: `WEAPONSECTION`, and `OrdnanceName` / `EnergyDrain` / `NEXTCHARGE` for the charges of a weapon such as BFX's knife
   (`com_weap_melee_attack`, a `cannon` on channel 1). Never put them in a dict.
 

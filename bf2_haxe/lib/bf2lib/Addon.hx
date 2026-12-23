@@ -93,6 +93,8 @@ class Addon {
 			tell("map", map.id, map.name, map.description);
 			if (map.rgb != null)
 				tell("color", '${map.rgb.red}', '${map.rgb.green}', '${map.rgb.blue}');
+			for (e in map.eras)
+				tell("era", e.era, e.name, e.icon);
 			for (entry in map.missions)
 				tell("mission", entry.era, entry.mode, entry.mission.needs().join(" "));
 		}
@@ -129,6 +131,7 @@ class AddonMap {
 	final description:Null<String>;
 	var rgb:Null<Color> = null;
 	final missions:Array<{era:Era, mode:Mode, mission:Mission}> = [];
+	final eras:Array<{era:Era, name:String, icon:Null<String>}> = [];
 
 	function new(id:String, name:Null<String>, description:Null<String>) {
 		this.id = id;
@@ -139,6 +142,13 @@ class AddonMap {
 	/** Adds one era and mode to the map. **/
 	public function mission(era:Era, mode:Mode, mission:Mission):AddonMap {
 		missions.push({era: era, mode: mode, mission: mission});
+		return this;
+	}
+
+	/** What the menu calls an era on this map, for one that is not the game's: `.eraName(Era.named("m"), "Death Watch")`. `icon` is a
+		texture that the menus have, such as "rep_icon". Only for a map of your own (`addMap`). Part of the 1.3 patch. **/
+	public function eraName(era:Era, name:String, ?icon:String):AddonMap {
+		eras.push({era: era, name: name, icon: icon});
 		return this;
 	}
 

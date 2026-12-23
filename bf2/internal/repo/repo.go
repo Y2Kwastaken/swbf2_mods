@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -159,6 +160,19 @@ func (r Repo) Find(name string) (Mod, error) {
 	for _, dir := range []string{name, filepath.Join("bf2_haxe", "examples", name)} { // (one that is not in the pack)
 		if exists(r.Path(dir, "mod.json")) {
 			return r.Mod(filepath.Clean(dir))
+		}
+	}
+	files, _ := filepath.Glob(r.Path("*", "mod.json"))
+	for _, f := range files { // (not in the pack either, but asked for by its short name)
+		m, err := r.Mod(filepath.Base(filepath.Dir(f)))
+		if err != nil {
+			return m, err
+		}
+		if m.ID == name {
+			return m, nil
+		}
+		if !slices.Contains(known, m.ID) {
+			known = append(known, m.ID)
 		}
 	}
 	return Mod{}, fmt.Errorf("there is no mod %q; there are %s", name, strings.Join(known, ", "))
