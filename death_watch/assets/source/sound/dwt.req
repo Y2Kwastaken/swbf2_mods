@@ -1,0 +1,14 @@
+ucft
+{
+    REQN
+    {
+        "bnk"
+        "align=2048"
+        "dwt"
+    }
+    REQN
+    {
+        "config"
+        "dwt_unit"
+    }
+}

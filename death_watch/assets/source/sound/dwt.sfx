@@ -1,0 +1,7 @@
+dks_double.wav   dks_double   -resample ps2 16000 xbox 22050 pc 44100
+dks_hum.wav   dks_hum   -resample ps2 16000 xbox 22050 pc 44100
+dks_off.wav   dks_off   -resample ps2 16000 xbox 22050 pc 44100
+dks_on.wav   dks_on   -resample ps2 16000 xbox 22050 pc 44100
+dks_swing1.wav   dks_swing1   -resample ps2 16000 xbox 22050 pc 44100
+dks_swing2.wav   dks_swing2   -resample ps2 16000 xbox 22050 pc 44100
+dks_swing3.wav   dks_swing3   -resample ps2 16000 xbox 22050 pc 44100

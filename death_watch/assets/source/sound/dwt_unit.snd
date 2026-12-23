@@ -1,0 +1,3115 @@
+SoundProperties()
+{
+    Name("dks_ambient");
+    Group("unit_weapon");
+    Priority(0.8);
+    Gain(0.5);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    Looping(1);
+    Mode3D(1);
+    MinDistance(6.0);
+    MuteDistance(60.0);
+    MaxDistance(60.0);
+    RollOff(1.0);
+    SampleList()
+    {
+        Sample("dks_hum", 1.0);
+    }
+}
+SoundProperties()
+{
+    Name("dks_sab_on");
+    Group("unit_weapon");
+    Priority(0.8);
+    Gain(0.7);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(15.0);
+    MuteDistance(60.0);
+    MaxDistance(60.0);
+    RollOff(1.0);
+    SampleList()
+    {
+        Sample("dks_on", 1.0);
+    }
+}
+SoundProperties()
+{
+    Name("dks_sab_off");
+    Group("unit_weapon");
+    Priority(0.8);
+    Gain(0.6);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(10.0);
+    MuteDistance(60.0);
+    MaxDistance(60.0);
+    RollOff(1.0);
+    SampleList()
+    {
+        Sample("dks_off", 1.0);
+    }
+}
+SoundProperties()
+{
+    Name("dksab_swing");
+    Group("unit_weapon");
+    Priority(0.8);
+    Gain(0.8);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(10.0);
+    MuteDistance(60.0);
+    MaxDistance(60.0);
+    RollOff(1.0);
+    SampleList()
+    {
+        Sample("dks_swing1", 0.5);
+        Sample("dks_swing2", 0.5);
+    }
+}
+SoundProperties()
+{
+    Name("dksab_attack_three");
+    Group("unit_weapon");
+    Priority(0.8);
+    Gain(0.8);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(10.0);
+    MuteDistance(60.0);
+    MaxDistance(60.0);
+    RollOff(1.0);
+    SampleList()
+    {
+        Sample("dks_swing3", 1.0);
+    }
+}
+SoundProperties()
+{
+    Name("dksab_double");
+    Group("unit_weapon");
+    Priority(0.8);
+    Gain(0.8);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(10.0);
+    MuteDistance(60.0);
+    MaxDistance(60.0);
+    RollOff(1.0);
+    SampleList()
+    {
+        Sample("dks_double", 1.0);
+    }
+}
+SoundProperties()
+{
+    Name("dksab_triple");
+    Group("unit_weapon");
+    Priority(0.8);
+    Gain(0.8);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(10.0);
+    MuteDistance(60.0);
+    MaxDistance(60.0);
+    RollOff(1.0);
+    SampleList()
+    {
+        Sample("dks_double", 1.0);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_v_clone");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(25.0);
+    PlayIntervalDev(5.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwv_war", 1.0, 0.0, 0.5);
+        Segment("dwv_under", 1.0, 0.0, 0.5);
+        Segment("dwv_killall", 1.0, 0.0, 0.5);
+        Segment("dwv_finish", 1.0, 0.0, 0.5);
+        Segment("dwv_warriors", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_v_clone2");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(25.0);
+    PlayIntervalDev(5.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwv_war", 1.0, 0.0, 0.5);
+        Segment("dwv_finish", 1.0, 0.0, 0.5);
+        Segment("dwv_killall", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_v_enemy");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(25.0);
+    PlayIntervalDev(5.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwv_formand", 1.0, 0.0, 0.5);
+        Segment("dwv_war", 1.0, 0.0, 0.5);
+        Segment("dwv_scatter", 1.0, 0.0, 0.5);
+        Segment("dwv_iam", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_v_left");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(30.0);
+    PlayIntervalDev(6.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwv_escape", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_v_right");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(30.0);
+    PlayIntervalDev(6.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwv_escape", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_v_winning");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(25.0);
+    PlayIntervalDev(5.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwv_again", 1.0, 0.0, 0.5);
+        Segment("dwv_ours", 1.0, 0.0, 0.5);
+        Segment("dwv_celebrate", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_v_losing");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(30.0);
+    PlayIntervalDev(6.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwv_under", 1.0, 0.0, 0.5);
+        Segment("dwv_notime", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_v_spree4");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(20.0);
+    PlayIntervalDev(4.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwv_strongest", 1.0, 0.0, 0.5);
+        Segment("dwv_weak", 1.0, 0.0, 0.5);
+        Segment("dwv_challenge", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_v_spree8");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(20.0);
+    PlayIntervalDev(4.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwv_strongest", 1.0, 0.0, 0.5);
+        Segment("dwv_again", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_v_headshot");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(15.0);
+    PlayIntervalDev(3.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwv_painless", 1.0, 0.0, 0.5);
+        Segment("dwv_murder", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_v_body");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(20.0);
+    PlayIntervalDev(4.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwv_murder", 1.0, 0.0, 0.5);
+        Segment("dwv_painless", 1.0, 0.0, 0.5);
+        Segment("dwv_justice", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_v_supply");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(10.0);
+    PlayIntervalDev(2.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwv_welcome", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_v_spot");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwv_escape", 1.0, 0.0, 0.5);
+        Segment("dwv_killall", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_v_backup");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwv_under", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_v_attack");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwv_finish", 1.0, 0.0, 0.5);
+        Segment("dwv_killall", 1.0, 0.0, 0.5);
+        Segment("dwv_weapon", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_v_defend");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwv_focused", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_v_follow");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwv_ready", 1.0, 0.0, 0.5);
+        Segment("dwv_moving", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_v_stop");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwv_sobeit", 1.0, 0.0, 0.5);
+        Segment("dwv_notime", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_v_ok");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwv_sobeit", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_v_jedi0");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(20.0);
+    PlayIntervalDev(4.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwv_jedimine", 1.0, 0.0, 0.5);
+        Segment("dwv_join", 1.0, 0.0, 0.5);
+        Segment("dwv_died", 1.0, 0.0, 0.5);
+        Segment("dwv_caught", 1.0, 0.0, 0.5);
+        Segment("dwv_notbad", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_v_jedi1");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(20.0);
+    PlayIntervalDev(4.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwv_jedimine", 1.0, 0.0, 0.5);
+        Segment("dwv_join", 1.0, 0.0, 0.5);
+        Segment("dwv_died", 1.0, 0.0, 0.5);
+        Segment("dwv_caught", 1.0, 0.0, 0.5);
+        Segment("dwv_notbad", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_v_jedi2");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(20.0);
+    PlayIntervalDev(4.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwv_jedimine", 1.0, 0.0, 0.5);
+        Segment("dwv_join", 1.0, 0.0, 0.5);
+        Segment("dwv_died", 1.0, 0.0, 0.5);
+        Segment("dwv_caught", 1.0, 0.0, 0.5);
+        Segment("dwv_notbad", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_v_jedi3");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(20.0);
+    PlayIntervalDev(4.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwv_jedimine", 1.0, 0.0, 0.5);
+        Segment("dwv_join", 1.0, 0.0, 0.5);
+        Segment("dwv_died", 1.0, 0.0, 0.5);
+        Segment("dwv_caught", 1.0, 0.0, 0.5);
+        Segment("dwv_notbad", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_v_jedi4");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(20.0);
+    PlayIntervalDev(4.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwv_jedimine", 1.0, 0.0, 0.5);
+        Segment("dwv_join", 1.0, 0.0, 0.5);
+        Segment("dwv_died", 1.0, 0.0, 0.5);
+        Segment("dwv_caught", 1.0, 0.0, 0.5);
+        Segment("dwv_notbad", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_v_jedi5");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(20.0);
+    PlayIntervalDev(4.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwv_jedimine", 1.0, 0.0, 0.5);
+        Segment("dwv_join", 1.0, 0.0, 0.5);
+        Segment("dwv_died", 1.0, 0.0, 0.5);
+        Segment("dwv_caught", 1.0, 0.0, 0.5);
+        Segment("dwv_notbad", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_k_clone");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(30.0);
+    PlayIntervalDev(6.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwk_outsider", 1.0, 0.0, 0.5);
+        Segment("dwk_traitors", 1.0, 0.0, 0.5);
+        Segment("dwk_letsgo", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_k_enemy");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(30.0);
+    PlayIntervalDev(6.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwk_outsider", 1.0, 0.0, 0.5);
+        Segment("dwk_letsgo", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_k_losing");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(30.0);
+    PlayIntervalDev(6.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwk_survive", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_k_winning");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(30.0);
+    PlayIntervalDev(6.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwk_survive", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_k_supply");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(10.0);
+    PlayIntervalDev(2.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwk_rescue", 1.0, 0.0, 0.5);
+        Segment("dwk_people", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_k_attack");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwk_now", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_k_follow");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwk_letsgo", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_k_stop");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwk_now", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_s_clone");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(30.0);
+    PlayIntervalDev(6.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dws_gottake", 1.0, 0.0, 0.5);
+        Segment("dws_waiting", 1.0, 0.0, 0.5);
+        Segment("dws_team2", 1.0, 0.0, 0.5);
+        Segment("dws_opposition", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_s_sniper");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(30.0);
+    PlayIntervalDev(6.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dws_cover2", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_s_enemy");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(35.0);
+    PlayIntervalDev(7.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dws_gottake", 1.0, 0.0, 0.5);
+        Segment("dws_waiting", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_s_left");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(35.0);
+    PlayIntervalDev(7.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dws_cover2", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_s_right");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(35.0);
+    PlayIntervalDev(7.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dws_cover2", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_s_losing");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(30.0);
+    PlayIntervalDev(6.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dws_falling", 1.0, 0.0, 0.5);
+        Segment("dws_docks", 1.0, 0.0, 0.5);
+        Segment("dws_opposition", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_s_winning");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(30.0);
+    PlayIntervalDev(6.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dws_clear", 1.0, 0.0, 0.5);
+        Segment("dws_weare", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_s_grenade");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(15.0);
+    PlayIntervalDev(3.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dws_cover2", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_s_rocket");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(15.0);
+    PlayIntervalDev(3.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dws_cover2", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_s_spot");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dws_gottake", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_s_backup");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dws_falling", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_s_attack");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dws_team2", 1.0, 0.0, 0.5);
+        Segment("dws_drop", 1.0, 0.0, 0.5);
+        Segment("dws_waiting", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_s_follow");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dws_drop", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_s_ok");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dws_understood", 1.0, 0.0, 0.5);
+        Segment("dws_away", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_s_stop");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dws_toofar", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_s_okstop");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dws_understood", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_s_jedi0");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(25.0);
+    PlayIntervalDev(5.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dws_itsjedi", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_s_jedi1");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(25.0);
+    PlayIntervalDev(5.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dws_itsjedi", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_s_jedi2");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(25.0);
+    PlayIntervalDev(5.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dws_itsjedi", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_s_jedi3");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(25.0);
+    PlayIntervalDev(5.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dws_itsjedi", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_s_jedi4");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(25.0);
+    PlayIntervalDev(5.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dws_itsjedi", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_s_jedi5");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(25.0);
+    PlayIntervalDev(5.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dws_itsjedi", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_p_clone");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(35.0);
+    PlayIntervalDev(7.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwp_because", 1.0, 0.0, 0.5);
+        Segment("dwp_weshall", 1.0, 0.0, 0.5);
+        Segment("dwp_arms", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_p_enemy");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(40.0);
+    PlayIntervalDev(8.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwp_weshall", 1.0, 0.0, 0.5);
+        Segment("dwp_because", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_p_losing");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(30.0);
+    PlayIntervalDev(6.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwp_numbers", 1.0, 0.0, 0.5);
+        Segment("dwp_whylives", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_p_winning");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(30.0);
+    PlayIntervalDev(6.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwp_way2", 1.0, 0.0, 0.5);
+        Segment("dwp_because", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_p_spree4");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(15.0);
+    PlayIntervalDev(3.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwp_way2", 1.0, 0.0, 0.5);
+        Segment("dwp_way4", 1.0, 0.0, 0.5);
+        Segment("dwp_because", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_p_spree8");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(15.0);
+    PlayIntervalDev(3.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwp_because", 1.0, 0.0, 0.5);
+        Segment("dwp_arms", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_p_headshot");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(15.0);
+    PlayIntervalDev(3.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwp_way4", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_p_attack");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwp_arms", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_p_ok");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwp_way2", 1.0, 0.0, 0.5);
+        Segment("dwp_way4", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_p_okstop");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwp_way4", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_p_jedi0");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(25.0);
+    PlayIntervalDev(5.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwp_weshall", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_p_jedi1");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(25.0);
+    PlayIntervalDev(5.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwp_weshall", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_p_jedi2");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(25.0);
+    PlayIntervalDev(5.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwp_weshall", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_p_jedi3");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(25.0);
+    PlayIntervalDev(5.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwp_weshall", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_p_jedi4");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(25.0);
+    PlayIntervalDev(5.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwp_weshall", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_p_jedi5");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(25.0);
+    PlayIntervalDev(5.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwp_weshall", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_r_clone");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(35.0);
+    PlayIntervalDev(7.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwr_coming", 1.0, 0.0, 0.5);
+        Segment("dwr_ease", 1.0, 0.0, 0.5);
+        Segment("dwr_toomany", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_r_enemy");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(40.0);
+    PlayIntervalDev(8.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwr_coming", 1.0, 0.0, 0.5);
+        Segment("dwr_ease", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_r_losing");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(30.0);
+    PlayIntervalDev(6.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwr_toomany", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_r_spot");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwr_coming", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_r_attack");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwr_ease", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_r_follow");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwr_scout", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_r_ok");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwr_mylord", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_r_stop");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwr_findus", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_r_okstop");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwr_mylord", 1.0, 0.0, 0.5);
+        Segment("dwr_scout", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_r_jedi0");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(25.0);
+    PlayIntervalDev(5.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwr_coming", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_r_jedi1");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(25.0);
+    PlayIntervalDev(5.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwr_coming", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_r_jedi2");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(25.0);
+    PlayIntervalDev(5.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwr_coming", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_r_jedi3");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(25.0);
+    PlayIntervalDev(5.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwr_coming", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_r_jedi4");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(25.0);
+    PlayIntervalDev(5.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwr_coming", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_r_jedi5");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(25.0);
+    PlayIntervalDev(5.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwr_coming", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_g_clone");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(30.0);
+    PlayIntervalDev(6.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwg_dealing", 1.0, 0.0, 0.5);
+        Segment("dwg_gethim", 1.0, 0.0, 0.5);
+        Segment("dwg_standwith", 1.0, 0.0, 0.5);
+        Segment("dwg_alone", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_g_enemy");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(35.0);
+    PlayIntervalDev(7.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwg_gethim", 1.0, 0.0, 0.5);
+        Segment("dwg_alone", 1.0, 0.0, 0.5);
+        Segment("dwg_search", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_g_losing");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(30.0);
+    PlayIntervalDev(6.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwg_stronger", 1.0, 0.0, 0.5);
+        Segment("dwg_withdraw", 1.0, 0.0, 0.5);
+        Segment("dwg_neveryield", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_g_winning");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(30.0);
+    PlayIntervalDev(6.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwg_impressed", 1.0, 0.0, 0.5);
+        Segment("dwg_skill", 1.0, 0.0, 0.5);
+        Segment("dwg_search", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_g_spree4");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(15.0);
+    PlayIntervalDev(3.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwg_impressed", 1.0, 0.0, 0.5);
+        Segment("dwg_skill", 1.0, 0.0, 0.5);
+        Segment("dwg_dealing", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_g_spree8");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(15.0);
+    PlayIntervalDev(3.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwg_impressed", 1.0, 0.0, 0.5);
+        Segment("dwg_dealing", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_g_headshot");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(15.0);
+    PlayIntervalDev(3.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwg_skill", 1.0, 0.0, 0.5);
+        Segment("dwg_impressed", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_g_spot");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwg_gethim", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_g_backup");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwg_stronger", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_g_attack");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwg_search", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_g_defend");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwg_neveryield", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_g_stop");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(60.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwg_search", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_g_jedi0");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(25.0);
+    PlayIntervalDev(5.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwg_skill", 1.0, 0.0, 0.5);
+        Segment("dwg_neveryield", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_g_jedi1");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(25.0);
+    PlayIntervalDev(5.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwg_skill", 1.0, 0.0, 0.5);
+        Segment("dwg_neveryield", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_g_jedi2");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(25.0);
+    PlayIntervalDev(5.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwg_skill", 1.0, 0.0, 0.5);
+        Segment("dwg_neveryield", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_g_jedi3");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(25.0);
+    PlayIntervalDev(5.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwg_skill", 1.0, 0.0, 0.5);
+        Segment("dwg_neveryield", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_g_jedi4");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(25.0);
+    PlayIntervalDev(5.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwg_skill", 1.0, 0.0, 0.5);
+        Segment("dwg_neveryield", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dwvo_g_jedi5");
+    Group("cis_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(45.0);
+    MuteDistance(150.0);
+    MaxDistance(150.0);
+    RollOff(1.0);
+    PlayProbability(1.0);
+    PlayInterval(25.0);
+    PlayIntervalDev(5.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwg_skill", 1.0, 0.0, 0.5);
+        Segment("dwg_neveryield", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dw_ann_losing");
+    Group("cis_vo");
+    Bus("voiceover");
+    Priority(1.0);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dws_falling", 1.0, 0.0, 0.5);
+        Segment("dwg_stronger", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dw_ann_winning");
+    Group("cis_vo");
+    Bus("voiceover");
+    Priority(1.0);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwv_ours", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dw_ann_defeat");
+    Group("cis_vo");
+    Bus("voiceover");
+    Priority(1.0);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwg_withdraw", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dw_ann_victory");
+    Group("cis_vo");
+    Bus("voiceover");
+    Priority(1.0);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwv_again", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dw_ann_captured");
+    Group("cis_vo");
+    Bus("voiceover");
+    Priority(1.0);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dws_clear", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dw_ann_lost");
+    Group("cis_vo");
+    Bus("voiceover");
+    Priority(1.0);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dws_opposition", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dw_ann_leaving");
+    Group("cis_vo");
+    Bus("voiceover");
+    Priority(1.0);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dws_waiting", 1.0, 0.0, 0.5);
+    }
+}
+SoundStreamProperties()
+{
+    Name("dw_hero_spawn");
+    Group("cis_vo");
+    Bus("voiceover");
+    Priority(1.0);
+    Gain(1.0);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.0);
+    ReverbGain(0.0);
+    Looping(0);
+    Mode3D(0);
+    PlayProbability(1.0);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    Stream("dwt_vo");
+    SegmentList()
+    {
+        Segment("dwv_iam", 1.0, 0.0, 0.5);
+    }
+}

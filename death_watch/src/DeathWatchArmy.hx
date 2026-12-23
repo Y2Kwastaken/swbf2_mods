@@ -4,7 +4,7 @@ import bf2lib.Army;
 import bf2lib.Types;
 import bf2lib.names.*;
 
-/** The units in SIDE/dw.lvl of mods/DeathWatch, in the order they are in the file. Later ones use guns and pictures of earlier ones, so all of
+/** The units in assets/SIDE/dw.lvl, in the order they are in the file. Later ones use guns and pictures of earlier ones, so all of
 	them are read, and in this order. **/
 enum abstract DeathWatchUnit(String) to String {
 	/** The hero, with the darksaber. **/

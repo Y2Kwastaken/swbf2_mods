@@ -8,7 +8,7 @@ class DeathWatch {
 		final addon = new Addon("DWM", {
 			title: "Death Watch",
 			version: ModInfo.version(),
-			copyFrom: ["../mods/DeathWatch", "../mods/MandalorePiazza/MNF/data/_LVL_PC"],
+			copyFrom: ["assets"],
 		});
 		// Death Watch has the place of the CIS in everything the game does for a team. An addon's text only counts on its own maps
 		addon.text("common.sides.cis.name", "Death Watch");

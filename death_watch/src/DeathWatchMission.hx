@@ -7,7 +7,7 @@ class DeathWatchMission extends ConquestMission {
 	static inline final US:Team = Two;
 	static inline final THEM:Team = One;
 
-	/** Death Watch has an announcer of its own; the CIS's is a battle droid. The sounds are in sound/dw.lvl of mods/DeathWatch. **/
+	/** Death Watch has an announcer of its own; the CIS's is a battle droid. The sounds are in assets/sound/dw.lvl. **/
 	override public function init():Void {
 		super.init();
 		Game.SetBleedingVoiceOver(US, US, "dw_ann_losing", 1);

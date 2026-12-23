@@ -1,0 +1,9 @@
+ucft
+{
+    REQN
+    {
+        "str"
+        "align=2048"
+        "dwt_vo"
+    }
+}
