@@ -1,0 +1,13 @@
+[WeaponClass]
+ClassParent = "com_weap_grenade_b"
+
+[Properties]
+OrdnanceName = "rep_weap_grenade_B_ord"
+HUDTag = "wok_weap_inf_thermaldetonator"
+ReloadSound = "com_weap_inf_equip_sm"
+ChangeModeSound = "com_weap_inf_equip_sm"
+WeaponChangeSound = "com_weap_inf_equip_sm"
+JumpSound = "com_weap_inf_pistol_mvt_jump"
+LandSound = "com_weap_inf_pistol_mvt_land"
+RollSound = "com_weap_inf_pistol_mvt_roll"
+SquatSound = "com_weap_inf_pistol_mvt_squat"

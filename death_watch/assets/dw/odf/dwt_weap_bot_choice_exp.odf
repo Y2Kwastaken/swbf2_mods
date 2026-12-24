@@ -1,0 +1,13 @@
+// Never seen or felt: only the bots' choice of weapon knows it. A bot takes the weapon with the most damage a second on paper (damage and explosions of a
+// clip, by the time for the clip and its reload), and by that a flamethrower or a wrist rocket never beats a rifle. As the explosion of a shot that
+// flies until it expires, this counts for the choice, and goes off hundreds of meters away or not at all.
+// Not for a bolt: that one expires where it hits. See research/bots-and-weapons.md
+
+[ExplosionClass]
+ClassParent = "explosion"
+
+[Properties]
+Damage = "45000"
+DamageRadiusInner = "4.0"
+DamageRadiusOuter = "5.5"
+Push = "0.0"

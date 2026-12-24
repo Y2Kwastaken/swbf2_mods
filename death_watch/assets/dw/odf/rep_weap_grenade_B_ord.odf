@@ -1,0 +1,5 @@
+[OrdnanceClass]
+ClassParent = "com_weap_grenade_b_ord"
+
+[Properties]
+ExplosionExpire = "rep_weap_grenade_B_exp"

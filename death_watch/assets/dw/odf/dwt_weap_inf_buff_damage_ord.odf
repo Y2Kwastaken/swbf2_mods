@@ -1,0 +1,9 @@
+[OrdnanceClass]
+ClassParent = "dwt_weap_inf_buff_ord"
+
+[Properties]
+BuffOffenseTimer = "20"
+BuffOffenseMult = "1.5"
+PlayEffectOnOwner = "com_sfx_buff_offense"
+AffectFriends = "1"
+AffectEnemies = "0"

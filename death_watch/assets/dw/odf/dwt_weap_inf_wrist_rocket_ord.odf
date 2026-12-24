@@ -1,0 +1,10 @@
+[OrdnanceClass]
+ClassParent = "dwt_weap_inf_missile_ord"
+
+[Properties]
+DamageFinalDamage = "100"
+MaxDamage = "100"
+GeometryName = "com_weap_missile"
+TrailEffect = "com_sfx_weap_rockettrail_red"
+ExplosionExpire = "dwt_weap_bot_choice_exp"
+Explosion = "dwt_weap_inf_wrist_rocket_exp"

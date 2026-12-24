@@ -1,0 +1,15 @@
+[ExplosionClass]
+ClassParent = "explosion"
+
+[Properties]
+Push = "0.0"
+PushRadius = "0.0"
+Damage = "0.0"
+DamageRadius = "0.5"
+VehicleScale = "1.0"
+ShieldScale = "1.0"
+PersonScale = "1.0"
+AnimalScale = "1.0"
+DroidScale = "1.0"
+BuildingScale = "1.0"
+SoundProperty = "com_amb_fire"

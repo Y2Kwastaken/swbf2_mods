@@ -1,0 +1,4 @@
+[ExplosionClass]
+ClassParent = "com_weap_grenade_b_exp"
+
+[Properties]

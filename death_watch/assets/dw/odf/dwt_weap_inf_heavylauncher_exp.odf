@@ -1,0 +1,11 @@
+[ExplosionClass]
+ClassParent = "com_weap_rocketlauncher_exp"
+
+[Properties]
+Damage = "1000"
+DamageRadiusInner = "3.5"
+DamageRadiusOuter = "6.0"
+Effect = "com_sfx_explosion_lg"
+PushRadiusInner = "5.0"
+PushRadiusOuter = "6.0"
+VehicleScale = "1.0"

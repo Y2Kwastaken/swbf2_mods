@@ -1,0 +1,4 @@
+[ExplosionClass]
+ClassParent = "com_weap_wrist_flamethrower_exp"
+
+[Properties]

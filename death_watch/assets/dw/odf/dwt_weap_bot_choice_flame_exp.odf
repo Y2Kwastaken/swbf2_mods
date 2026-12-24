@@ -1,0 +1,7 @@
+// Its parent, for each of the 30 puffs in a tank: more than a rifle, less than a wrist rocket.
+
+[ExplosionClass]
+ClassParent = "dwt_weap_bot_choice_exp"
+
+[Properties]
+Damage = "150"

@@ -1,0 +1,604 @@
+OffhandAnimation("stand_useforce", "FIRE")
+{
+    Loop("FinalFrame");
+    AimType("Torso");
+    BlendInTime(0.15);
+    BlendOutTime(0.15);
+}
+OffhandAnimation("stand_useforce", "FIRE2");
+OffhandAnimation("stand_useforce", "CHARGE");
+Animation("stand_attack1a_end");
+Animation("stand_attack1b");
+Animation("stand_attack1a_upper")
+{
+    AimType("None");
+    BlendInTime(0);
+    BlendOutTime(0.15);
+    BlendTimeTo("stand_attack1a_end", 0);
+    BlendTimeTo("stand_attack1b", 0);
+}
+Animation("stand_attack1a_lower")
+{
+    BlendInTime(0.15);
+    BlendOutTime(0.15);
+    BlendTimeTo("stand_attack1a_end", 0);
+    BlendTimeTo("stand_attack1b", 0);
+}
+ThrowAnimation("stand_throw");
+State("CATCH_SABRE")
+{
+    Posture("Stand");
+    Animation("stand_catch")
+    {
+        AimType("None");
+        BlendOutTime(0.2);
+    }
+    InputLock("All", "!Thrust");
+    AlignedToThrust();
+}
+State("IDLE")
+{
+    Duration(0);
+    EnergyRestoreRate();
+    InputLock(0.15, "Sprint", "Jump", "Crouch");
+    Transition("DEFLECT")
+    {
+        If()
+        {
+            Break();
+            Posture("Stand", "Crouch");
+            Energy(">=", 2.5);
+            Button("FireSecondary", "Press");
+        }
+    }
+    Transition("BACK_ATTACK")
+    {
+        If()
+        {
+            Break();
+            Posture("Stand", "Crouch");
+            Button("Fire", "Press");
+            Thrust(">", 0.25);
+            ThrustAngle(135, 225);
+        }
+    }
+    Transition("ATTACK1")
+    {
+        If()
+        {
+            Break();
+            Posture("Stand", "Crouch");
+            Button("Fire", "Press");
+        }
+    }
+    Transition("DASHATTACK")
+    {
+        If()
+        {
+            Break();
+            Posture("Sprint");
+            Button("Fire", "Press");
+        }
+    }
+    Transition("JUMPATTACK_FALL")
+    {
+        If()
+        {
+            Break();
+            Posture("Jump", "Jet");
+            Button("Fire", "Press");
+        }
+    }
+}
+State("DEFLECT")
+{
+    Posture("Stand");
+    Sound("imp_weap_lightsabre_block");
+    Animation("stand_block_idle")
+    {
+        Loop();
+        AimType("None");
+        BlendInTime(0.15);
+        BlendOutTime(0.15);
+        LowResPose(0, "Frames");
+    }
+    Duration(0);
+    InputLock(0, "All", "!Thrust");
+    EnergyRestoreRate(-10);
+    DEFLECT()
+    {
+        DeflectAngle(-110, 110);
+        EnergyCost(0);
+        DeflectAnimation("stand_block_front1", "Forward")
+        {
+            BlendInTime(0);
+            BlendOutTime(0.05);
+            LowResPose(5, "Frames");
+        }
+        DeflectAnimation("stand_block_front2", "Forward")
+        {
+            BlendInTime(0);
+            BlendOutTime(0.05);
+            LowResPose(5, "Frames");
+        }
+        DeflectAnimation("stand_block_left1", "Left")
+        {
+            BlendInTime(0);
+            BlendOutTime(0.05);
+            LowResPose(5, "Frames");
+        }
+        DeflectAnimation("stand_block_left2", "Left")
+        {
+            BlendInTime(0);
+            BlendOutTime(0.05);
+            LowResPose(5, "Frames");
+        }
+        DeflectAnimation("stand_block_right1", "Right")
+        {
+            BlendInTime(0);
+            BlendOutTime(0.05);
+            LowResPose(5, "Frames");
+        }
+        DeflectAnimation("stand_block_right2", "Right")
+        {
+            BlendInTime(0);
+            BlendOutTime(0.05);
+            LowResPose(5, "Frames");
+        }
+    }
+    Transition("ATTACK1")
+    {
+        If()
+        {
+            Break();
+            Button("Fire", "Press");
+        }
+    }
+    Transition("DEFLECT_ROLL")
+    {
+        EnergyCost(25);
+        If()
+        {
+            Break();
+            Button("Crouch", "Press");
+            Thrust(">", 0.9);
+            ThrustAngle(-120, 120);
+        }
+    }
+    Transition("DEFLECT_CROUCH")
+    {
+        If()
+        {
+            Break();
+            Button("Crouch", "Press");
+        }
+    }
+    Transition("DEFLECT_JUMP")
+    {
+        If()
+        {
+            Break();
+            Button("Jump", "Press");
+        }
+    }
+    Transition("DEFLECT_SPRINT")
+    {
+        If()
+        {
+            Break();
+            Button("Sprint", "Down");
+        }
+    }
+    Transition("IDLE")
+    {
+        If()
+        {
+            Break();
+            Energy("<=", 0);
+        }
+        or()
+        {
+            Break();
+            Posture("Sprint");
+        }
+        or()
+        {
+            Break(20, "Frames");
+            Button("FireSecondary", "Press");
+        }
+        or()
+        {
+            Break();
+            Button("Reload", "Press");
+        }
+    }
+}
+State("DEFLECT_JUMP")
+{
+    Posture("Jump");
+    MustShowOneFrame();
+    Transition("IDLE")
+    {
+        If()
+        {
+            Break(1, "Frames");
+        }
+    }
+}
+State("DEFLECT_CROUCH")
+{
+    Posture("Crouch");
+    MustShowOneFrame();
+    Transition("IDLE")
+    {
+        If()
+        {
+            Break(1, "Frames");
+        }
+    }
+}
+State("DEFLECT_ROLL")
+{
+    Posture("Roll");
+    MustShowOneFrame();
+    Transition("IDLE")
+    {
+        If()
+        {
+            Break(1, "Frames");
+        }
+    }
+}
+State("DEFLECT_SPRINT")
+{
+    Posture("Sprint");
+    MustShowOneFrame();
+    Transition("IDLE")
+    {
+        If()
+        {
+            Break(1, "Frames");
+        }
+    }
+}
+State("BACK_ATTACK")
+{
+    Posture("Stand");
+    Animation("stand_attack_backwards")
+    {
+        BlendInTime(0.15);
+        BlendOutTime(0.3);
+    }
+    Sound("dksab_swing");
+    InputLock("All", "!Thrust");
+    AlignedToThrust();
+    Attack()
+    {
+        DamageTime(4, 9, "Frames");
+        DamageLength(1.5);
+        DamageWidth(0.75);
+        Damage(400);
+        Push(6);
+    }
+    Attack()
+    {
+        DamageTime(13, 20, "Frames");
+        DamageLength(1.5);
+        DamageWidth(0.75);
+        Damage(400);
+        Push(6);
+    }
+    Transition("IDLE");
+}
+Animation("stand_attack1b_end");
+Animation("stand_attack1c");
+State("ATTACK1")
+{
+    Posture("Stand");
+    Animation("stand_attack1a");
+    Sound("dksab_swing");
+    InputLock("All", "!Thrust");
+    AlignedToThrust();
+    Attack()
+    {
+        DamageTime(2, 8, "Frames");
+        DamageLength(1.5);
+        DamageWidth(0.75);
+        Damage(300);
+        Push(3);
+    }
+    Transition("ATTACK2")
+    {
+        If()
+        {
+            Break(10, "Frames");
+            TimeStart(5, "Frames");
+            TimeEnd(16, "Frames");
+            Posture("Stand");
+            Button("Fire", "Press");
+        }
+    }
+    Transition("RECOVER1");
+}
+State("RECOVER1")
+{
+    Posture("Stand");
+    Animation("stand_attack1a_end")
+    {
+        AimType("None");
+        BlendInTime(0.15);
+        BlendOutTime(0.15);
+    }
+    InputLock("All", "!Thrust");
+    AlignedToThrust();
+    Transition("IDLE");
+}
+State("ATTACK2")
+{
+    Posture("Stand");
+    Animation("stand_attack1b")
+    {
+        AimType("None");
+        BlendInTime(0.06);
+        BlendOutTime(0.15);
+        BlendTimeTo("stand_attack1b_end", 0);
+        BlendTimeTo("stand_attack1c", 0);
+    }
+    Sound("dksab_swing");
+    InputLock("All", "!Thrust");
+    AlignedToThrust();
+    Attack()
+    {
+        DamageTime(3, 8, "Frames");
+        DamageLength(1.5);
+        DamageWidth(0.75);
+        Damage(300);
+        Push(3);
+    }
+    Transition("ATTACK3")
+    {
+        If()
+        {
+            Break(10, "Frames");
+            TimeStart(6, "Frames");
+            TimeEnd(16, "Frames");
+            Posture("Stand");
+            Button("Fire", "Press");
+        }
+    }
+    Transition("RECOVER2");
+}
+State("RECOVER2")
+{
+    Posture("Stand");
+    Animation("stand_attack1b_end")
+    {
+        AimType("None");
+        BlendInTime(0.15);
+        BlendOutTime(0.15);
+    }
+    InputLock("All", "!Thrust");
+    AlignedToThrust();
+    Transition("IDLE");
+}
+State("ATTACK3")
+{
+    Posture("Stand");
+    Animation("stand_attack1c")
+    {
+        AimType("None");
+        BlendInTime(0.06);
+        BlendOutTime(0.15);
+    }
+    Sound("dksab_attack_three");
+    Duration(30, "Frames");
+    AlignedToThrust("Initial");
+    InputLock("All", "!Thrust");
+    Attack()
+    {
+        DamageTime(6, 23, "Frames");
+        DamageLength(1.5);
+        DamageWidth(0.75);
+        Damage(600);
+        Push(5);
+    }
+    Transition("RECOVER3");
+}
+State("RECOVER3")
+{
+    Posture("Stand");
+    Animation("stand_attack1c");
+    InputLock("All", "!Thrust");
+    AlignedToThrust();
+    Transition("IDLE");
+}
+State("DASHATTACK")
+{
+    Posture("Stand");
+    Animation("stand_dashattack")
+    {
+        AimType("FullBody");
+        BlendInTime(0.1);
+        BlendOutTime(0.25);
+    }
+    Sound("dksab_triple");
+    DEFLECT()
+    {
+        DeflectAngle(-110, 110);
+        EnergyCost(2);
+    }
+    Duration(25, "Frames");
+    AnimatedMove()
+    {
+        VelocityZ(16);
+        VelocityX(0);
+        VelocityFromThrust(2);
+        VelocityFromStrafe(5);
+    }
+    TurnFactor(0.6);
+    InputLock("All", "!Thrust");
+    Attack()
+    {
+        AttackID("dashattack");
+        DamageTime(2, 45, "Frames");
+        DamageLength(1.5);
+        DamageWidth(0.75);
+        Damage(500);
+        Push(5);
+    }
+    Transition("DASHATTACK2");
+}
+State("DASHATTACK2")
+{
+    Posture("Stand");
+    Animation("stand_dashattack")
+    {
+        AimType("FullBody");
+        BlendInTime(0.1);
+        BlendOutTime(0.25);
+    }
+    Sound("dksab_double");
+    AnimatedMove()
+    {
+        VelocityZ(0);
+        VelocityX(0);
+        VelocityFromThrust(1);
+        VelocityFromStrafe(2);
+        If()
+        {
+            Break(40, "Frames");
+        }
+    }
+    TurnFactor(0.6);
+    InputLock("All", "!Thrust");
+    Attack()
+    {
+        AttackID("dashattack");
+        DamageTime(2, 45, "Frames");
+        DamageLength(1.5);
+        DamageWidth(0.75);
+        Damage(500);
+        Push(5);
+    }
+    Transition("IDLE");
+}
+Animation("jumpattack_land");
+State("JUMPATTACK_FALL")
+{
+    Posture("Jump");
+    Animation("jumpattack_fall")
+    {
+        Loop("FinalFrame");
+        AimType("None");
+        BlendInTime(0.15);
+        BlendOutTime(0.8);
+    }
+    Sound("dksab_swing", 3, "Frames");
+    Gravity(2);
+    GravityVelocityTarget(-20);
+    AnimatedMove();
+    InputLock("All", "!Thrust");
+    Attack()
+    {
+        AttackID("JUMPATTACK");
+        DamageTime(0.33, 1, "FromAnim");
+        DamageLength(1.75);
+        DamageWidth(1.25);
+        Damage(800);
+        Push(4);
+    }
+    Transition("JUMPATTACK_LAND")
+    {
+        If()
+        {
+            Break();
+            Posture("Stand");
+        }
+    }
+    Transition("IDLE")
+    {
+        If()
+        {
+            Break();
+            Posture("Any", "!Stand", "!Jump", "!Jet");
+        }
+    }
+    Transition("JUMPATTACK_END");
+}
+State("JUMPATTACK_END")
+{
+    Posture("Jump");
+    Animation("jumpattack_end")
+    {
+        AimType("None");
+        SyncType("jumpattack_land", "ByTime");
+        BlendInTime(0.15);
+        BlendOutTime(0.8);
+    }
+    Gravity(2);
+    GravityVelocityTarget(-20);
+    Duration(15, "Frames");
+    AnimatedMove();
+    InputLock("All", "!Thrust");
+    Attack()
+    {
+        AttackID("JUMPATTACK");
+        DamageTime(0, 6, "Frames");
+        DamageLength(1.75);
+        DamageWidth(1.25);
+        Damage(800);
+        Push(4);
+    }
+    Transition("JUMPATTACK_LAND")
+    {
+        If()
+        {
+            Break();
+            Posture("Stand");
+        }
+    }
+    Transition("IDLE")
+    {
+        If()
+        {
+            Break();
+            Posture("Any", "!Stand", "!Jump", "!Jet");
+        }
+    }
+    Transition("IDLE");
+}
+State("JUMPATTACK_LAND")
+{
+    Posture("Stand");
+    Animation("jumpattack_land")
+    {
+        AimType("FullBody");
+        SyncType("jumpattack_land", "ByTime");
+        BlendInTime(0);
+        BlendOutTime(0.2);
+    }
+    AnimatedMove();
+    InputLock("All");
+    Attack()
+    {
+        AttackID("JUMPATTACK");
+        DamageTime(0, 6, "Frames");
+        DamageLength(1.75);
+        DamageWidth(0.75);
+        Damage(800);
+        Push(4);
+    }
+    Transition("IDLE")
+    {
+        If()
+        {
+            Break(0.4);
+            ButtonsPressed("Any");
+        }
+        or()
+        {
+            Break(0.4);
+            Thrust(">", 0.54);
+        }
+    }
+}

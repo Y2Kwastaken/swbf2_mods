@@ -1,0 +1,13 @@
+[OrdnanceClass]
+ClassParent = "rep_weap_pistol_A_ord"
+
+[Properties]
+MaxDamage = "525"
+DamageFinalDamage = "-1.0"
+Velocity = "2000"
+LifeSpan = "0.1"
+LaserGlowColor = "0 0 0 0"
+LightColor = "0 0 0 0"
+LaserLength = "0.0"
+LaserWidth = "0.0"
+LightRadius = "0.0"

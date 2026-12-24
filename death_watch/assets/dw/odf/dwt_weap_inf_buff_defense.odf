@@ -1,0 +1,6 @@
+[WeaponClass]
+ClassParent = "dwt_weap_inf_buff"
+
+[Properties]
+HUDTag = "hud_rep_defense_buff"
+OrdnanceName = "dwt_weap_inf_buff_defense_ord"

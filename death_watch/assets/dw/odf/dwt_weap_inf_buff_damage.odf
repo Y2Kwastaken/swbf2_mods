@@ -1,0 +1,9 @@
+[WeaponClass]
+ClassParent = "dwt_weap_inf_buff"
+
+[Properties]
+HUDTag = "hud_rage"
+OrdnanceName = "dwt_weap_inf_buff_damage_ord"
+ReloadTime = "1.25"
+ReticuleInAimingOnly = "0"
+EnergyDrain = "150.0"

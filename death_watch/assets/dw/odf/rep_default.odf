@@ -1,0 +1,7 @@
+[GameObjectClass]
+ClassParent = "com_inf_default"
+
+[Properties]
+EnergyDrainSprint = "16.5"
+EnergyRestoreIdle = "8.0"
+EnergyRestore = "5.0"

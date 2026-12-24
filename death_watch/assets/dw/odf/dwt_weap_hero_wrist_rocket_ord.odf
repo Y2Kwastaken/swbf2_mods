@@ -1,0 +1,9 @@
+[OrdnanceClass]
+ClassParent = "dwt_weap_inf_wrist_rocket_ord"
+
+[Properties]
+GeometryName = "com_weap_missile"
+MaxDamage = "100"
+DamageFinalDamage = "100"
+Explosion = "dwt_weap_hero_wrist_rocket_exp"
+ExplosionExpire = "dwt_weap_hero_wrist_rocket_exp"

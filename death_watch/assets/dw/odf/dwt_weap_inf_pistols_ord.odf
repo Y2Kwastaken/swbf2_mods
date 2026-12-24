@@ -1,0 +1,6 @@
+[OrdnanceClass]
+ClassParent = "rep_weap_pistol_bo_ord"
+
+[Properties]
+MaxDamage = "75"
+DamageFinalDamage = "60"

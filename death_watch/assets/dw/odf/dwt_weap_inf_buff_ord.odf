@@ -1,0 +1,17 @@
+[OrdnanceClass]
+ClassParent = "emitterordnance"
+
+[Properties]
+Radius = "10"
+ConeLength = "0"
+ConeAngle = "120"
+FirstRadius = "0.0"
+MaxTargets = "10"
+NoChaining = "1"
+ApplyOnOwnerIfOnOthers = "1"
+VehicleScale = "0.0"
+ShieldScale = "1.0"
+PersonScale = "1.0"
+AnimalScale = "1.0"
+DroidScale = "1.0"
+BuildingScale = "0.0"

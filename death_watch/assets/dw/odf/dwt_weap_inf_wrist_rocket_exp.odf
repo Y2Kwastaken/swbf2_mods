@@ -1,0 +1,7 @@
+[ExplosionClass]
+ClassParent = "dwt_weap_inf_missile_exp"
+
+[Properties]
+DamageRadiusOuter = "4.0"
+DamageRadiusInner = "2.5"
+Damage = "400"

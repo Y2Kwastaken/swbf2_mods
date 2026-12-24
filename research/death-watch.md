@@ -1,0 +1,170 @@
+# Death Watch, measured against Battlefront Extreme
+
+The goal: the depth and strength of BFX's clones, and still Mandalorians. Numbers read from BFX 2.2 (`bf2 show class`), results from matches of bots in the lab.
+The values themselves are in `death_watch/assets/dw/odf`.
+
+## What BFX's clones have
+
+Nine classes with four to six tools each, 520 health (Heavy 550, Commander 650, Commando 800 + 400 shield), both heroes 1,500.
+
+| Class | Main gun | Besides |
+| --- | --- | --- |
+| Rifleman, 520 | DC-15 carbine 100 / 80, 0.166 s | pistol, 4 thermal detonators, melee |
+| Heavy, 550 | 4 rockets, blast 1,200 | pistol, 3 crack grenades, detpack |
+| Engineer, 520 | carbine | mine, E-Web, 2 supply packs, repair tool |
+| Sniper, 520 | 650 a shot | pistol, 2 thermals, recon droid |
+| Officer, 520, 8 points | DC-15A 130 / 110, 0.14 s | DC-17, 3 EMP, 3 crack grenades |
+| Jet Trooper, 520, 12 points | arc caster 525 | DC-17, 2 EMP, time bomb |
+| Shadow Trooper, 520, 16 points | DC-19 | silenced mode 500, cloak, 2 detpacks |
+| Commando, 800 + 400, 20 points | DC-17m rifle 130, sniper, anti-armor | 2 sonic grenades, vibroblade |
+| Commander, 650, 24 points | DC-15A | 4 pulse grenades, defense boost, recon droids |
+
+BFX's own Mandalorian, the hero Jango Fett: 1,500 health, two WESTAR-34, 2.4 seconds of flame in all (25 damage, 25 times a second), 3 wrist rockets (650),
+3 poison darts, one rocket from the backpack.
+
+`WeaponAmmo` is everything there is, not what is left besides the loaded clip: 2 is two rockets.
+
+## What Death Watch got
+
+480 health for the basic soldiers, 40 less than a clone: they have jetpacks. Officer, jet, recon, commando and commander ranks cost the same points as the clones'.
+
+| Class | Main gun | Besides |
+| --- | --- | --- |
+| Trooper, 480 | rifle 105 / 84, 0.166 s | pistol 55 / 45, 3 grenades (650), melee |
+| Heavy, 520 | 5 rockets, blast 1,000 + 500 direct, 4 s each (bots: at soldiers only from 35 to 70 m) | pistol, 3 tanks of flame (3 s each), 2 grenades |
+| Engineer, 480 | rifle | repair tool, 2 supply packs, 2 damage boosts, 2 defense boosts |
+| Sniper, 450 | 650 a shot | pistol, 3 poison darts (150 + 40 a second for 5 s), 2 mines |
+| Captain, 520, 8 points | heavy rifle 130 / 110, 0.14 s | launcher (6 s to recharge), 3 grenades, 2 tanks |
+| Nite Owl, 480, 12 points | two pistols 75 / 60 | 2 grenades, 3 darts, flies |
+| Saboteur, 480, 16 points | rifle | silenced pistol 525 (overheats after 2), cloak, 2 detpacks, time bomb |
+| Commando, 800 + 400, 20 points | heavy rifle | pistol, 3 wrist rockets (blast 400 + 100 direct, was 650 + 200), 3 darts, 2 tanks |
+| Bo-Katan, 650, 24 points, one at a time | two pistols 100 / 80 | 3 grenades, 2 tanks of flame (was: 2 wrist rockets), damage boost, flies |
+
+Pre Vizsla, before and after, beside Jango:
+
+| | before | now | BFX's Jango |
+| --- | --- | --- | --- |
+| Health | 1,200 | 1,500 | 1,500 |
+| Wrist rockets | 5 | 3 (400) | 3 (650) |
+| Flame | 40 s | 6 s, 1,500 damage in all | 2.4 s, 1,500 damage in all |
+| Blade | as Obi-Wan's, swing for swing | the same | none |
+| Speed | 9.0 | 8.2 (Obi-Wan 9.0) | |
+
+### Jetpacks (round of 2026-12-23)
+
+The same keys for each: three presses of the jump key in 1.5 seconds, running. Meters above the start.
+
+| | highest | then | `JetJump`, `JetFuelCost`, recharge |
+| --- | --- | --- | --- |
+| Pre Vizsla, first | 16.8 | stays up | 17, 0.08, 0.14 |
+| Pre Vizsla, now | 10 | falls at once | 17, 2.0, 0.8 |
+| Obi-Wan's jumps | 17.0 | falls | |
+| Bo-Katan | 5.4 | falls | 15, 0.1, 0.1 |
+| Nite Owl | 5.1 | falls | 14, 0.1, 0.09 |
+| BFX's jet trooper | 4.0 | falls | 13 |
+
+Vizsla must not hover: a sword does not swing while the jetpack burns. What the program does with a sword soldier (0x4eddb0, 0x4eb9ca):
+
+- Without `JetType` the leap is a plain jump: the sword swings, but no exhaust is drawn.
+- With `JetType = "hover"` there is exhaust, and no gravity, until the key is let go or the fuel is out. `JetPush` does nothing then.
+- So: hover, with a `JetFuelCost` of 2 a second. The burn is over in half a second, held or tapped. Recharge 0.8, `JetFuelMinBorder` 0.6: ready again after about a second.
+- `CollisionScale` 0 as the other fliers and Obi-Wan have it, or each landing hurts.
+
+### Pistols of the Nite Owl and Bo-Katan
+
+Their hands are shorter and sit further out than the men's, so the pistol floated in front of the fingers. They have a copy of the model, `dwt_weap_pistol_w`, moved by
+0.035, 0, -0.065 (moving `hp_weapons` in the two models was not tried), and the left one, part of their models, is moved the same way.
+
+## The matches
+
+20 bots a side on Piazza, 3 minutes, four matches a round, two of them with the command posts swapped. The player stood idle on the team page.
+
+| Round | Change before it | Player with | Republic lost | Death Watch lost |
+| --- | --- | --- | --- | --- |
+| 1 | first numbers | Republic | 385 | 239 |
+| 2 | launchers, flames, darts weaker; the Saboteur's rifle first | Republic | 342 | 265 |
+| 4 | bots keep rockets for vehicles as BFX's do, and leave the silenced pistol to players | Republic | 327 | 243 |
+| 5 | accuracy as BFX's guns (0.2 standing, 0.4 moving), pistol 70 to 55 | Republic | 327 | 235 |
+| 6 | nothing, the same build | Death Watch | 238 | 333 |
+
+(Round 3 took single tools away to find the strong ones.)
+
+**The side without the player wins, about 1.4 to 1, whichever it is.** So one round says nothing about balance: play half of the matches with the player on the other team
+(`SelectCharacterTeam`). Rounds 5 and 6 together: 565 to 568. Rounds 1 to 4 were tuned before this was known, against the bias; the total is what counts.
+
+Not measured: the heroes (none came into these matches) and Bo-Katan (alive for 2 minutes in all), and anything people do that bots do not: the cloak, rockets at
+soldiers, the silenced pistol.
+
+### With `lab sim` (2026-12-23)
+
+40 minutes for each line, four copies.
+
+| | Republic lost | Death Watch lost | flame, damage a minute | wrist rocket | poison darts |
+| --- | --- | --- | --- | --- | --- |
+| before: bots ignore flame | 1,215 | 1,079 | 78 | 469 (three units) | 361 |
+| after | 1,045 | 1,071 | 1,074 | 332 (the Commando only) | 198 |
+
+After that the Heavy's launcher was opened to soldiers far away: from 0.47 to 0.72 kills a death, 849 to 884 in 32 minutes. Without the distance it was 92% of its damage: too much.
+
+Heroes, one bot each (`-spawn`), 24 minutes: Obi-Wan 5.0 kills a death, Pre Vizsla 2.1. Without Obi-Wan in the match Vizsla has 4 to 6. Most of Obi-Wan's come from the thrown
+saber, which bots throw all the time; bots make little use of a jetpack. So this says less than a person playing.
+
+### Bursts (2026-12-23)
+
+The owner: "the mandelorians are getting dogged on". Bots' matches agreed: 1.15 Death Watch soldiers lost for each clone over all eight maps (412 matches of 8 minutes), although the Piazza,
+where the balance was made, was even. The clones' rifles tell bots to fire 3 to 8 shots and then wait a second (`BarrageMin`, `BarrageMax`, `BarrageDelay`), so their aim settles. Ours had
+none of it: 2.7 hits in a burst for 3.6. With the same three lines in `rep_weap_blasterrifle_B` (the heavy rifle is its child) 3.4 hits, and 0.94 lost for each clone (0.85 to 1.04, 32
+matches). It changes nothing for people. With 520 health for Trooper and Engineer on top: 0.90, not needed. Bots no longer pick the rifle butt either (`AITarget...` 0), as the clones' do not.
+
+**32 matches are the least for a claim**: single matches run from 0.6 to 1.5, so 12 say nothing. Take the error from match to match, not from the number of deaths.
+**`lab sim -addon` puts the folder into the copy under its own name.** Test builds named `x_DWM` lay unused beside the installed `DWM` for hours. It stops with an error now.
+
+### The blade off in a roll and in a sideways flip
+
+**The roll is the Alt key** (scan code 56) while moving forward, left or right. It is not strafe and jump, which is a flip. Testing the wrong one released a fix that did nothing for the owner.
+In both, the game turns off the blade it draws and plays the sound; ours is a part of the model and stayed lit. `obiwan_sabre_diveforward_full.msh` (the roll, for all directions; from
+`human_rifle`, there is none for swords) and `obiwan_sabre_jump_left_full.msh`, `..._right_full.msh` (the flips, from `human_sabre`) have the sword's bone, `hp_weapons`, 60 m under the ground
+in every frame, so the whole sword is gone meanwhile. They are not from a lift: `bf2 lift` with `dw.json` would delete them. In a jump backward the sword stays, as a Jedi's does.
+
+### What does not work: TurnOffLightsaber
+
+The darksaber's blade is a part of the sword's model (that is how it got its slanted end and its black). `TurnOffLightsaber()` in a combo only takes away a blade that the
+game draws itself (`LightSaberTexture`), and that one is added light: black is see-through. So it is a black blade that is always there, or a clear one with a white edge that goes off:
+`pictures/death_watch_mod/7_fixes/darksaber_two_ways.png`. For the second one, the conditions that were seen working (from `IDLE`, both with `Break()`): a flip to the side is
+`Posture("Jump")` with `VelocityXZAngle(45, 135)` or `(-135, -45)`, a dive is `Posture("Sprint")` with `Button("Crouch", "Down")`. The posture `Roll` is neither of them.
+
+## The era's maps (2026-12-23)
+
+| Map | From | Why it fits |
+| --- | --- | --- |
+| Mandalore: Piazza | TK432 | the capital |
+| Mustafar | the game | Black Sun's fortress, where Death Watch lands in "Eminence" (season 5) |
+| Jabba's Palace | the game | stormed in the same episode; the guards are a third team, as in BFX |
+| Jedi Temple | the game | House Vizsla stole the darksaber there; Death Watch is team one |
+| Nal Hutta: Slums | EraOfDesann | Death Watch and Maul go to the Hutts, same episode |
+| Galidraan: Snowcapped Forest | bobfinkl | older lore: Death Watch tricked the Jedi into killing Jango Fett's Mandalorians here |
+| Coruscant: Streets | Rends | not from their story: a city for the jetpacks |
+| Carlac | Conversion Lite, Rhen Var: Citadel | the snow camp ("A Friend in Need"). A stand-in: no Carlac exists for this game. The Harbor is made for tanks |
+
+- **The 501st stopped the game on the Temple** as soon as the bots came: the Saboteur's cloak and bombs are the recon clone's (`rep_inf_ep3_recon`), and the 501st has a Clone Assassin in
+  that place. An army that borrows a weapon has to read the class that brings it itself. The build's simulated game does not see this; `lab sim` does within half a minute.
+- `bf2 lab sim` on Jabba's Palace stopped one of four copies with BFX's own armies, once with the old CIS and once with CIS Plus. So that is not from Death Watch. Cause unknown.
+- **Galidraan crashed as the sixth map of a playlist** (the owner's, 2026-12-23): its terrain marks 141 spots for a fourth layer of plants that the map does not have, and the game then uses the one that an
+  earlier map left behind (Nal Hutta has four). The build clears those spots now (`terrain` in `bf2/internal/assets`). The map alone never crashed.
+- **Jetpacks were nearly silent** (the owner, 2026-12-23): Vizsla had no jet sound at all and seven troop classes had no `EngineSound`. Every jetpack of the game and BFX sets four values: `EngineSound`
+  (`rep_inf_Jetpack_engine_parameterized`), `TurnOnSound`, `TurnOffSound` and `TurnOffTime`. All ten classes have them now. Recorded in the lab: Vizsla's leap went from no change to 10-12 dB over the background.
+- **Falling forever** (found by the owner on the Piazza): that map, Galidraan and Nal Hutta have no death region. The game itself removes bots about 3 seconds into a fall, but a human
+  falls on at 40 m/s, as any class, so bots' matches do not show it. `bf2lib.FallNet` ends every fall longer than 120 m without a landing. It goes by the fall and not by the height: a valley
+  or a cellar may be far below the command posts.
+- The `.rar` of Nal Hutta does not open with Fedora's 7-Zip (no RAR in it); the system's `libarchive` reads it.
+
+## Other maps (searched 2026-12-23; ModDB, GameFront and Steam refuse automated reading, so from search results)
+
+- Set on Mandalore, for this game: only Mandalore: Piazza (TK432, in use) and Mandalore: Planetary Defense (Pi314, 2006, 14.5 MB, "very empty yet somewhat fun"). Not tried.
+- About Death Watch: Endor: Death Watch Bunker 3.0 (AQT), Death Watch against the Empire. **Looked at on 2026-12-23** (`mods/DeathWatchBunker`): Endor's forest outside
+  and a well made bunker inside, eight command posts, Conquest, CTF, Hunt, a small campaign, only in the Civil War era. Its units are all its own: Bloodguards in red armor, a Wraith, B1 and
+  B2 droids, an "Overlord" as the hero; the side file is 217 MB, the world 164 MB. It loads and every class spawns in the lab. Picture: `pictures/death_watch_mod/6_maps/death_watch_bunker.jpg`.
+- Never released as far as found: the maps of "Mandalorian Civil War" (Galidraan, Korda VI, Mandalore).
+- Sundari exists for Jedi Academy only: Sundari Palace on Mandalore (Alvar007, day, twilight, night) and Sundari Throne Room (Reepray, the one room), both on JKHub. Bringing one over
+  means turning its `.bsp` into models, then collision, command posts, bots' paths and light by us. Not tried.
+- Already here and close in looks: Alderaan (white curved walls, teal glass) and Bespin: Cloud City from Conversion Lite.

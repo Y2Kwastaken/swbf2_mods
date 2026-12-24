@@ -1,0 +1,5 @@
+[WeaponClass]
+ClassParent = "dwt_weap_inf_wrist_dart"
+
+[Properties]
+FireAnim = "1"

@@ -1,0 +1,4 @@
+[ExplosionClass]
+ClassParent = "com_weap_rocketlauncher_exp"
+
+[Properties]

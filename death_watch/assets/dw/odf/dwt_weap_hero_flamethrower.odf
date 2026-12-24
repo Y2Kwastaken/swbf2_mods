@@ -1,0 +1,16 @@
+[WeaponClass]
+ClassParent = "dwt_weap_wrist_flamethrower"
+
+[Properties]
+MaxRange = "8"
+OptimalRange = "6"
+MinRange = "4"
+HeatThreshold = "0.0"
+HeatRecoverRate = "0.0"
+HeatPerShot = "0.0"
+ReloadTime = "0.1"
+OrdnanceName = "dwt_weap_hero_flamethrower_ord"
+RoundsPerClip = "30"
+InitialSalvoDelay = "0.0"
+SalvoDelay = "0.0"
+ShotDelay = "0.1"

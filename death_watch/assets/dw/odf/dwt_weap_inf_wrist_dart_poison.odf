@@ -1,0 +1,13 @@
+[OrdnanceClass]
+ClassParent = "dwt_weap_inf_buff_ord"
+
+[Properties]
+Radius = "0"
+ConeLength = "60"
+ConeAngle = "2"
+FirstRadius = "1.0"
+DebuffDamageTimer = "5"
+DebuffDamageRate = "40"
+AffectFriends = "0"
+AffectEnemies = "1"
+ApplyOnOwnerIfOnOthers = "0"

@@ -1,0 +1,20 @@
+[WeaponClass]
+ClassParent = "rep_weap_blasterrifle_B"
+
+[Properties]
+GeometryName = "com_weap_inf_DeathWatch_BlasterRifle_B"
+HighResGeometry = "com_weap_inf_DeathWatch_BlasterRifle_B"
+OrdnanceName = "dwt_weap_inf_heavyrifle_ord"
+RoundsPerClip = "60"
+ShotDelay = "0.14"
+HeatPerShot = "0.1"
+MaxRange = "64"
+FireSound = "cis_weap_inf_rifle_fire"
+ReloadSound = "com_weap_inf_reload_med"
+ChangeModeSound = "com_weap_inf_equip_med"
+FireEmptySound = "com_weap_inf_ammo_empty"
+WeaponChangeSound = "com_weap_inf_equip_med"
+JumpSound = "com_weap_inf_rifle_mvt_jump"
+LandSound = "com_weap_inf_rifle_mvt_land"
+RollSound = "com_weap_inf_rifle_mvt_roll"
+SquatSound = "com_weap_inf_rifle_mvt_squat"

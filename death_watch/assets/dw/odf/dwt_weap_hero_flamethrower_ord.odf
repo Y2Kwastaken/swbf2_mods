@@ -1,0 +1,9 @@
+[OrdnanceClass]
+ClassParent = "dwt_weap_wrist_flamethrower_ord"
+
+[Properties]
+Damage = "25"
+MaxDamage = "25"
+SmolderDamageRate = "70.0"
+SmolderEffectTimer = "5.0"
+AffectFriends = "0"

@@ -1,0 +1,8 @@
+[OrdnanceClass]
+ClassParent = "rep_weap_blasterrifle_B_ord"
+
+[Properties]
+MaxDamage = "130"
+DamageFinalDamage = "110"
+Velocity = "500"
+LifeSpan = "0.8"

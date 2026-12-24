@@ -1,0 +1,15 @@
+[WeaponClass]
+ClassParent = "com_weap_sword_b"
+
+[Properties]
+HUDTag = "imp_weap_inf_launcher"
+GeometryName = "com_weap_inf_DarkSaber"
+ComboAnimationBank = "human_sabre melee dks_hero_previzsla"
+FirePointName = "hp_fire"
+LightSaberLength = "1.0"
+LightSaberWidth = "0.08"
+LightSaberTexture = "blacksabre"
+LightSaberTrailColor = "0 0 0 150"
+OnSound = "dks_ambient"
+TurnOnSound = "dks_sab_on"
+TurnOffSound = "dks_sab_off"

@@ -1,0 +1,9 @@
+[OrdnanceClass]
+ClassParent = "com_weap_rocketlauncher_ord"
+
+[Properties]
+GeometryName = "com_weap_missile"
+TrailEffect = "com_sfx_weap_rockettrail_gold"
+LightColor = "255 0 0 150"
+LightRadius = "4.0"
+ExplosionName = "rep_weap_rocketlauncher_exp"

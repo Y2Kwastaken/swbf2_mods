@@ -1,0 +1,75 @@
+{
+	"about": [
+		"How dw/ was taken out of a side file (cut from keldeanne's Battlefront II: Mandalorians, with our darksaber, colors and jetpack):",
+		"    bf2 lift death_watch/assets/dw.json <units.lvl>",
+		"It REPLACES dw/, with every change made there (such as dwtrooper, the trooper's own movements), so it is only for doing that again. imp_1st_weap_inf_fusioncutter (.msh and its pictures) comes from the Mod Tools."
+	],
+	"everything": true,
+	"leaveOut": [
+		"imp_1st_weap_inf_fusioncutter",
+		"rep_sfx_yellowlaser"
+	],
+	"combos": {
+		"dks_hero_previzsla": {}
+	},
+	"banks": {
+		"obiwan": {
+			"bones": "dwt_inf_deathwatch_commander_previzsla",
+			"and": [
+				"bone_root"
+			],
+			"names": [
+				"obiwan_sabre_jumpattack_end_full",
+				"obiwan_sabre_jumpattack_fall_full",
+				"obiwan_sabre_jumpattack_land_full",
+				"obiwan_sabre_stand_attack1a_end_full",
+				"obiwan_sabre_stand_attack1a_full",
+				"obiwan_sabre_stand_attack1b_end_full",
+				"obiwan_sabre_stand_attack1b_full",
+				"obiwan_sabre_stand_attack1c_full",
+				"obiwan_sabre_stand_dashattack_full"
+			]
+		},
+		"deathwatch": {
+			"bones": "dwt_inf_deathwatch_soldier",
+			"and": [
+				"bone_root"
+			],
+			"names": [
+				"deathwatch_pistol_crouch_idle_emote_upper",
+				"deathwatch_pistol_crouchalert_idle_emote_upper",
+				"deathwatch_pistol_crouch_shoot_upper",
+				"deathwatch_pistol_standalert_idle_emote_upper",
+				"deathwatch_pistol_standalert_runforward_upper",
+				"deathwatch_pistol_stand_idle_emote_upper",
+				"deathwatch_pistol_stand_reload_upper",
+				"deathwatch_pistol_stand_runforward_upper",
+				"deathwatch_pistol_stand_shoot_upper",
+				"deathwatch_pistol_stand_shoot_secondary",
+				"deathwatch_pistol_stand_shoot_secondary2_full",
+				"deathwatch_pistol_crouch_shoot_secondary",
+				"deathwatch_pistol_crouch_shoot_secondary2_full",
+				"deathwatch_rifle_stand_shoot_secondary",
+				"deathwatch_rifle_stand_shoot_secondary2_full",
+				"deathwatch_rifle_crouch_shoot_secondary",
+				"deathwatch_rifle_crouch_shoot_secondary2_full"
+			]
+		},
+		"jango": {
+			"bones": "bok_bokatan_kryze_billyboi",
+			"and": [
+				"bone_root"
+			],
+			"names": [
+				"jango_pistol_crouchalert_idle_emote",
+				"jango_pistol_crouch_reload",
+				"jango_pistol_crouch_shoot",
+				"jango_pistol_jetpack_hover",
+				"jango_pistol_standalert_idle_emote",
+				"jango_pistol_stand_idle_emote",
+				"jango_pistol_stand_reload",
+				"jango_pistol_stand_shoot"
+			]
+		}
+	}
+}

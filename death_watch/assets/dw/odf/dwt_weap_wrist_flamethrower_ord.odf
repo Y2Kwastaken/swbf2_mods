@@ -1,0 +1,15 @@
+[OrdnanceClass]
+ClassParent = "com_weap_wrist_flamethrower_ord"
+
+[Properties]
+ExplosionExpire = "dwt_weap_bot_choice_flame_exp"
+SmolderEffectTimer = "3.0"
+SmolderDamageRate = "30.0"
+BuildingScale = "0.1"
+VehicleScale = "0.1"
+ConeLength = "7"
+MaxDamage = "12"
+Damage = "12"
+Explosion = "dwt_weap_wrist_flamethrower_exp"
+AffectFriends = "0"
+AffectEnemies = "1"

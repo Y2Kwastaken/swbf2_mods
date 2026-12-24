@@ -1,0 +1,7 @@
+[ExplosionClass]
+ClassParent = "dwt_weap_inf_wrist_rocket_exp"
+
+[Properties]
+Damage = "400"
+DamageRadiusInner = "2.5"
+DamageRadiusOuter = "4.0"

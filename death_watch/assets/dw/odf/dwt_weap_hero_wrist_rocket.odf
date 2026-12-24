@@ -1,0 +1,21 @@
+[WeaponClass]
+ClassParent = "dwt_weap_inf_wrist_rocket"
+
+[Properties]
+MaxRange = "25"
+OptimalRange = "14"
+MinRange = "8"
+HeatThreshold = "0.05"
+HeatRecoverRate = "0.475"
+HeatPerShot = "1.0"
+OrdnanceName = "dwt_weap_hero_wrist_rocket_ord"
+ReloadTime = "0.1"
+FireSound = "cis_weap_inf_wrist_rocket_fire"
+ReloadSound = "com_weap_inf_equip_lg"
+ChangeModeSound = "com_weap_inf_equip_med"
+FireEmptySound = "com_weap_inf_ammo_empty"
+WeaponChangeSound = "com_weap_inf_equip_med"
+JumpSound = "com_weap_inf_rifle_mvt_jump"
+LandSound = "com_weap_inf_rifle_mvt_land"
+RollSound = "com_weap_inf_rifle_mvt_roll"
+SquatSound = "com_weap_inf_rifle_mvt_squat"

@@ -10,7 +10,8 @@ class Piazza {
 		file: "MNF/MNF.lvl",
 		layer: "MNF_conquest",
 		ceiling: 30,
-		units: 16,
+		units: 20,
+		reinforcements: 200,
 		posts: ["cp1", "cp2", "cp3", "cp4"],
 		planet: Yavin,
 		camera: () -> {
