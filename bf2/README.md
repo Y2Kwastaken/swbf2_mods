@@ -92,9 +92,10 @@ kills, deaths and jumps, how far away its enemies are, and what it does with eac
 
 - `-swap old=new:2` another unit in the place of one, `-count unit=4` more of one, `-weapon unit:3=gun:2` another weapon, `-set unit.MaxSpeed=8` any property of a unit: all
   without a build. `-spawn hero=1` makes a bot play a hero (bots never choose one). `-speed 4` is a limit for the speed, `-draw` draws, `-h` lists the rest.
-- Fewer than 20 minutes in all say little: two runs of the same build differ by 5 to 10% in the losses, and a rare weapon by much more.
+- One match says nothing (its losses run from 0.6 to 1.5 for each enemy). For a claim about balance play 32 matches of 8 minutes over several maps: that is good to about 10%.
+- `-addon` wants the folder under the name it has in the game (`DWM`). Under another name the installed one would be played, so it stops with an error.
 - It also finds freezes: a copy that stands still is reported.
-- How: `lab/sim/sim.c`, a `dsound.dll` for these copies only, gives the game a clock of its own (a fixed step for each picture) and leaves out the drawing. It needs
+- How: `internal/lab/sim/sim.c`, a `dsound.dll` for these copies only, gives the game a clock of its own (a fixed step for each picture) and leaves out the drawing. It needs
   `i686-w64-mingw32-gcc`. The copies are `build/lab_sim1` to `4` and are made when they are missing; `-fresh` makes them again after the installed game has changed.
 
 Linux only (gamescope and Proton). `BF2_LAB=<folder>` is another copy, to play in several at once. **Do not `cp` over a file in the copy**: most are hard links

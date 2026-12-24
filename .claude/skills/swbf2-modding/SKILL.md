@@ -23,7 +23,7 @@ what is only likely says so. The game is the Steam/GOG PC version with the unoff
 | `bf2_haxe/examples/weapon` | `user_script_N.lvl` | test mod: a new gun for the clone rifleman, stock and BFX (seen working for BFX clones) |
 | `bfx_cis_plus` | `user_script_N.lvl`, BFX's `mission.lvl` | BFX's CIS rebalanced, two new BX droids with their own models (played) |
 | `last_stand` | `user_script_N.lvl` | a team is not beaten while a human on it is alive (see *How a match is lost*) |
-| `death_watch` | `DWM` | Death Watch against the Republic on Mandalore: Piazza, with its own voices and sounds; not in the pack (lab only so far) |
+| `death_watch` | `DWM` | Death Watch against the Republic on eight maps, with its own units, voices and sounds, all built from sources; not in the pack (played) |
 | `research/` | | `bfx-cis.md`: BFX's droids, its line-ups and where the armies stand; `guns-and-units.md`: what a unit and a gun are made of; `bots-and-weapons.md`: how bots choose a weapon; `battlefront-exe-soldiers.md`: keys, slots and memory pools in the program |
 | `dt_bfx_addon` | `BDX` | BFX eras on 13 Dark Times II maps (`BDT`) |
 | `vanilla_plus_menus` | `custom_gc_N.lvl`, `dinput8.dll` | menus |
@@ -421,7 +421,7 @@ Lua state.
   `match.lua` hold each class for 3 seconds and skip the ones that are not wanted, in `lab.go` take a picture every 0.9 seconds after the first. The view
   is first person, so the droids to look at are the bots near the player, and a good part of the pictures shows bushes: crop and enlarge before judging a color (a
   bacta canister in front of a droid looked like green paint). BFX's own missions have plain names there (`hot1a_con`, not `BFXhot1a_con`).
-- **Slow motion**: `BF2_SIM_SPEED` below 1 with `BF2_SIM_DRAW=1` in `lab/sim/sim.c` (its `dsound.dll` in a lab copy) gives a hundred pictures of a move that lasts a second.
+- **Slow motion**: `BF2_SIM_SPEED` below 1 with `BF2_SIM_DRAW=1` in `bf2/internal/lab/sim/sim.c` (its `dsound.dll` in a lab copy) gives a hundred pictures of a move that lasts a second.
 - **Keys** in the lab (scan codes): W 17, A 30, S 31, D 32, jump 57, sprint 42, crouch 46, **roll 56 (Alt)**, with a direction. When the owner names a move, ask or look up its key
   first, and film at normal speed too.
 - **Hearing the lab**: it is silent, but can be recorded. In a temporary copy of `bf2/` let `run.sh` set `PULSE_SERVER=unix:/run/user/<id>/pulse/native` and `PULSE_SINK` to a sink made with

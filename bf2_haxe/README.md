@@ -144,8 +144,8 @@ no completion, or you get "Type not found". Class names must differ between proj
 Import the whole file, `import bf2lib.Types;`, not one type from it: `Conquest`, `Republic` and
 the like are only suggested when they are imported, even though the code builds without.
 
-The build only makes scripts and menu text. Map, sound and side files of your own go
-in the addon's `data/_LVL_PC` and are read with `AddonFiles.own.read("MAP/MAP.lvl")`.
+Units, sounds and menu pictures of your own are built from sources in the project's `assets/` (`../death_watch` is the
+example, `../bf2/README.md` says which folder becomes what). The mission reads them with `AddonFiles.own.read("SIDE/my.lvl")`.
 
 ## What is in lib/bf2lib
 

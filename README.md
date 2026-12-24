@@ -10,11 +10,11 @@ My Star Wars Battlefront II (2005) mods. Each folder has a README.
 | `last_stand/`         | A team is not beaten while a human on it is alive                                                    | `laststand` |
 | `conversion_lite/`    | The Conversion Pack's land maps alone, with stock and BFX eras                                       | `cvl` |
 | `dt_bfx_addon/`       | Battlefront Extreme eras on the Dark Times II maps                                                   | `bdx` |
-| `death_watch/`        | Death Watch against the Republic on Mandalore, with Pre Vizsla. Not in the pack                      | `deathwatch` |
+| `death_watch/`        | Death Watch against the Republic on eight maps, with Pre Vizsla. Not in the pack                     | `deathwatch` |
 | `modpack/`            | Battlefront Plus Pack: one installer for all of the above plus BFX and Dark Times II                 | |
 | `bf2_haxe/`           | Write missions, match scripts and menus in Haxe instead of Lua, with types. Examples in `examples/` | `taris`, `weapon`, `unit` |
 | `bf2/`                | The program that builds all of this, reads the game's files, and holds the install rules             | `bf2` |
-| `research/`           | What was read from the game and from BFX: units and guns, keys and memory pools, the numbers behind `bfx_cis_plus` | |
+| `research/`           | What was read from the game and from BFX: units and guns, keys and memory pools, the numbers behind `bfx_cis_plus` and `death_watch` | |
 
 What was learned about the game is in `.claude/skills/swbf2-modding/SKILL.md`.
 

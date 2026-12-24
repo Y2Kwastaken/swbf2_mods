@@ -77,23 +77,10 @@ Their hands are shorter and sit further out than the men's, so the pistol floate
 
 ## The matches
 
-20 bots a side on Piazza, 3 minutes, four matches a round, two of them with the command posts swapped. The player stood idle on the team page.
+The first numbers were tuned on the Piazza alone, in real time, and came out even there (565 to 568). That was not enough, see *Bursts*.
+**The side without the human wins, about 1.4 to 1, whichever it is**: play half of the matches with the player on the other team (`SelectCharacterTeam`).
 
-| Round | Change before it | Player with | Republic lost | Death Watch lost |
-| --- | --- | --- | --- | --- |
-| 1 | first numbers | Republic | 385 | 239 |
-| 2 | launchers, flames, darts weaker; the Saboteur's rifle first | Republic | 342 | 265 |
-| 4 | bots keep rockets for vehicles as BFX's do, and leave the silenced pistol to players | Republic | 327 | 243 |
-| 5 | accuracy as BFX's guns (0.2 standing, 0.4 moving), pistol 70 to 55 | Republic | 327 | 235 |
-| 6 | nothing, the same build | Death Watch | 238 | 333 |
-
-(Round 3 took single tools away to find the strong ones.)
-
-**The side without the player wins, about 1.4 to 1, whichever it is.** So one round says nothing about balance: play half of the matches with the player on the other team
-(`SelectCharacterTeam`). Rounds 5 and 6 together: 565 to 568. Rounds 1 to 4 were tuned before this was known, against the bias; the total is what counts.
-
-Not measured: the heroes (none came into these matches) and Bo-Katan (alive for 2 minutes in all), and anything people do that bots do not: the cloak, rockets at
-soldiers, the silenced pistol.
+Bots do not show how strong the things are that only people use: the cloak, rockets at soldiers, the silenced pistol.
 
 ### With `lab sim` (2026-12-23)
 
@@ -126,12 +113,7 @@ In both, the game turns off the blade it draws and plays the sound; ours is a pa
 `human_rifle`, there is none for swords) and `obiwan_sabre_jump_left_full.msh`, `..._right_full.msh` (the flips, from `human_sabre`) have the sword's bone, `hp_weapons`, 60 m under the ground
 in every frame, so the whole sword is gone meanwhile. They are not from a lift: `bf2 lift` with `dw.json` would delete them. In a jump backward the sword stays, as a Jedi's does.
 
-### What does not work: TurnOffLightsaber
-
-The darksaber's blade is a part of the sword's model (that is how it got its slanted end and its black). `TurnOffLightsaber()` in a combo only takes away a blade that the
-game draws itself (`LightSaberTexture`), and that one is added light: black is see-through. So it is a black blade that is always there, or a clear one with a white edge that goes off:
-`pictures/death_watch_mod/7_fixes/darksaber_two_ways.png`. For the second one, the conditions that were seen working (from `IDLE`, both with `Break()`): a flip to the side is
-`Posture("Jump")` with `VelocityXZAngle(45, 135)` or `(-135, -45)`, a dive is `Posture("Sprint")` with `Button("Crouch", "Down")`. The posture `Roll` is neither of them.
+`TurnOffLightsaber()` in a combo is no way to do this: it only takes away a blade that the game draws itself (`LightSaberTexture`), and that one is added light, so it cannot be black.
 
 ## The era's maps (2026-12-23)
 

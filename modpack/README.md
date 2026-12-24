@@ -93,6 +93,7 @@ Inno Setup itself is downloaded once (its hash is checked) and lives in a Wine f
 
 `../bf2/internal/install/known.go`: the strings our loaders and DLLs carry (`vpm_LoaderSlot`, `swbf2_netfix`, ...), the names our files have
 always had, our addons' folders, BFX's and Dark Times II's folders and files, and Dark Times II's loader (found by the text inside it).
+A mod outside of the pack (Death Watch) is not in that list: its own installer knows the addon that it brings.
 That is how it finds installs with no manifest, also those of the old installer. Rules worth knowing:
 
 - Loaders are taken out from the top: the 1.3 patch stops at the first missing number, so a loader with another mod's after it stays.
