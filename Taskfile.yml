@@ -149,7 +149,7 @@ tasks:
     cmd: cd bf2 && go build -o bin/bf2 ./cmd/bf2
 
   lab:
-    desc: 'The real game in a throwaway copy, off screen, with pictures: task lab -- setup, task lab -- play pol1a_con CRAXa_con. Matches of bots at many times the speed: task lab -- sim -h'
+    desc: 'The real game in a throwaway copy, off screen, with pictures: task lab -- setup, task lab -- play pol1a_con CRAXa_con. Every unit and gun tried out: task lab -- drill MNPm_con. Matches of bots at many times the speed: task lab -- sim -h'
     deps: [bf2]
     cmd: '{{.BF2}} lab {{.CLI_ARGS}}'
 

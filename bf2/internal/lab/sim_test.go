@@ -1,3 +1,5 @@
+//go:build linux
+
 package lab
 
 import (
@@ -37,7 +39,7 @@ func TestSimConfig(t *testing.T) {
 		}
 	}
 	if luajit, err := exec.LookPath("luajit"); err == nil {
-		script, err := os.ReadFile("sim/match.lua")
+		script, err := os.ReadFile("sim.lua")
 		if err != nil {
 			t.Fatal(err)
 		}

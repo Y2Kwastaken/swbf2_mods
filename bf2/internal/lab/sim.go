@@ -4,7 +4,7 @@ package lab
 
 import (
 	"bytes"
-	_ "embed"
+	"embed"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -22,14 +22,13 @@ import (
 	"time"
 )
 
-//go:embed sim/match.lua
+//go:embed sim.lua
 var simScript string
 
-//go:embed sim/sim.c
-var simSource []byte
-
-//go:embed sim/sim.def
-var simExports []byte
+// The helper dll of the copies: a clock of its own, and hands for the player.
+//
+//go:embed dll
+var dllSource embed.FS
 
 // Result is what bots did in a simulation: counts by kind ("kills", "hits"...) and key ("2 rep_inf_cw_trooper rep_weap_grenade_b").
 type Result struct {
@@ -161,7 +160,7 @@ func (l Lab) sim(args []string) error {
 			return fmt.Errorf("%s: %w", o.compare, err)
 		}
 	}
-	dll, err := simDLL()
+	dll, err := helperDLL()
 	if err != nil {
 		return err
 	}
@@ -214,26 +213,31 @@ func (l Lab) sim(args []string) error {
 	return errors.Join(errs...)
 }
 
-// simDLL compiles sim/sim.c.
-func simDLL() ([]byte, error) {
+// helperDLL compiles the files in dll/.
+func helperDLL() ([]byte, error) {
 	const compiler = "i686-w64-mingw32-gcc"
 	if _, err := exec.LookPath(compiler); err != nil {
 		return nil, fmt.Errorf("%s is not installed (Fedora: sudo dnf install mingw32-gcc)", compiler)
 	}
-	dir, err := os.MkdirTemp("", "sim")
+	dir, err := os.MkdirTemp("", "lab")
 	if err != nil {
 		return nil, err
 	}
 	defer os.RemoveAll(dir)
-	if err := errors.Join(os.WriteFile(filepath.Join(dir, "sim.c"), simSource, 0o644), os.WriteFile(filepath.Join(dir, "sim.def"), simExports, 0o644)); err != nil {
+	if err := os.CopyFS(dir, dllSource); err != nil {
 		return nil, err
 	}
-	cmd := exec.Command(compiler, "-O2", "-shared", "-static-libgcc", "-s", "-mincoming-stack-boundary=2", "-Wl,--kill-at,--enable-stdcall-fixup", "-o", "sim.dll", "sim.c", "sim.def")
-	cmd.Dir = dir
-	if out, err := cmd.CombinedOutput(); err != nil {
-		return nil, fmt.Errorf("sim.c: %w: %s", err, out)
+	args := []string{"-O2", "-shared", "-static-libgcc", "-s", "-mincoming-stack-boundary=2", "-Wl,--kill-at,--enable-stdcall-fixup", "-o", "lab.dll", "lab.def"}
+	sources, _ := filepath.Glob(filepath.Join(dir, "dll", "*.c"))
+	for _, f := range sources {
+		args = append(args, filepath.Base(f))
 	}
-	return os.ReadFile(filepath.Join(dir, "sim.dll"))
+	cmd := exec.Command(compiler, args...)
+	cmd.Dir = filepath.Join(dir, "dll")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return nil, fmt.Errorf("the helper dll: %w: %s", err, out)
+	}
+	return os.ReadFile(filepath.Join(dir, "dll", "lab.dll"))
 }
 
 // hidden finds an addon in the copy that has the mission too, under another name than the folder that is to be tried: the game would play that one.
@@ -271,23 +275,30 @@ func (l Lab) replace(from, to string) error {
 	return nil
 }
 
-func (l Lab) simulate(o simOptions, copy int, dll []byte, fresh bool) (map[string]map[string]float64, error) {
+// prepare makes the copy when there is none, and puts the addons to try and the helper dll in it.
+func (l Lab) prepare(addons, missions []string, dll []byte, fresh bool) error {
 	if _, err := os.Stat(l.data("BattlefrontII.exe")); err != nil || fresh {
 		if err := l.setup(); err != nil {
-			return nil, err
+			return err
 		}
 	}
-	for _, from := range o.addons {
-		if err := l.hidden(from, o.mission); err != nil {
-			return nil, err
+	for _, from := range addons {
+		for _, m := range missions {
+			if err := l.hidden(from, m); err != nil {
+				return err
+			}
 		}
 		if err := l.replace(from, l.data("addon", filepath.Base(from))); err != nil {
-			return nil, err
+			return err
 		}
 	}
 	// (a copy only for this: its dsound.dll is ours from now on)
 	os.Remove(l.data("dsound.dll"))
-	if err := os.WriteFile(l.data("dsound.dll"), dll, 0o755); err != nil {
+	return os.WriteFile(l.data("dsound.dll"), dll, 0o755)
+}
+
+func (l Lab) simulate(o simOptions, copy int, dll []byte, fresh bool) (map[string]map[string]float64, error) {
+	if err := l.prepare(o.addons, []string{o.mission}, dll, fresh); err != nil {
 		return nil, err
 	}
 	config, err := o.config(copy)

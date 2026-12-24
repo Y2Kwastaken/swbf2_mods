@@ -37,7 +37,7 @@ type Lab struct {
 //go:embed menu.lua
 var menuScript string
 
-//go:embed match.lua
+//go:embed play.lua
 var matchScript string
 
 //go:embed run.sh
@@ -55,8 +55,12 @@ func (l Lab) Run(args []string) error {
 		return l.play(args[1:])
 	case len(args) > 1 && args[0] == "sim":
 		return l.sim(args[1:])
+	case len(args) > 1 && args[0] == "try":
+		return l.try(args[1:])
+	case len(args) > 1 && args[0] == "drill":
+		return l.drill(args[1:])
 	}
-	return errors.New("lab setup, lab play <mission>..., or lab sim <mission>")
+	return errors.New("lab setup, lab play <mission>..., lab try <mission> \"<unit>: <steps>\"..., lab drill <mission>, or lab sim <mission>")
 }
 
 func (l Lab) setup() error {

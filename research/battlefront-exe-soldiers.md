@@ -51,6 +51,28 @@ gives nothing when full. A soldier's sword then has a combo without states, and 
 - The room it makes (`Pools.hx`): Combo 50, State 650, Transition 650, Condition 650, Attack 550, DamageSample 6000. The most that any of the pack's 175
   missions uses: 11, 213, 182, 139, 185, 1650.
 
+## A soldier in memory
+
+Used by `bf2 lab try` and `lab drill` (`bf2/internal/lab/dll/player.c`). Steam program, base 0x400000. Seen to fit in every unit of the drills.
+
+| Where | What |
+| --- | --- |
+| `*0x1e579a0` | the match's Lua state; `lua_pushcclosure` 0x69bf30, `lua_pushstring` 0x69c080, `lua_settable` 0x69c3d0 |
+| `*0x1e30334` + i * 0x1b0 | the characters, `*0x1e30330` of them: + 0x148 the body (Controllable), + 0x130 is 0 or more for a human |
+| body + 0xe8, + 0xec, + 0xf0 | the direction it aims (the body's own angle does not follow it) |
+| body + 0x4e0 | a soldier's list of weapons; in a droideka it is elsewhere, so look for pointers whose + 0x6c is the body |
+| list + 0x20, + 0x21 | the chosen weapon of channel 0 and 1 |
+| entity + 0x144, + 0x148 | health and its maximum |
+| weapon + 0x64, + 0x6c | its class (the name through 0x652030), its owner |
+| weapon + 0x88 | rounds: first the clip's size, + 0xc spare clips, + 0x10 what is left as a part of a clip |
+| weapon + 0x8c | heat: + 4 what is left, + 8 bit 0 too hot |
+| weapon + 0xb0, + 0xb4, + 0xb8 | state (0 idle, 1 and 2 fires, 3 charges, 4 reloads, 5 too hot, 6 no rounds), time in it, its length |
+
+The default keys are set at 0x4014d0. In a profile an entry is at 0x4e + 6 * (43 * mode + function), with the modes soldier, vehicle, flyer, Jedi, turret.
+
+**Sound**: the game mixes effects into one looping 48 kHz stereo buffer itself; music, ambience and voices have buffers of their own. Its sound thread looks at the write
+cursor about every 25 ms and fills one round ahead.
+
 ## How it was read
 
 `objdump -d -M intel` of a copy of the program, then by hand from the class names that its RTTI keeps. The program in `GameData` was never changed.

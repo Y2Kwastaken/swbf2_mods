@@ -1,0 +1,143 @@
+-- bf2 lab try and drill: the player is one unit after another and does its steps. try.go puts CONFIG in front:
+-- CONFIG = { units = { { "class", "steps for lab_do" }, ... }, bots = false, safe = true, before = "steps before the first" }
+-- The helper dll (dll/player.c) gives lab_do and lab_busy.
+local PERIOD = 0.1
+local t, begun, human, place, at, state, tries = 0, false, nil, {}, 0, "start", 0
+local names, todo, stood = { {}, {} }, {}, 0
+
+for _, give in ipairs({ "AddUnitClass", "SetHeroClass" }) do
+	local real = _G[give]
+	_G[give] = function(team, class, a, b)
+		if names[team] then
+			table.insert(names[team], class)
+			SetClassProperty(class, "PointsToUnlock", 0)
+		end
+		return real(team, class, a, b and 32)
+	end
+end
+
+local function bots(f)
+	for team = 1, 2 do
+		for i = 0, GetTeamSize(team) - 1 do
+			local member = GetTeamMember(team, i)
+			local unit = member and member ~= human and GetCharacterUnit(member)
+			if unit then f(team, unit) end
+		end
+	end
+end
+
+local function start()
+	SetReinforcementCount(1, 9000)
+	SetReinforcementCount(2, 9000)
+	-- (where the first bot of a team stands is a good place: on the ground, and its own side's)
+	bots(function(team, unit) place[team] = place[team] or GetEntityMatrix(unit) end)
+	if not place[1] or not place[2] then return end
+	if not CONFIG.bots then
+		AllowAISpawn(1, false)
+		AllowAISpawn(2, false)
+		bots(function(_, unit) KillObject(unit) end)
+	end
+	for _, u in ipairs(CONFIG.units) do
+		local found
+		for team = 1, 2 do
+			for n, class in ipairs(names[team]) do
+				if (u[1] == class or u[1] == "all") and not (found and u[1] == class) then
+					found = true
+					table.insert(todo, { team, n - 1, class, u[2] })
+				end
+			end
+		end
+		if not found and u[1] ~= "all" then print("LAB: no unit " .. u[1] .. ". There are: " .. table.concat(names[1], " ") .. " " .. table.concat(names[2], " ")) end
+	end
+	-- (each copy of the game has its share)
+	local mine = {}
+	for n, u in ipairs(todo) do
+		if math.mod(n - 1, CONFIG.shares) == CONFIG.share then table.insert(mine, u) end
+	end
+	todo = mine
+	return true
+end
+
+local function spawn(u)
+	local unit = GetCharacterUnit(human)
+	if unit then KillObject(unit) end
+	SelectCharacterTeam(human, u[1])
+	SelectCharacterClass(human, u[2])
+	SpawnCharacter(human, place[u[1]])
+	unit = GetCharacterUnit(human)
+	return unit and GetEntityClass(unit) == FindEntityClass(u[3])
+end
+
+local function tick()
+	t = t + PERIOD
+	if state == "start" then
+		for i = 0, 63 do
+			local ok, is = pcall(IsCharacterHuman, i)
+			if ok and is then human = i end
+		end
+		if human and t > 1 and start() then
+			print("LAB: shown")
+			state, t = "next", 0
+		end
+	elseif state == "next" and t > 0.3 then
+		local u = todo[at + 1]
+		if not u then
+			state = "over"
+			print("LAB: done")
+			ScriptCB_QuitToShell()
+		elseif spawn(u) then
+			at, tries, state, t = at + 1, 0, "stands", 0
+		else
+			tries, t = tries + 1, 0
+			if tries > 20 then
+				print("LAB: refused " .. u[3])
+				at, tries = at + 1, 0
+			end
+		end
+	elseif state == "stands" and t > 0.5 and not CONFIG.ready then
+		CONFIG.ready, t = true, 0
+		lab_do(human, CONFIG.before)
+	elseif state == "stands" and t > 0.5 and not lab_busy() then
+		local u = todo[at]
+		local _, y = GetWorldPosition(GetCharacterUnit(human))
+		stood = y
+		print("LAB: unit " .. u[1] .. " " .. u[3])
+		lab_do(human, u[4])
+		state = "busy"
+	elseif state == "busy" and lab_busy() then
+		local unit = CONFIG.safe and GetCharacterUnit(human)
+		if unit then
+			SetProperty(unit, "MaxHealth", 1e+37)
+			SetProperty(unit, "CurHealth", 1e+37)
+			local _, y = GetWorldPosition(unit)
+			if y < stood - 12 then
+				print("LAB: fell")
+				SetEntityMatrix(unit, place[todo[at][1]]) -- (over the edge of the map)
+			end
+		end
+	elseif state == "busy" then
+		state, t = "next", 0
+	end
+end
+
+setmetatable(_G, { __newindex = function(g, k, v)
+	if k == "ifs_sideselect_fnEnter" then
+		local enter = v
+		v = function(this, b)
+			if not begun then
+				begun = true
+				CreateTimer("lab")
+				OnTimerElapse(function()
+					local ok, problem = pcall(tick)
+					if not ok then print("LAB: error: " .. tostring(problem)) end
+					SetTimerValue("lab", PERIOD)
+					StartTimer("lab")
+				end, "lab")
+				SetTimerValue("lab", PERIOD)
+				StartTimer("lab")
+			end
+			return enter(this, b)
+		end
+	end
+	rawset(g, k, v)
+end })

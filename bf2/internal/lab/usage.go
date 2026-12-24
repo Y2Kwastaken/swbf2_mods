@@ -6,6 +6,13 @@ const Usage = `
                               lab play pol1a_con CRAXa_con
                               (to try a build: pack install --game build/lab/GameData. Never copy a file over one there: it is the same file
                               as the installed game's. cp --remove-destination is safe)
+  lab try [options] <mission> "<unit>: <steps>"...
+                              the player is that unit and does the steps: how it moves, what its weapons do, how loud it is, with pictures and the
+                              sound. -against <older build> puts two builds side by side. lab try -h explains the steps:
+                              lab try geo1c_con "rep_inf_ep2_rifleman: roll left, fire empty, ready, second"
+  lab drill [options] <mission> [unit]...
+                              every unit of both teams empties its guns, uses its gadgets, runs, rolls and flies: what is out of line? 20 units in 30 s:
+                              lab drill -addon death_watch/build/addon/DWM MNPm_con
   lab sim [options] <mission> matches of bots alone, many times faster than real time (no picture, no sound), in copies of their own: who wins,
                               how good each class is, and how much it does with each weapon. lab sim -h lists the options:
                               lab sim -addon death_watch/build/addon/DWM -minutes 10 -out before.json MNPm_con

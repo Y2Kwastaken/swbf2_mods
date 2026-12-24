@@ -1,22 +1,23 @@
-/* sim.c: the dsound.dll of a copy of the game that plays matches faster than real time (bf2 lab sim). Never for the installed game.
+/* The dsound.dll of the lab's copies of the game (bf2 lab sim, try and drill). Never for the installed game.
  *
- * The program (BattlefrontII.exe) keeps time with QueryPerformanceCounter, GetTickCount, timeGetTime and Sleep. Those four are replaced in its import
- * table by a clock that moves one step per picture shown, so a match runs as fast as the processor can work it out, while every step of the
- * match is as long as always. Nothing is drawn, and there is no sound.
+ * lab.c: the clock. The program (BattlefrontII.exe) keeps time with QueryPerformanceCounter, GetTickCount, timeGetTime and Sleep. Those four are
+ * replaced in its import table by a clock that moves one step per picture shown, so a match runs as fast as the processor can work it out, while every
+ * step of the match is as long as always.
+ * player.c: presses keys for the player, takes pictures, and writes down what the player's weapons do.
  *
  * BF2_SIM_STEP   milliseconds of the game's time per picture (33.3)
  * BF2_SIM_SPEED  at most this many times as fast as real time (0: no limit)
  * BF2_SIM_DRAW   1: draw all the same
+ * BF2_LAB_PLAYER 1: player.c
+ * BF2_LAB_SOUND  1: sound.c
  */
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-#include <stdlib.h>
+#include "lab.h"
 
 static LONGLONG real_hz, real_start;
 static volatile LONGLONG now_us;          /* the game's clock */
 static double step_us = 33333, speed;
-static int drawing;
-static DWORD main_thread;
+static int drawing, player;
+DWORD main_thread;
 static volatile LONGLONG last_frame_real; /* microseconds */
 static CRITICAL_SECTION lock;
 
@@ -40,11 +41,14 @@ static LONGLONG clock_us(void)
 	return v + 100000000;
 }
 
+LONGLONG game_us(void) { return now_us; }
+
 static BOOL WINAPI sim_counter(LARGE_INTEGER *n) { n->QuadPart = clock_us() * 10; return TRUE; }
 static BOOL WINAPI sim_frequency(LARGE_INTEGER *n) { n->QuadPart = 10000000; return TRUE; }
 static DWORD WINAPI sim_ticks(void) { return (DWORD)(clock_us() / 1000); }
 static void WINAPI sim_sleep(DWORD ms)
 {
+	if (sound_sleep()) return;
 	if (GetCurrentThreadId() != main_thread || ms == INFINITE) { Sleep(ms); return; }
 	EnterCriticalSection(&lock);
 	now_us += (LONGLONG)ms * 1000;
@@ -81,12 +85,14 @@ static HRESULT WINAPI sim_present(void *d, const void *a, const void *b, void *c
 {
 	static unsigned n;
 	HRESULT h = 0;
+	if (player) player_frame(d, step_us / 1000);
+	sound_frame(step_us / 1000, player && player_records());
 	if (drawing || n++ % 60 == 0) h = real_present(d, a, b, c, e); /* (now and then, so that the driver lets go of old buffers) */
 	frame();
 	return h;
 }
 
-static void *swap(void **where, void *with)
+void *swap(void **where, void *with)
 {
 	DWORD was;
 	void *old = *where;
@@ -125,7 +131,7 @@ static void *WINAPI sim_create9(UINT version)
 }
 
 /* ---- the import table of the program */
-static void *import(const char *dll, const char *name, void *with)
+void *import(const char *dll, const char *name, void *with)
 {
 	BYTE *base = (BYTE *)GetModuleHandleA(NULL);
 	IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)(base + ((IMAGE_DOS_HEADER *)base)->e_lfanew);
@@ -140,19 +146,7 @@ static void *import(const char *dll, const char *name, void *with)
 	return NULL;
 }
 
-/* ---- dsound: there is no sound card */
-#define NODRIVER ((HRESULT)0x88780078)
-HRESULT WINAPI DirectSoundCreate(const GUID *g, void **p, void *u) { return NODRIVER; }
-HRESULT WINAPI DirectSoundCreate8(const GUID *g, void **p, void *u) { return NODRIVER; }
-HRESULT WINAPI DirectSoundCaptureCreate(const GUID *g, void **p, void *u) { return NODRIVER; }
-HRESULT WINAPI DirectSoundCaptureCreate8(const GUID *g, void **p, void *u) { return NODRIVER; }
-HRESULT WINAPI DirectSoundEnumerateA(void *cb, void *c) { return 0; }
-HRESULT WINAPI DirectSoundEnumerateW(void *cb, void *c) { return 0; }
-HRESULT WINAPI DirectSoundCaptureEnumerateA(void *cb, void *c) { return 0; }
-HRESULT WINAPI DirectSoundCaptureEnumerateW(void *cb, void *c) { return 0; }
-HRESULT WINAPI GetDeviceID(const GUID *s, GUID *d) { return NODRIVER; }
-
-static double setting(const char *name, double otherwise)
+double setting(const char *name, double otherwise)
 {
 	char b[32];
 	DWORD n = GetEnvironmentVariableA(name, b, sizeof b);
@@ -171,11 +165,14 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved)
 	step_us = setting("BF2_SIM_STEP", 33.333) * 1000;
 	speed = setting("BF2_SIM_SPEED", 0);
 	drawing = setting("BF2_SIM_DRAW", 0) != 0;
+	player = setting("BF2_LAB_PLAYER", 0) != 0;
 	import("KERNEL32.dll", "QueryPerformanceCounter", sim_counter);
 	import("KERNEL32.dll", "QueryPerformanceFrequency", sim_frequency);
 	import("KERNEL32.dll", "GetTickCount", sim_ticks);
 	import("KERNEL32.dll", "Sleep", sim_sleep);
 	import("WINMM.dll", "timeGetTime", sim_ticks);
 	real_create9 = import("d3d9.dll", "Direct3DCreate9", sim_create9);
+	sound_start();
+	if (player) player_start();
 	return TRUE;
 }
