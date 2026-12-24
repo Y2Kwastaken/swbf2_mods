@@ -32,8 +32,6 @@ type Lab struct {
 	Game   string
 	Tools  modtools.Tools
 	Out    io.Writer
-
-	sockets string // a folder with a short path, for gamescope
 }
 
 //go:embed menu.lua
@@ -55,8 +53,10 @@ func (l Lab) Run(args []string) error {
 		return l.setup()
 	case len(args) > 1 && args[0] == "play":
 		return l.play(args[1:])
+	case len(args) > 1 && args[0] == "sim":
+		return l.sim(args[1:])
 	}
-	return errors.New("lab setup, or lab play <mission>...")
+	return errors.New("lab setup, lab play <mission>..., or lab sim <mission>")
 }
 
 func (l Lab) setup() error {
@@ -151,114 +151,145 @@ func (l Lab) proton() (string, error) {
 // limit is how long a map may take, with the end of the one before it.
 const limit = 75 * time.Second
 
-func (l Lab) play(missions []string) error {
+// running is a game that was started, with the script that starts its missions.
+type running struct {
+	log, output string // what the scripts print, and what Wine and the game do
+	menu        []byte
+	inMenus     string
+	sockets     string // a folder with a short path, for gamescope
+	ended       chan struct{}
+	stop        context.Context // Ctrl+C: it is off screen, nobody could close it
+	end         func()
+}
+
+// one script with a place for the mission's name: the same bytes for all but the name
+const place = "MISSION_________"
+
+// starts is what the menus do next.
+func (l Lab) starts(r *running, mission string) error {
+	if len(mission) > len(place) {
+		return fmt.Errorf("%s is too long for the name of a mission", mission)
+	}
+	padded := append([]byte(mission), make([]byte, len(place)-len(mission))...)
+	return l.put(r.inMenus, bytes.ReplaceAll(r.menu, []byte(place), padded))
+}
+
+// start starts the game with a script for its matches. Call end when done with it.
+func (l Lab) start(script, mission string, env ...string) (*running, error) {
 	if _, err := os.Stat(l.data("BattlefrontII.exe")); err != nil {
-		return errors.New("there is no copy of the game yet: lab setup")
+		return nil, errors.New("there is no copy of the game yet: lab setup")
 	}
 	proton, err := l.proton()
 	if err != nil {
-		return err
+		return nil, err
 	}
-	inMatch, inMenus := l.slot("user_script"), l.slot("custom_gc")
-	match, err := l.compile(inMatch, matchScript)
+	r := &running{log: l.data("Vanilla_Plus_Menus_lua.log"), output: filepath.Join(l.Folder, "run.log"), ended: make(chan struct{})}
+	inMatch := l.slot("user_script")
+	r.inMenus = l.slot("custom_gc")
+	match, err := l.compile(inMatch, script)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	// one script with a place for the mission's name: the same bytes for all but the name
-	const place = "MISSION_________"
-	menu, err := l.compile(inMenus, strings.ReplaceAll(menuScript, "MISSION", place))
+	if r.menu, err = l.compile(r.inMenus, strings.ReplaceAll(menuScript, "MISSION", place)); err != nil {
+		return nil, err
+	}
+	// (dinput8.dll of Vanilla Plus Menus writes what scripts print, when the log is there)
+	if err := errors.Join(l.put(inMatch, match), l.starts(r, mission), os.WriteFile(r.log, nil, 0o644)); err != nil {
+		return nil, err
+	}
+	out, err := os.Create(r.output)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	starts := func(mission string) error {
-		if len(mission) > len(place) {
-			return fmt.Errorf("%s is too long for the name of a mission", mission)
-		}
-		padded := append([]byte(mission), make([]byte, len(place)-len(mission))...)
-		return l.put(inMenus, bytes.ReplaceAll(menu, []byte(place), padded))
-	}
-	if err := errors.Join(l.put(inMatch, match), starts(missions[0])); err != nil {
-		return err
-	}
-	log := l.data("Vanilla_Plus_Menus_lua.log") // (dinput8.dll of Vanilla Plus Menus writes what scripts print, when the file is there)
-	if err := os.WriteFile(log, nil, 0o644); err != nil {
-		return err
-	}
-	out, err := os.Create(filepath.Join(l.Folder, "run.log"))
+	sockets, err := os.MkdirTemp("", "lab")
 	if err != nil {
-		return err
+		out.Close()
+		return nil, err
 	}
-	defer out.Close()
-	if l.sockets, err = os.MkdirTemp("", "lab"); err != nil {
-		return err
-	}
-	defer os.RemoveAll(l.sockets)
-	game := exec.Command("bash", "-c", runScript, "lab", l.Folder, proton, l.sockets)
+	game := exec.Command("bash", "-c", runScript, "lab", l.Folder, proton, sockets)
+	game.Env = append(os.Environ(), env...)
 	game.Stdout, game.Stderr, game.SysProcAttr = out, out, &syscall.SysProcAttr{Setpgid: true}
-	stop, done := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM) // (it is off screen: nobody could close it)
-	defer done()
+	stop, done := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	r.stop, r.sockets = stop, sockets
 	if err := game.Start(); err != nil {
+		done()
+		out.Close()
+		os.RemoveAll(sockets)
+		return nil, err
+	}
+	go func() { game.Wait(); close(r.ended) }()
+	r.end = func() {
+		syscall.Kill(-game.Process.Pid, syscall.SIGKILL)
+		<-r.ended
+		done()
+		out.Close()
+		os.RemoveAll(sockets)
+	}
+	return r, nil
+}
+
+func (l Lab) play(missions []string) error {
+	r, err := l.start(matchScript, missions[0])
+	if err != nil {
 		return err
 	}
-	ended := make(chan struct{})
-	go func() { game.Wait(); close(ended) }()
-	defer func() { syscall.Kill(-game.Process.Pid, syscall.SIGKILL); <-ended }()
+	defer r.end()
 
 	for i, m := range missions {
 		for start := time.Now(); ; time.Sleep(200 * time.Millisecond) {
-			text, _ := os.ReadFile(log)
+			text, _ := os.ReadFile(r.log)
 			if strings.Count(string(text), "LAB: shown") > i {
 				break
 			}
 			select {
-			case <-stop.Done():
+			case <-r.stop.Done():
 				return errors.New("stopped")
-			case <-ended:
-				return fmt.Errorf("the game closed while it loaded %s: %s", m, out.Name())
+			case <-r.ended:
+				return fmt.Errorf("the game closed while it loaded %s: %s", m, r.output)
 			default:
 			}
 			if time.Since(start) > limit {
-				return fmt.Errorf("%s did not load in %.0f seconds: %s and %s", m, limit.Seconds(), out.Name(), log)
+				return fmt.Errorf("%s did not load in %.0f seconds: %s and %s", m, limit.Seconds(), r.output, r.log)
 			}
 		}
 		shown := time.Now()
 		if i+1 < len(missions) { // (first of all: the match ends by itself, and the menus read this then)
-			if err := starts(missions[i+1]); err != nil {
+			if err := l.starts(r, missions[i+1]); err != nil {
 				return err
 			}
 		}
-		text, _ := os.ReadFile(log)
+		text, _ := os.ReadFile(r.log)
 		if started := strings.Split(string(text), "LAB: starting "); !strings.HasPrefix(started[len(started)-1], m) {
 			return fmt.Errorf("the game did not start %s", m)
 		}
 		time.Sleep(time.Until(shown.Add(2 * time.Second)))
 		picture := filepath.Join(l.Folder, fmt.Sprintf("%02d_%s.png", i+1, m))
-		if err := l.shoot(picture); err != nil {
+		if err := r.shoot(picture); err != nil {
 			return err
 		}
 		fmt.Fprintln(l.Out, picture)
 	}
 	// (the others are done when the next one starts)
 	for start := time.Now(); time.Since(start) < limit; time.Sleep(200 * time.Millisecond) {
-		text, _ := os.ReadFile(log)
+		text, _ := os.ReadFile(r.log)
 		if strings.Count(string(text), "LAB: done") >= len(missions) {
 			return nil
 		}
 		select {
-		case <-stop.Done():
+		case <-r.stop.Done():
 			return errors.New("stopped")
-		case <-ended:
-			return fmt.Errorf("the game closed in %s: %s", missions[len(missions)-1], out.Name())
+		case <-r.ended:
+			return fmt.Errorf("the game closed in %s: %s", missions[len(missions)-1], r.output)
 		default:
 		}
 	}
-	return fmt.Errorf("%s did not play every class in %.0f seconds: %s", missions[len(missions)-1], limit.Seconds(), log)
+	return fmt.Errorf("%s did not play every class in %.0f seconds: %s", missions[len(missions)-1], limit.Seconds(), r.log)
 }
 
-func (l Lab) shoot(picture string) error {
+func (r *running) shoot(picture string) error {
 	os.Remove(picture)
 	cmd := exec.Command("gamescopectl", "screenshot", picture)
-	cmd.Env = append(os.Environ(), "XDG_RUNTIME_DIR="+l.sockets, "GAMESCOPE_WAYLAND_DISPLAY=gamescope-0")
+	cmd.Env = append(os.Environ(), "XDG_RUNTIME_DIR="+r.sockets, "GAMESCOPE_WAYLAND_DISPLAY=gamescope-0")
 	cmd.Run()
 	for i := 0; i < 20; i++ {
 		if st, err := os.Stat(picture); err == nil && st.Size() > 0 {

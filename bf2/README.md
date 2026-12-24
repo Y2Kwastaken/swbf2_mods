@@ -79,6 +79,24 @@ bf2/bin/bf2 lab setup                        a throwaway copy of the installed g
 bf2/bin/bf2 lab play pol1a_con CRAXa_con     plays missions one after another, as every class of both teams, with a picture of each
 ```
 
+### Fast matches of bots: `lab sim`
+
+```
+bf2/bin/bf2 lab sim -addon death_watch/build/addon/DWM -minutes 10 -out before.json MNPm_con
+(change something, build)
+bf2/bin/bf2 lab sim -addon death_watch/build/addon/DWM -minutes 10 -compare before.json MNPm_con
+```
+
+40 minutes of matches in about 40 seconds: four games at once, each on one processor core, nothing drawn and no sound. It prints who wins, and for each class its
+kills, deaths and jumps, how far away its enemies are, and what it does with each weapon. The result has been checked against matches in real time.
+
+- `-swap old=new:2` another unit in the place of one, `-count unit=4` more of one, `-weapon unit:3=gun:2` another weapon, `-set unit.MaxSpeed=8` any property of a unit: all
+  without a build. `-spawn hero=1` makes a bot play a hero (bots never choose one). `-speed 4` is a limit for the speed, `-draw` draws, `-h` lists the rest.
+- Fewer than 20 minutes in all say little: two runs of the same build differ by 5 to 10% in the losses, and a rare weapon by much more.
+- It also finds freezes: a copy that stands still is reported.
+- How: `lab/sim/sim.c`, a `dsound.dll` for these copies only, gives the game a clock of its own (a fixed step for each picture) and leaves out the drawing. It needs
+  `i686-w64-mingw32-gcc`. The copies are `build/lab_sim1` to `4` and are made when they are missing; `-fresh` makes them again after the installed game has changed.
+
 Linux only (gamescope and Proton). `BF2_LAB=<folder>` is another copy, to play in several at once. **Do not `cp` over a file in the copy**: most are hard links
 to the installed game. `bf2 pack install --game build/lab/GameData` puts a build there.
 
@@ -86,4 +104,8 @@ to the installed game. `bf2 pack install --game build/lab/GameData` puts a build
 
 `bf2/bin/bf2 lift bfx_cis_plus/assets/bx.json <Redux's SIDE/cis.lvl>` turns compiled models, animations, combos and textures back into the source
 files (`.msh`, `.combo`, `.png`) that a build makes a side file from. The `.json` says what to take. **It replaces the folder of that name, with
-every change made there**; it is only needed to lift more.
+every change made there**; it is only needed to lift more. With `"everything": true` (`death_watch/assets/dw.json`) it takes the whole file apart, units, guns
+(`odf/*.odf`) and effects (`effects/*.fx`) too.
+
+An addon builds its own files from sources (`internal/build/sources.go`): `assets/<name>/` with an `odf` or a `models` folder becomes `SIDE/<name>.lvl`, `assets/menu/textures` a `menu.lvl` that the menus load too, and each `assets/sound/<name>.req`
+becomes `sound/<name>.lvl`. Its missions read them with `AddonFiles.own`.

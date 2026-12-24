@@ -20,6 +20,7 @@ class Addon {
 	final maps:Array<AddonMap> = [];
 	final texts:Array<{key:String, text:String}> = [];
 	final later:Array<String> = [];
+	final floors:Array<String> = [];
 	final replaced:Array<{side:String, vehicle:String, by:String}> = [];
 
 	/** `folder` is the addon's name in GameData/addon. Folders load in alphabetical order:
@@ -55,6 +56,10 @@ class Addon {
 	/** Where a copied map (`copyFrom`) names this vehicle for that side, the build writes another one. **/
 	public function replaceVehicle(side:Faction, vehicle:String, by:String):Void
 		replaced.push({side: side, vehicle: vehicle, by: by});
+
+	/** Floor plates that overlap at the same height flicker where they do. In copied maps the build moves objects of these classes
+		(`start` is how their names start) up or down by a few centimeters where that happens. **/
+	public function separateFloors(start:String):Void floors.push(start);
 
 	/** The game's own text for this key is not put in the addon's text, so a mission can read
 		another one first. **/
@@ -104,6 +109,8 @@ class Addon {
 			tell("text", t.key, t.text);
 		for (r in replaced)
 			tell("replace", r.side, r.vehicle, r.by);
+		for (start in floors)
+			tell("floors", start);
 		for (key in later)
 			tell("later", key);
 	}
@@ -146,7 +153,7 @@ class AddonMap {
 	}
 
 	/** What the menu calls an era on this map, for one that is not the game's: `.eraName(Era.named("m"), "Death Watch")`. `icon` is a
-		texture that the menus have, such as "rep_icon". Only for a map of your own (`addMap`). Part of the 1.3 patch. **/
+		texture that the menus have, such as "rep_icon". Also for a map that is in the list already (`extendMap`): the names other mods gave its eras stay. Part of the 1.3 patch. **/
 	public function eraName(era:Era, name:String, ?icon:String):AddonMap {
 		eras.push({era: era, name: name, icon: icon});
 		return this;

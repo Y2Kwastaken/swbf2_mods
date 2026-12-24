@@ -24,7 +24,7 @@ what is only likely says so. The game is the Steam/GOG PC version with the unoff
 | `bfx_cis_plus` | `user_script_N.lvl`, BFX's `mission.lvl` | BFX's CIS rebalanced, two new BX droids with their own models (played) |
 | `last_stand` | `user_script_N.lvl` | a team is not beaten while a human on it is alive (see *How a match is lost*) |
 | `death_watch` | `DWM` | Death Watch against the Republic on Mandalore: Piazza, with its own voices and sounds; not in the pack (lab only so far) |
-| `research/` | | `bfx-cis.md`: BFX's droids, its line-ups and where the armies stand; `guns-and-units.md`: what a unit and a gun are made of; `battlefront-exe-soldiers.md`: keys, slots and memory pools in the program |
+| `research/` | | `bfx-cis.md`: BFX's droids, its line-ups and where the armies stand; `guns-and-units.md`: what a unit and a gun are made of; `bots-and-weapons.md`: how bots choose a weapon; `battlefront-exe-soldiers.md`: keys, slots and memory pools in the program |
 | `dt_bfx_addon` | `BDX` | BFX eras on 13 Dark Times II maps (`BDT`) |
 | `vanilla_plus_menus` | `custom_gc_N.lvl`, `dinput8.dll` | menus |
 | `netfix` | `dsound.dll` | online fixes |
@@ -187,6 +187,10 @@ are the globals `gSelectedTextColor`, `gUnselectedTextColor`, `gTitleTextColor` 
   reached with `..\\..\\addon\\...`; `AddonFiles` in `bf2lib` writes those.
 - A class has to be loaded from the side file it is in before a team can use it. A wrong name is a crash on loading, not
   an error: this is what the generated names in `bf2_haxe` are for.
+- **A team's symbol** is in four places: the era's icon in the menus (a texture the menus have loaded: `assets/menu/textures` of an addon), `SetTeamIcon`
+  (a texture, after `SetupTeams`), and one model for the command posts, the spawn screen and the end of the match, which the program finds by
+  a fixed name (`com_icon_CIS`, `com_icon_republic`...). The first model loaded under a name wins, so read your own before `ingame.lvl` (`death_watch`).
+- **Floors that flicker** in a copied map are plates that overlap at one height: `addon.separateFloors("rhn_bldg")` moves them apart by a few centimeters.
 - Locals (Wookiees, Gungans...) are a third and fourth team: `LandMission.locals`.
 - A repaint (a side layer that changes a unit) needs the original unit loaded first. The other way around most likely crashes the
   game while loading (BFX's Empire snow units on Fest and Mon Calamari). the build checks the order.
@@ -220,6 +224,12 @@ are the globals `gSelectedTextColor`, `gUnselectedTextColor`, `gTitleTextColor` 
   terrain, which is freed by then. So the first such map after starting the game looks right, and one played after a BFX or stock map with
   terrain is black. Seen and cured in the real game on 2026-12-21: Raxus Prime, Methlyn, Concord Dawn, Haruun Kal, and a corner of Alderaan. The build
   (`terrain` in `bf2/internal/assets`) writes `null_detailmap` into every copied map that names none. A new map from the Mod Tools should name a detail texture.
+- **Plants of a layer the map does not define crash the game, depending on the maps before.** The terrain (`FOLG`, four bits a spot) can mark spots for a layer that the
+  map's `prp_` chunk does not have. The game keeps a model pointer per layer and does not clear it between maps, so after a map with four layers it draws freed memory: "CRASH?"
+  at 7174a4, 71749e or 7172a6, a few seconds after loading. Found 2026-12-23 on Galidraan as the sixth map of a playlist (after Nal Hutta). `terrain` in `bf2/internal/assets` clears such spots in every
+  copied map; Methlyn, Naboo: Theed and Prototype, Bespin: Cloud City and Geonosis: Spire had them too. The game's own maps and Dark Times have none.
+- **To name the object in a crash inside the engine**: the program has its class names (RTTI: the word before an object's table of functions points to it). In a temporary copy of
+  `netfix.c` let `on_exception` also log the memory at `esi` and `edi`, put that `dsound.dll` in a lab, and play the owner's exact playlist in four labs at once: such crashes are partly luck.
 
 ### Vehicles
 
@@ -275,7 +285,19 @@ Seen working in a match for BFX's clone rifle: a new gun given with `WEAPONSECTI
 - **A match cannot tell its map.** An addon's map borrows the game's sound banks, and the loading screen is read before `user_script_N` starts (a simulator that starts
   the mod early hides this). So nothing in a match guesses: to change a mission's units, patch the mission (`ScriptMod.patchMission`, compiled
   scripts changed by `bf2/internal/luac` when the mod is built, in the addon's `mission.lvl`), or let the addon's own code choose (`bfxlib.CisPlus`).
+- **A rifle for bots needs `BarrageMin`, `BarrageMax` and `BarrageDelay`** (BFX's: 3, 8, 1). Without them bots hold the trigger and land a quarter less: 1.15 lost for each enemy became 0.94.
 - **A gun the HUD does not know is drawn huge**: set `HUDTag` to one it does (`cis_weap_inf_sniperrifle`). The icon's model has to be loaded too: `rep_weap_inf_*` is in `rep.lvl`, `cis_weap_inf_*` in `cis.lvl`.
+- **A weapon's icon is a model** with the name in its `HUDTag`, or the weapon's own name. The HUD (`hud_` in `ingame.lvl`) has a place, turn and size (`MeshInfo`) for
+  each model name it knows, one list for weapon 1 and another for weapon 2 (channel 1), and a few names it swaps (`NameMesh`: `cis_weap_inf_wrist_rocket` is
+  `hud_cis_wristrocket`). The model has to be loaded: many are in one side's file only. For an icon of your own, make a copy of the gun's model as large as a
+  known one that the map does not load, under that name (`death_watch/assets/icons`). Take one whose `MeshInfo` has a `Scale`: the others come out much too big.
+- **A flame that is held down** should have `InitialSalvoDelay` and `SalvoDelay` 0 and `ShotDelay` 0.1: 10 shots a second, seen in the lab on a hero with a sword. The
+  `InitialSalvoDelay` counts again before every shot, so 0.2 gave weak puffs, about 4 a second.
+- **Which movement a second weapon plays**: grenades play `shoot_secondary2` (the overhand throw), and so does any weapon with `FireAnim` 1 or more. `FireAnim` 0, the default
+  of a `cannon`, plays `shoot_secondary`. A bank with its own `shoot_secondary2` changes the grenade throw with it (Death Watch threw with a rifle swing). A movement that a
+  bank leaves out is the human one. Do not copy the Mod Tools' human movements into a bank with other bones: the bodies bend over backward.
+- **Firing in the lab**: a copy of `dinput8.dll` whose `GetDeviceState` for the mouse sets button 2 (byte 13) works; `xdotool` clicks do not. The same for the keyboard: key 47 (V) shows the player from behind. `SetClassProperty(class,
+  "WEAPONSECTION", n)`, `WeaponName`, `WeaponAmmo`, `WeaponChannel` before each `SpawnCharacter` puts any loaded gun on a class, to try versions side by side.
 - Some values repeat, and all of them count: `WEAPONSECTION`, and `OrdnanceName` / `EnergyDrain` / `NEXTCHARGE` for the charges of a weapon such as BFX's knife
   (`com_weap_melee_attack`, a `cannon` on channel 1). Never put them in a dict.
 
@@ -287,7 +309,24 @@ Seen in the game: BX Commando and BX Captain (`ScriptMod.pack`, `newUnit`, `patc
 - `SetupTeams` sets six slots; the mission adds its other rows with `AddUnitClass`. Its world file is read only after both.
 - Models, animations, combos and textures of a side file can be turned back into sources and built again (`bf2 lift`, with a
   settings file like `bfx_cis_plus/assets/bx.json`). Skeleton names are not unique: a model belongs to the `skel` just before it. Animations and combos keep only a number for a name.
+- **No compiled files (`.lvl`) in a mod's `assets/`**: sources only. An addon's `assets/<name>/{odf,effects,textures,models,animations,combos}` is built into its `SIDE/<name>.lvl`,
+  `assets/sound/*.req` into `sound/*.lvl` (`death_watch` is the example). Finished files of other people stay in `mods/`, outside git.
+- `PointsToUnlock` above 0 on every class of a team means a player can never spawn. The lab sets it to 0, so it does not show there; the build checks it for an addon's own units.
 - A bank needs only its own movements, the rest come from the human ones. Check lifted ones: Redux's grenade throw was a 13-frame jab.
+- `WeaponAmmo` is **everything there is**, not what is left besides the loaded clip: 2 is two rockets. 0 is endless.
+- **The first class read under a name stays, also between sides.** The Republic's side is read first, so a unit of the other side can use BFX's own weapons from it
+  (cloak, detpack, supply packs), but a weapon of ours under a name BFX has (`com_weap_inf_wrist_rocket`) silently becomes BFX's. Give ours a prefix (`dwt_`).
+- A new paint without a new model: copy the `.msh`, replace the texture names in it (`TX0D`, and the sizes of the chunks around), add the pictures (Death Watch's Saboteur, Commando, Nite Owl).
+- `SetClassProperty(unit, "WeaponName", ...)` with a name that is not loaded freezes the game.
+- **To feel like BFX, copy more than the damage.** All of its guns have `StandStillSpread` 0.2, `StandMoveSpread` 0.4, `CrouchMoveSpread` 0.2 (stock-like guns have 0), and its rocket
+  launchers have `AITargetPerson` 0, so its bots do not fire rockets at soldiers.
+- **Balance is measured with bots, not guessed**: `bf2/bin/bf2 lab sim -addon <mod>/build/addon/XXX -minutes 10 -out before.json <mission>` plays 40 minutes of bots in about 40 seconds and says
+  who wins, how good each class is and what it does with each weapon; `-compare before.json` after a change, `-h` for the options (`bf2/README.md`). It plays four copies, half of them with the command posts swapped. **The side without the human wins about 1.4 to 1**, so play half of
+  them with the player in the other team (`SelectCharacterTeam`) and add both up. `research/death-watch.md` has how it went.
+- **Bots ignore flamethrowers, wrist rockets and the like** unless their score beats the rifle's: `research/bots-and-weapons.md` says how they choose, and the harmless trick that makes them.
+- **A new combo state can freeze the game** (`Duration(0)`, two states that lead to each other). Run `lab sim -spawn <hero>=1` after every change to a combo: a copy that stands still is the freeze.
+- `TurnOffLightsaber()` hides only a blade that the game draws (`LightSaberTexture`), not one in the model. Such a drawn blade is added light, so it cannot be black.
+- A second pistol in the left hand is a part of the soldier's model on `bone_l_hand` (Nite Owl, Bo-Katan); in first person only the right one shows.
 - How long a stab takes is both the weapon (`InitialSalvoDelay`, `ShotDelay`) and the animation (`shoot_secondary2`, 41 frames).
 - `go-task <mod>:zip` makes a zip of one mod with installers for Windows and Linux. Every mod needs a `mod.json` (`bf2/internal/repo`); its version is only there.
 
@@ -372,6 +411,7 @@ Lua state.
   heroes too, and logs each ("LAB: team 1 cis_inf_rifleman health 450"). To try a build: `bf2 pack install --game build/lab/GameData`. **Never `cp` over a
   file there**: the copy is made of hard links, so that writes into the real game (`cp --remove-destination` is safe). `BF2_LAB=<folder>` is another copy:
   six play at once on this PC. For online play somebody has to play.
+- **Matches of bots at 60 times the speed**: `bf2 lab sim`, see *New units* and `bf2/README.md`. For balance, bots and freezes; not for looks.
 - **How the lab works** (`bf2/internal/lab/`): `run.sh` starts the game with Proton's own Wine inside `gamescope --backend headless` (the graphics card
   draws every frame, no window opens), in `unshare` spaces of its own: no network, its own `/tmp`, and all its processes end with it. `SteamAppId=6060` with no
   Steam there makes it start offline. `lab.go` puts two scripts into free slots of the 1.3 patch: `menu.lua` (`custom_gc_N`) starts the mission,
@@ -381,6 +421,12 @@ Lua state.
   `match.lua` hold each class for 3 seconds and skip the ones that are not wanted, in `lab.go` take a picture every 0.9 seconds after the first. The view
   is first person, so the droids to look at are the bots near the player, and a good part of the pictures shows bushes: crop and enlarge before judging a color (a
   bacta canister in front of a droid looked like green paint). BFX's own missions have plain names there (`hot1a_con`, not `BFXhot1a_con`).
+- **Slow motion**: `BF2_SIM_SPEED` below 1 with `BF2_SIM_DRAW=1` in `lab/sim/sim.c` (its `dsound.dll` in a lab copy) gives a hundred pictures of a move that lasts a second.
+- **Keys** in the lab (scan codes): W 17, A 30, S 31, D 32, jump 57, sprint 42, crouch 46, **roll 56 (Alt)**, with a direction. When the owner names a move, ask or look up its key
+  first, and film at normal speed too.
+- **Hearing the lab**: it is silent, but can be recorded. In a temporary copy of `bf2/` let `run.sh` set `PULSE_SERVER=unix:/run/user/<id>/pulse/native` and `PULSE_SINK` to a sink made with
+  `pactl load-module module-null-sink` (nothing plays on the owner's speakers), and `parecord` its `.monitor`. `xdotool key` works in there when started inside `run.sh`'s `bash -c` (the display is private): space
+  twice is the jetpack. In `match.lua` replace `OpenAudioStream` and the like with empty functions, or music covers everything. Compare the old and the new build, jump by jump.
 - **The player by script**: `SelectCharacterTeam(c, team)`, `SelectCharacterClass(c, class)` (0 = the first `AddUnitClass`), `SpawnCharacter(c, matrix)`
   works while the team page is still up; `GetEntityMatrix` of a bot is a good place. `SetClassProperty(class, "PointsToUnlock", 0)` for the special ones.
   A full team or a full class (its `max`) refuses the player: kill a bot of it first. `KillObject(GetCharacterUnit(c))` is a real death: the ticket goes, `OnCharacterDeath` runs.

@@ -8,7 +8,7 @@ import bf2lib.Types;
 class BfxAddon extends Addon {
 	public function new(folder:String, ?options:AddonOptions) {
 		final o = options ?? {};
-		super(folder, {title: o.title, version: o.version, needs: (o.needs ?? []).concat([Bfx.ADDON])});
+		super(folder, {title: o.title, version: o.version, copyFrom: o.copyFrom, needs: (o.needs ?? []).concat([Bfx.ADDON])});
 		for (key => name in RENAMED) text(key, name);
 	}
 

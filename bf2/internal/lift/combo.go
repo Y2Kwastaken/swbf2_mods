@@ -66,13 +66,14 @@ func comboText(body []byte, known map[uint32]string) (string, error) {
 
 func comboArguments(b []byte, known map[uint32]string) string {
 	n := int(b[4])
-	words := 0
+	words, first := 0, n
 	var out []string
 	texts := b[9+4*n:]
 	for i := 0; i < n; i++ {
 		v := lvl.U32(b, 5+4*i)
-		if known[v] != "" {
+		if x := math.Abs(float64(math.Float32frombits(v))); known[v] != "" || int(v) > 4*n+len(texts) && (x < 1e-6 || x > 1e6) { // (no number that means anything)
 			words++
+			first = min(first, i)
 		}
 		if at := int(v) - 4*n; at >= 0 && at < len(texts) {
 			out = append(out, `"`+lvl.Text(texts[at:])+`"`)
@@ -81,7 +82,7 @@ func comboArguments(b []byte, known map[uint32]string) string {
 		}
 	}
 	if words > 1 { // (in "AnimatedMove() // Animation controls velocity" without a ; the munger took the words of the comment for arguments)
-		return ""
+		out = out[:first]
 	}
 	return strings.Join(out, ", ")
 }

@@ -52,7 +52,10 @@ var knownPrefixes = []struct{ Component, Prefix string }{
 
 // Addons (folders in GameData/addon). Every one of ours has this string in its addme.script (bf2/internal/build/addme.lua).
 // An empty marker: the folder's name is enough (BFX and Dark Times II are installed by their own installers, with other versions around).
-var knownAddons = []struct{ Component, Folder, Marker string }{
+// A mod outside of the pack need not be here: its own installer knows it (addonsOf).
+type knownAddon struct{ Component, Folder, Marker string }
+
+var knownAddons = []knownAddon{
 	{"cvl", "CVL", "CVL: addon"},
 	{"bdx", "BDX", "BDX: addon"},
 	{"bfx", "BFX", ""},

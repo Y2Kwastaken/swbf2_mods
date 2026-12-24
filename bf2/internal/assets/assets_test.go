@@ -2,6 +2,7 @@ package assets
 
 import (
 	"bytes"
+	"math"
 	"strings"
 	"testing"
 
@@ -57,5 +58,20 @@ func TestTerrainDetail(t *testing.T) {
 		if err != nil || !bytes.Equal(got, file(want)) {
 			t.Errorf("%q: %q %v", had, got, err)
 		}
+	}
+}
+
+// Spots for plants of a layer that the map does not define are cleared, the others stay.
+func TestTerrainPlants(t *testing.T) {
+	layer := func(n float32) []byte {
+		return lvl.Make("DATA", lvl.Num(lvl.FNV("Layer")), []byte{1}, lvl.Num(math.Float32bits(n)), lvl.Num(0))
+	}
+	file := func(spots ...byte) []byte {
+		return lvl.Make("ucfb", lvl.Make("tern", lvl.Make("DTLX", lvl.Z("detail")), lvl.Make("FOLG", lvl.Num(uint32(len(spots))), spots)),
+			lvl.Make("prp_", lvl.Make("NAME", lvl.Num(1)), layer(0), layer(1), layer(2)))
+	}
+	got, err := Trim("map.lvl", file(0xff, 0x81, 0x08, 0x70), Changes{})
+	if want := file(0x77, 0x01, 0x00, 0x70); err != nil || !bytes.Equal(got, want) {
+		t.Errorf("%q\nnot %q %v", got, want, err)
 	}
 }

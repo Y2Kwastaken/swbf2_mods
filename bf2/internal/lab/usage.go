@@ -6,4 +6,7 @@ const Usage = `
                               lab play pol1a_con CRAXa_con
                               (to try a build: pack install --game build/lab/GameData. Never copy a file over one there: it is the same file
                               as the installed game's. cp --remove-destination is safe)
+  lab sim [options] <mission> matches of bots alone, many times faster than real time (no picture, no sound), in copies of their own: who wins,
+                              how good each class is, and how much it does with each weapon. lab sim -h lists the options:
+                              lab sim -addon death_watch/build/addon/DWM -minutes 10 -out before.json MNPm_con
 `

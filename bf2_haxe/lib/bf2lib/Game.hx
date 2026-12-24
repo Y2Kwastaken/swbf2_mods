@@ -109,6 +109,8 @@ extern class Game {
 	static function SetProperty(object:ObjectRef, property:String, value:PropertyValue):Void;
 	static function SetClassProperty(unit:String, property:String, value:PropertyValue):Void;
 	static function GetEntityMatrix(object:ObjectRef):Matrix;
+	/** `Game.GetWorldPosition(unit).y` is how high it is. **/
+	static function GetWorldPosition(object:ObjectRef):Position;
 	static function SetEntityMatrix(object:ObjectRef, where:Matrix):Void;
 	static function GetPathPoint(path:String, index:Int):Matrix;
 	static function EnableBuildingLockOn(object:ObjectRef, enable:Bool):Void;
@@ -228,4 +230,10 @@ extern class Game {
 
 	/** Goes to the game's log (BFront2.log with the debug exe). **/
 	static function print(text:String):Void;
+}
+
+@:multiReturn extern class Position {
+	var x:Float;
+	var y:Float;
+	var z:Float;
 }

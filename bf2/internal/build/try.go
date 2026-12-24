@@ -110,12 +110,16 @@ var otherAddon = regexp.MustCompile(`^\.\.\\\.\.\\addon\\([^\\]+)`)
 // run looks at the calls of one run, and gives the unit classes it uses.
 func (t *tryout) run(name string, needs []string, calls []haxe.Call) (map[string]bool, error) {
 	loaded, used := map[string]bool{}, map[string]bool{}
+	teams, points := map[string][]string{}, map[string]string{}
 	var world, sides []read
 	for _, c := range calls {
 		f, args := c[0], c[1:]
 		switch {
 		case f == "AddUnitClass" || f == "SetHeroClass":
 			used[strings.ToLower(args[1])] = true
+			if f == "AddUnitClass" {
+				teams[args[0]] = append(teams[args[0]], strings.ToLower(args[1]))
+			}
 		case f == "SetProperty" && strings.HasPrefix(strings.ToLower(args[1]), "class"):
 			used[strings.ToLower(args[2])] = true
 		}
@@ -188,12 +192,17 @@ func (t *tryout) run(name string, needs []string, calls []haxe.Call) (map[string
 			if side && bank == "" {
 				sides = append(sides, read{file, names})
 			}
-			if side && len(names) > 0 {
+			if side && (len(names) > 0 || own) {
 				u, err := t.unitsIn(read{file, names})
 				if err != nil {
 					return nil, err
 				}
 				maps.Copy(loaded, u)
+				if own {
+					if err := unlockPoints(file, points); err != nil {
+						return nil, err
+					}
+				}
 			}
 		} else {
 			names = nil
@@ -215,6 +224,11 @@ func (t *tryout) run(name string, needs []string, calls []haxe.Call) (map[string
 			}
 		}
 	}
+	for _, team := range slices.Sorted(maps.Keys(teams)) {
+		if !slices.ContainsFunc(teams[team], func(u string) bool { return points[u] == "" || points[u] == "0" }) {
+			t.fail("%s: every class of team %s asks for points first (PointsToUnlock), so a player cannot start", name, team)
+		}
+	}
 	early, err := t.tooEarly(sides)
 	if err != nil {
 		return nil, err
@@ -228,6 +242,26 @@ func (t *tryout) run(name string, needs []string, calls []haxe.Call) (map[string
 		}
 	}
 	return used, nil
+}
+
+// unlockPoints notes how many points the units in a file ask for before a player can pick them.
+func unlockPoints(file string, points map[string]string) error {
+	top, err := lvl.ReadFile(file)
+	if err != nil {
+		return err
+	}
+	lvl.Walk(top, func(c lvl.Chunk) {
+		if c.Tag != "entc" {
+			return
+		}
+		k := classes.Read(c)
+		for _, p := range k.Props {
+			if p.Key == lvl.FNV("PointsToUnlock") {
+				points[strings.ToLower(k.Name)] = p.Value
+			}
+		}
+	})
+	return nil
 }
 
 // copies notes a file that has to go into the addon, and what of it.
@@ -311,10 +345,13 @@ func (t *tryout) unitsIn(r read) (map[string]bool, error) {
 	}
 	out := map[string]bool{} // (a layer can hold units with other names than its own)
 	for _, c := range top {
-		if c.Tag == "lvl_" && r.wants(c) {
+		if c.Tag == "lvl_" && (len(r.names) == 0 || r.wants(c)) {
 			_, inside := c.Layer()
 			maps.Copy(out, classNames(lvl.Whole(inside)))
 		}
+	}
+	if len(r.names) == 0 {
+		maps.Copy(out, classNames(top))
 	}
 	t.units[r.key()] = out
 	return out, nil

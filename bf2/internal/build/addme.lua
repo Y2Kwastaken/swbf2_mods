@@ -36,7 +36,13 @@ local function ExtendMap(id, flags, missions)
 	for _, list in ipairs(LISTS) do
 		for _, entry in ipairs(list) do
 			if entry.mapluafile == id .. "%s_%s" then
-				for flag, value in pairs(flags) do entry[flag] = value end
+				for flag, value in pairs(flags) do
+					if flag == "change" and entry.change then -- (the names of eras: keep those of other mods)
+						for era, name in pairs(value) do entry.change[era] = name end
+					else
+						entry[flag] = value
+					end
+				end
 				found = 1
 			end
 		end

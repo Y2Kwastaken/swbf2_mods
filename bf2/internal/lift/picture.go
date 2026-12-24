@@ -10,7 +10,7 @@ import (
 
 // picture is the first and largest picture of a texture.
 type picture struct {
-	format string // DXT1, DXT3 or DXT5
+	format string // DXT1, DXT3, DXT5 or A8L8
 	mips   int
 	image  *image.NRGBA
 }
@@ -25,6 +25,17 @@ func readPicture(body []byte) (*picture, error) {
 	short := func(at int) int { return int(info[at]) | int(info[at+1])<<8 }
 	p := &picture{format: string(info[:4]), mips: short(10)}
 	w, h := short(4), short(6)
+	if lvl.U32(info, 0) == 51 { // two bytes a pixel: how light, how solid
+		p.format, p.image = "A8L8", image.NewNRGBA(image.Rect(0, 0, w, h))
+		if len(pixels) < 2*w*h {
+			return nil, errors.New("the texture is cut off")
+		}
+		for i := 0; i < w*h; i++ {
+			l, a := pixels[2*i], pixels[2*i+1]
+			copy(p.image.Pix[4*i:], []byte{l, l, l, a})
+		}
+		return p, nil
+	}
 	size := map[string]int{"DXT1": 8, "DXT3": 16, "DXT5": 16}[p.format]
 	if size == 0 {
 		return nil, fmt.Errorf("a texture of format %q cannot be read", p.format)

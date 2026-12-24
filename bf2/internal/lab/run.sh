@@ -14,4 +14,4 @@ mkdir -p "$lab/tmp"
 exec unshare -rnm --pid --fork --kill-child --mount-proc bash -c '
 # (a /tmp of its own, with the folder for sockets in it: the X server leaves a lock file behind each time, and after 33 none starts)
 mount -t tmpfs tmpfs "$0/tmp" && mkdir -p "$0/tmp/.X11-unix" "$0$1" && chmod 1777 "$0/tmp/.X11-unix" && mount --bind "$1" "$0$1" && mount --rbind "$0/tmp" /tmp || exit 1
-exec gamescope --backend headless -W 1280 -H 720 -- wine BattlefrontII.exe /win /resolution 1280 720' "$lab" "$3"
+exec gamescope --backend headless -W ${LAB_W:-1280} -H ${LAB_H:-720} -- wine BattlefrontII.exe /win /resolution ${LAB_W:-1280} ${LAB_H:-720}' "$lab" "$3"

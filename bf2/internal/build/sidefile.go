@@ -21,18 +21,10 @@ import (
 func (j *job) sideFileOf(p *pack, mod string, parents *classes.Side) ([]byte, map[string]bool, error) {
 	name := strings.TrimSuffix(strings.TrimPrefix(p.file, mod+"_"), ".lvl")
 	folder := filepath.Join(j.project, "assets", name)
-	var pieces [4][][]byte
-	var errs [4]error
-	all( // (each writes its own folder)
-		func() error { pieces[0], errs[0] = j.textures(folder + "/textures"); return nil },
-		func() error { pieces[1], errs[1] = j.animations(folder + "/animations"); return nil },
-		func() error { pieces[2], errs[2] = j.models(folder + "/models"); return nil },
-		func() error { pieces[3], errs[3] = j.combos(folder + "/combos"); return nil },
-	)
-	if err := errors.Join(errs[:]...); err != nil {
+	raw, err := j.pieces(folder)
+	if err != nil {
 		return nil, nil, err
 	}
-	raw := slices.Concat(pieces[0], pieces[1], pieces[2], pieces[3])
 	if len(raw) == 0 {
 		return nil, nil, fmt.Errorf("no pieces in %s", folder)
 	}
@@ -63,6 +55,20 @@ func (j *job) sideFileOf(p *pack, mod string, parents *classes.Side) ([]byte, ma
 		}
 	}
 	return lvl.Make("ucfb", classes.Labels(texts, j.texts), body, made), units, nil
+}
+
+// pieces makes everything but the classes of a side file.
+func (j *job) pieces(folder string) ([][]byte, error) {
+	var pieces [5][][]byte
+	var errs [5]error
+	all( // (each writes its own folder)
+		func() error { pieces[0], errs[0] = j.textures(folder + "/textures"); return nil },
+		func() error { pieces[1], errs[1] = j.animations(folder + "/animations"); return nil },
+		func() error { pieces[2], errs[2] = j.models(folder + "/models"); return nil },
+		func() error { pieces[3], errs[3] = j.configs(folder+"/effects", "fx", "fx__"); return nil },
+		func() error { pieces[4], errs[4] = j.configs(folder+"/combos", "combo", "comb"); return nil },
+	)
+	return slices.Concat(pieces[:]...), errors.Join(errs[:]...)
 }
 
 // sideClasses finds mistakes in the classes of a side file.
@@ -154,31 +160,34 @@ func base(path string) string {
 
 // textures makes tex_ chunks from the pictures in a folder (name.png, and name.option with the munger's options). A texture has the name of
 // its file.
-func (j *job) textures(folder string) (out [][]byte, err error) {
+func (j *job) textures(folder string) ([][]byte, error) { return j.texturesIn(folder, "textures") }
+
+// texturesIn does that in a folder of its own.
+func (j *job) texturesIn(folder, work string) (out [][]byte, err error) {
 	pictures := files(folder + "/*.png")
 	if len(pictures) == 0 {
 		return nil, nil
 	}
-	if err := j.folders("textures/munged"); err != nil {
+	if err := j.folders(work + "/munged"); err != nil {
 		return nil, err
 	}
 	for _, f := range pictures {
 		b, err := tga(f)
 		if err == nil {
-			err = save(j.path("textures", base(f)+".tga"), b)
+			err = save(j.path(work, base(f)+".tga"), b)
 		}
 		if err == nil {
-			err = copyTo(strings.TrimSuffix(f, ".png")+".option", j.path("textures", base(f)+".tga.option"))
+			err = copyTo(strings.TrimSuffix(f, ".png")+".option", j.path(work, base(f)+".tga.option"))
 		}
 		if err != nil {
 			return nil, err
 		}
 	}
-	if err := j.Tools.Munge(j.path("textures"), "pc_TextureMunge.exe", "*.tga", "munged"); err != nil {
+	if err := j.Tools.Munge(j.path(work), "pc_TextureMunge.exe", "*.tga", "munged"); err != nil {
 		return nil, err
 	}
 	for _, f := range pictures {
-		top, err := lvl.ReadFile(j.path("textures/munged", base(f)+".texture"))
+		top, err := lvl.ReadFile(j.path(work, "munged", base(f)+".texture"))
 		if err != nil {
 			return nil, fmt.Errorf("%s was not munged: %w", base(f), err)
 		}
@@ -333,29 +342,29 @@ func (j *job) bank(folder string) (out [][]byte, err error) {
 	return out, nil
 }
 
-// combos makes comb chunks from the .combo files in a folder: the attacks of melee weapons.
-func (j *job) combos(folder string) (out [][]byte, err error) {
-	combos := files(folder + "/*.combo")
-	if len(combos) == 0 {
+// configs makes chunks from the text files in a folder: comb from .combo (the attacks of melee weapons), fx__ from .fx (effects).
+func (j *job) configs(folder, kind, tag string) (out [][]byte, err error) {
+	texts := files(folder + "/*." + kind)
+	if len(texts) == 0 {
 		return nil, nil
 	}
-	if err := j.folders("combos/munged"); err != nil {
+	if err := j.folders(kind + "/munged"); err != nil {
 		return nil, err
 	}
-	for _, f := range combos {
-		if err := copyTo(f, j.path("combos", filepath.Base(f))); err != nil {
+	for _, f := range texts {
+		if err := copyTo(f, j.path(kind, filepath.Base(f))); err != nil {
 			return nil, err
 		}
 	}
-	if err := j.Tools.Munge(j.path("combos"), "ConfigMunge.exe", "*.combo", "munged"); err != nil {
+	if err := j.Tools.Munge(j.path(kind), "ConfigMunge.exe", "*."+kind, "munged"); err != nil {
 		return nil, err
 	}
 next:
-	for _, f := range combos {
-		for _, m := range files(j.path("combos/munged", base(f)+".*")) {
+	for _, f := range texts {
+		for _, m := range files(j.path(kind, "munged", base(f)+".*")) {
 			top, _ := lvl.ReadFile(m)
 			for _, c := range top {
-				if c.Tag == "comb" {
+				if c.Tag == tag {
 					out = append(out, lvl.Make(c.Tag, c.Body))
 					continue next
 				}

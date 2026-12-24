@@ -30,6 +30,12 @@ func (j *job) addon(a *addon, check bool) error {
 			return fmt.Errorf("copyFrom: no folder %s", a.copyFrom[i])
 		}
 	}
+	if own, err := j.ownSources(check); err != nil {
+		return err
+	} else if own != "" {
+		a.copyFrom = append([]string{own}, a.copyFrom...)
+		a.menu = exists(filepath.Join(own, menuFile))
+	}
 	for _, m := range a.maps {
 		if m.name == "" {
 			var err error
@@ -178,6 +184,9 @@ func (a *addon) addme() string {
 		}
 	}
 	b.WriteString("end\n")
+	if a.menu {
+		fmt.Fprintf(&b, `ReadDataFile("..\\..\\addon\\%s\\data\\_LVL_PC\\%s")`+"\n", a.id, menuFile)
+	}
 	if ours {
 		fmt.Fprintf(&b, `ReadDataFile("..\\..\\addon\\%s\\data\\_LVL_PC\\core.lvl")`+"\n", a.id)
 	}
@@ -317,13 +326,13 @@ func (j *job) copyFiles(a *addon, own ownFiles, data string) (lvl.Texts, error) 
 		switch {
 		case kind == "load":
 			b, err = assets.LoadingScreen(source, b)
-		case !f.sound:
+		case !f.sound && !strings.EqualFold(path, menuFile):
 			c := assets.Changes{}
 			if !f.every {
 				c.Layers = slices.Sorted(maps.Keys(f.layers))
 			}
 			if kind != "side" {
-				c.Vehicles = a.vehicles
+				c.Vehicles, c.Floors = a.vehicles, a.floors
 			}
 			b, err = assets.Trim(source, b, c)
 		}

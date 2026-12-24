@@ -28,8 +28,10 @@ type addon struct {
 	texts    []lvl.Text1
 	copyFrom []string // folders with files of other mods
 	vehicles map[assets.Vehicle]string
+	floors   []string // classes of floor plates to keep apart
 	later    []string // texts that the missions read themselves
 	script   string   // the name of its script
+	menu     bool     // it has a menuFile
 }
 
 type gameMap struct {
@@ -228,9 +230,6 @@ func (c *config) row(a *addon, texts map[string]string, kind string, v []string)
 		a.maps[len(a.maps)-1].color = v[:3]
 	case "era":
 		m := a.maps[len(a.maps)-1]
-		if m.name == "" {
-			return fmt.Errorf("eraName: map %s is not this addon's own", m.id)
-		}
 		m.eras = append(m.eras, eraName{v[0], v[1], v[2]})
 	case "mission":
 		m := a.maps[len(a.maps)-1]
@@ -243,6 +242,8 @@ func (c *config) row(a *addon, texts map[string]string, kind string, v []string)
 		a.copyFrom = append(a.copyFrom, v[0])
 	case "replace":
 		a.vehicles[assets.Vehicle{Side: v[0], Name: strings.ToLower(v[1])}] = v[2]
+	case "floors":
+		a.floors = append(a.floors, v[0])
 	case "later":
 		a.later = append(a.later, v[0])
 	}

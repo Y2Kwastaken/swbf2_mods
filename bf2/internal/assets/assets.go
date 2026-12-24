@@ -4,7 +4,9 @@
 //   - Textures hold the same picture up to three times: compressed, and again in larger formats for graphics cards from before 2000 that
 //     cannot read that. Only the first stays, as in many textures of the game itself.
 //   - Vehicle spots of a map can name other vehicles than in the original (Addon.replaceVehicle).
+//   - Floor plates that overlap at the same height, and so flicker, are moved apart a little (Addon.separateFloors).
 //   - Terrain without a detail texture gets the game's plain one by name, or the ground can turn black (see terrain).
+//   - Spots for plants of a layer that the map does not define are cleared, or the game crashes there after another map (see terrain).
 //   - Textures that every layer of a file repeats are stored once.
 package assets
 
@@ -12,6 +14,8 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"math"
+	"slices"
 	"sort"
 	"strings"
 
@@ -25,6 +29,10 @@ type Vehicle struct{ Side, Name string }
 type Changes struct {
 	Layers   []string           // only these layers; nil: every layer
 	Vehicles map[Vehicle]string // other vehicles for a map's spots
+	Floors   []string           // classes of floor plates to keep apart, as the starts of their names
+
+	moves  map[string]float64 // what that moves
+	plants byte               // the layers of plants that the file defines, a bit for each
 }
 
 func compressed(format string) bool { return format == "DXT1" || format == "DXT3" || format == "DXT5" }
@@ -118,7 +126,11 @@ const plainDetail = "null_detailmap"
 // terrain is the body of a tern chunk that names a detail texture. When a map names none, the game takes its plain one by the address it
 // noted while it loaded the last map with terrain, and that map's memory is gone by then: the first such map of a session looks right, and
 // later ones have pure black ground. A name is looked up again for every map.
-func terrain(body []byte) ([]byte, error) {
+//
+// It also marks no spots for layers of plants that the map does not have. The game keeps one pointer for each of the four layers and does not
+// clear it between maps (62bd10 in the program): such a spot draws a model of an earlier map, whose memory is gone too, and the game crashes
+// (Galidraan after Nal Hutta).
+func terrain(body []byte, plants byte) ([]byte, error) {
 	parts, err := lvl.Chunks(body)
 	if err != nil {
 		return nil, err
@@ -129,9 +141,36 @@ func terrain(body []byte) ([]byte, error) {
 		if p.Tag == "DTLX" && lvl.Text(b) == "" {
 			b = lvl.Z(plainDetail)
 		}
+		if p.Tag == "FOLG" && len(b) > 4 { // the size, then four bits a spot
+			b = bytes.Clone(b)
+			for i := range b[4:] {
+				b[4+i] &= plants | plants<<4
+			}
+		}
 		out = append(out, lvl.Make(p.Tag, b)...)
 	}
 	return out, nil
+}
+
+// plantLayers has a bit for each layer of plants that these chunks define.
+func plantLayers(chunks []lvl.Chunk) (bits byte, err error) {
+	for _, p := range chunks {
+		if p.Tag != "prp_" {
+			continue
+		}
+		parts, err := lvl.Chunks(p.Body)
+		if err != nil {
+			return 0, err
+		}
+		for _, q := range parts { // DATA: the name's number, how many values, the values
+			if q.Tag == "DATA" && len(q.Body) >= 9 && lvl.U32(q.Body, 0) == lvl.FNV("Layer") {
+				if n := math.Float32frombits(lvl.U32(q.Body, 5)); n >= 0 && n < 4 {
+					bits |= 1 << int(n)
+				}
+			}
+		}
+	}
+	return bits, nil
 }
 
 func (c Changes) chunk(p lvl.Chunk) ([]byte, error) {
@@ -142,7 +181,10 @@ func (c Changes) chunk(p lvl.Chunk) ([]byte, error) {
 	case p.Tag == "wrld" && len(c.Vehicles) > 0:
 		b, err = world(b, c.Vehicles)
 	case p.Tag == "tern":
-		b, err = terrain(b)
+		b, err = terrain(b, c.plants)
+	}
+	if err == nil && p.Tag == "wrld" && len(c.moves) > 0 {
+		b, err = moved(b, c.moves)
 	}
 	return lvl.Make(p.Tag, b), err
 }
@@ -160,9 +202,25 @@ func Trim(source string, file []byte, c Changes) ([]byte, error) {
 	if err != nil {
 		return fail(err)
 	}
+	c.moves = apart(top, c.Floors)
 	wanted := map[uint32]string{}
 	for _, l := range c.Layers {
 		wanted[lvl.FNV(l)] = l
+	}
+	loaded := slices.Clone(top)
+	for _, p := range top {
+		if p.Tag == "lvl_" {
+			if name, inside := p.Layer(); c.Layers == nil || wanted[name] != "" {
+				kids, err := lvl.Chunks(inside)
+				if err != nil {
+					return fail(err)
+				}
+				loaded = append(loaded, kids...)
+			}
+		}
+	}
+	if c.plants, err = plantLayers(loaded); err != nil {
+		return fail(err)
 	}
 	var base [][]byte
 	var layers []layer

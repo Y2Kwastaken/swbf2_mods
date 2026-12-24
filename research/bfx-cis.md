@@ -92,3 +92,15 @@ Only the CIS has the BX Commando (600), the droideka and the MagnaGuard (1,200);
 Droids run faster (8.5 against 6 to 8), sprint for free and strafe better; clones have 50 to 70 more health.
 
 If it ever needs more: a better sidearm for the Engineer Droid, then the Shadow Droid's incinerator. Leave the basic classes alone.
+
+### CIS Plus against BFX's own CIS in bots' matches (2026-12-23)
+
+`bf2 lab sim`, all 18 Clone Wars maps, 16 minutes each and version (Jabba's Palace 12 to 13, one copy of four stopped each time, in both versions). Only to know, nothing was changed.
+
+| | BFX's CIS | CIS Plus |
+| --- | --- | --- |
+| Droids lost for each clone | 1.39 | 1.12 |
+| Maps where the CIS loses less | 0 | 4 (Death Star 0.85, Endor and Mos Eisley 0.93, Polis Massa 0.97) |
+| Worst maps | Hoth 1.85, Kashyyyk 1.64 | Kashyyyk 1.55, Hoth 1.43 |
+
+Kills for each death: Battle Droid 0.61 to 0.74, Shadow Droid 0.68 to 1.70, Jetpack 0.87 to 1.16, BX Captain 2.04, BX Commando 1.15. Hardly changed: Engineer (0.36), rocket droids (0.33), snipers (0.63).

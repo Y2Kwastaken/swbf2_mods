@@ -20,6 +20,7 @@ type Model struct {
 type segment struct {
 	material       []byte // flags, two colors, the rest
 	texture, other string // the picture, and the name of a material that the game can put another picture in
+	mirror         string // the picture of what is around, on a shiny one
 	strip          []int
 	vertices       []vertex
 	colored        bool
@@ -37,7 +38,8 @@ type vertex struct {
 // shadow is the simple mesh that throws the shadow.
 type shadow struct {
 	bones  []byte
-	points []vec // in their bone's space
+	bone   string // what one without a skin sits on
+	points []vec  // in their bone's space
 	skin   []byte
 	faces  [][]int
 }
@@ -82,6 +84,9 @@ func readSegment(body []byte) (s segment, err error) {
 		case "TNAM":
 			if s.texture == "" {
 				s.texture = lvl.Text(b[4:])
+			}
+			if lvl.U32(b, 0) == 3 {
+				s.mirror = lvl.Text(b[4:])
 			}
 		case "IBUF":
 			for i := 0; i < int(lvl.U32(b, 0)); i++ {
@@ -155,6 +160,8 @@ func readShadow(body []byte) (s shadow) {
 		switch c.Tag {
 		case "BMAP":
 			s.bones = c.Body[4 : 4+lvl.U32(c.Body, 0)]
+		case "BNAM":
+			s.bone = lvl.Text(c.Body)
 		case "CSHD":
 			data := lvl.Get(c.Body, "DATA")
 			points, skin, edges := lvl.Get(data, "SHDV"), lvl.Get(data, "SKIN"), lvl.Get(data, "SHDI")
@@ -349,7 +356,14 @@ func (m *Model) Source(bones []Bone) ([]byte, error) {
 		if err != nil {
 			return nil, err
 		}
-		put(kindSkin, "sv_"+m.Name, tree[0].Name, notSeen, g)
+		switch bone := m.shadows[0].bone; {
+		case g.skin != nil:
+			put(kindSkin, "sv_"+m.Name, tree[0].Name, notSeen, g)
+		case number[bone] > 0 || bones == nil: // (without a skeleton the piece is the node called bone)
+			put(kindPiece, "sv_"+m.Name, bone, notSeen, g)
+		default:
+			put(kindPiece, "sv_"+m.Name, "", notSeen, g)
+		}
 	}
 	head := append(scene(m.Name, 1, 29.97, box(everything)), piece("MATL", ints(len(materials)), looks)...)
 	var skeleton []byte
@@ -363,8 +377,8 @@ func (m *Model) Source(bones []Bone) ([]byte, error) {
 // shadow puts the shadow's parts into one hidden skin, whose name starts with sv_: the munger drops a second one.
 func (m *Model) shadow(where map[string]place, bones []Bone) (g mesh, err error) {
 	for _, h := range m.shadows {
-		if h.skin == nil {
-			return g, errors.New("a shadow without a skin is not supported")
+		if h.skin == nil && len(m.shadows) > 1 {
+			return g, errors.New("several shadows without a skin are not supported")
 		}
 		g.bones = append(g.bones, h.bones...)
 	}
@@ -376,6 +390,10 @@ func (m *Model) shadow(where map[string]place, bones []Bone) (g mesh, err error)
 			for k := 1; k < len(f)-1; k++ {
 				g.triangles = append(g.triangles, triangle{first + f[0], first + f[k], first + f[k+1]})
 			}
+		}
+		if h.skin == nil {
+			g.points, g.bones = append(g.points, h.points...), nil
+			continue
 		}
 		for i, q := range h.points {
 			b := h.bones[h.skin[i]]
@@ -404,7 +422,11 @@ func (s segment) look(number int) ([]byte, error) {
 	if len(s.material) < 16 {
 		return nil, errors.New("a segment without a material")
 	}
-	flags, err := materialFlags(lvl.U32(s.material, 0))
+	made, kind := lvl.U32(s.material, 0), byte(0)
+	if made&shiny != 0 {
+		made, kind = made&^shiny, 6
+	}
+	flags, err := materialFlags(made)
 	if err != nil {
 		return nil, err
 	}
@@ -416,12 +438,18 @@ func (s segment) look(number int) ([]byte, error) {
 		name = fmt.Sprintf("Material%d", number)
 	}
 	b := append(piece("NAME", text(name)), piece("DATA", color(s.material[4:]), color(s.material[8:]), floats(.3, .3, .3, 1, float64(lvl.U32(s.material, 12))))...)
-	b = append(b, piece("ATRB", []byte{flags, 0, 0, 0})...)
+	b = append(b, piece("ATRB", []byte{flags, kind, 0, 0})...)
 	if s.texture != "" {
 		b = append(b, piece("TX0D", text(s.texture+".tga"))...)
 	}
+	if s.mirror != "" {
+		b = append(b, piece("TX3D", text(s.mirror+".tga"))...)
+	}
 	return piece("MATD", b), nil
 }
+
+// shiny is what the munger makes of a material that mirrors what is around it (6 in the .msh, "chrome").
+const shiny = 0x100
 
 // materialFlags are the ATRB flags that a material had in its .msh, from what the munger made of them (tried out with each bit).
 func materialFlags(made uint32) (byte, error) {

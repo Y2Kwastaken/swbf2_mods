@@ -14,3 +14,6 @@ netfix/re/BattlefrontII.exe*
 netfix/re/*.s
 netfix/logs/
 *.bak
+
+# old working copies of this repo
+.claude/worktrees/

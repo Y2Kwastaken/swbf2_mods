@@ -467,3 +467,23 @@ func TestStrayFileStaysOut(t *testing.T) {
 		}
 	}
 }
+
+// A mod outside of the pack, by its own installer: the uninstall takes its addon out, and leaves a folder of the same name that is another mod's.
+func TestAddonThatOnlyItsInstallerKnows(t *testing.T) {
+	dir := t.TempDir()
+	put(t, filepath.Join(dir, "deathwatch", "DWM", "addme.script"), "DWM: addon x is not installed")
+	put(t, filepath.Join(dir, "deathwatch", "DWM", "data", "_LVL_PC", "core.lvl"), "core")
+	p := listed(t, &Payload{Name: "Death Watch", Version: "0.1", Kind: KindSingle, Dir: dir, Components: []Component{
+		{ID: "deathwatch", Title: "Death Watch", Version: "0.1", Needs: []string{NeedPatch13}, Items: []Item{{Kind: "tree", Src: "deathwatch/DWM", Dest: "addon/DWM"}}},
+	}}, "", "0.1")
+	g := bare(t)
+	before := snapshot(t, g)
+	run_(t, g, p, ModeInstall, "deathwatch")
+	run_(t, g, p, ModeUninstall, "deathwatch")
+	same(t, before, snapshot(t, g), "after the uninstall")
+
+	put(t, filepath.Join(g.Root, "addon", "DWM", "addme.script"), "another mod")
+	before = snapshot(t, g)
+	run_(t, g, p, ModeUninstall, "deathwatch")
+	same(t, before, snapshot(t, g), "another mod's folder")
+}

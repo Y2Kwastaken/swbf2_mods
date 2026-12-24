@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -58,6 +59,25 @@ type Report struct {
 	Running          bool                `json:"running"`
 	Warnings         []string            `json:"warnings,omitempty"`
 	Installed        map[string][]string `json:"installed"` // component -> what was found (names)
+}
+
+// addonsOf is the addons that may be ours: the known ones, and those that this installer brings itself (a mod outside of the pack).
+func addonsOf(p *Payload) []knownAddon {
+	all := slices.Clone(knownAddons)
+	if p == nil {
+		return all
+	}
+	for _, c := range p.Components {
+		for _, it := range c.Items {
+			folder, ok := strings.CutPrefix(it.Dest, "addon/")
+			if it.Kind != "tree" || !ok || strings.Contains(folder, "/") ||
+				slices.ContainsFunc(all, func(k knownAddon) bool { return strings.EqualFold(k.Folder, folder) }) {
+				continue
+			}
+			all = append(all, knownAddon{c.ID, folder, folder + ": addon"})
+		}
+	}
+	return all
 }
 
 // Scan looks at the game folder. It changes nothing.
@@ -113,7 +133,7 @@ func Scan(g Game, p *Payload) (*Report, error) {
 		}
 	}
 	// addons
-	for _, ka := range knownAddons {
+	for _, ka := range addonsOf(p) {
 		dir := ci(g.addons(), ka.Folder)
 		if isDir(dir) && (ka.Marker == "" || fileHas(filepath.Join(dir, "addme.script"), 4<<20, ka.Marker)) {
 			r.Found = append(r.Found, Found{Component: ka.Component, Kind: "tree", Path: dir})

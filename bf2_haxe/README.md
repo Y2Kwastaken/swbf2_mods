@@ -165,6 +165,7 @@ Only the stock game:
 | `AddonFiles.hx` | reads another addon's files: `new AddonFiles("BDT").read("TIS/TIS.lvl", "TIS_conquest")` |
 | `Pools.hx`, `Regions.hx` | memory sizes for land maps; code that runs when somebody enters a region |
 | `Hooks.hx` | `Hooks.after("custom_ShowHideEra", screen -> ...)` runs your code after one of the game's own functions, `redirect` changes what it is given. `around` gets the whole call: all it is given, what it gives back, and `skip()` to run yours instead. `share` makes yours callable from Lua. The menus and the matches both use it |
+| `FallNet.hx` | `FallNet.start()` in `postLoad`: for maps where a player can fall off and never land. A fall longer than any real drop is a death |
 | `Call.hx`, `LuaValues.hx`, `Log.hx` | what `Hooks.around` gives you; `Log.print(text)` |
 | `Match.hx` | for a script that runs in every match: a match does not guess which map it is on (a sound bank or loading screen says nothing sure; see `ScriptMod.patchMission`); `Match.whenUnitsLoaded(() -> ...)` runs once in each, when the first team gets a unit class; `Match.wasRead(Sides.rep, Rep.rep_inf_ep3_rifleman)` says whether the mission read it |
 | `ScriptMod.hx` | a mod that is a script run in every match (no maps), from `user_script_N.lvl`; see below |
