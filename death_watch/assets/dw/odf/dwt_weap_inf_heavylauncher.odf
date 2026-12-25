@@ -23,6 +23,8 @@ LandSound = "com_weap_inf_bazooka_mvt_land"
 RollSound = "com_weap_inf_bazooka_mvt_roll"
 SquatSound = "com_weap_inf_bazooka_mvt_squat"
 OrdnanceName = "dwt_weap_inf_heavylauncher_ord"
+// (its parent works with heat: without this a shot takes no round, and it never reloads)
+AmmoPerShot = "1"
 RoundsPerClip = "1"
 ReloadTime = "4.0"
 HeatPerShot = "0.0"

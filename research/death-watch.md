@@ -103,6 +103,9 @@ where the balance was made, was even. The clones' rifles tell bots to fire 3 to 
 none of it: 2.7 hits in a burst for 3.6. With the same three lines in `rep_weap_blasterrifle_B` (the heavy rifle is its child) 3.4 hits, and 0.94 lost for each clone (0.85 to 1.04, 32
 matches). It changes nothing for people. With 520 health for Trooper and Engineer on top: 0.90, not needed. Bots no longer pick the rifle butt either (`AITarget...` 0), as the clones' do not.
 
+**The Heavy's launcher never used a round** until 2026-12-24 (its parent works with heat; `AmmoPerShot` was missing), so a held key fired rockets without end. `lab drill` found it. With a
+rocket every 4 seconds the Heavy goes from 0.60 to 0.34 kills a death, and the armies stay even: 0.94 before, 0.96 after (32 matches of 8 minutes each, all eight maps, error 0.05).
+
 **32 matches are the least for a claim**: single matches run from 0.6 to 1.5, so 12 say nothing. Take the error from match to match, not from the number of deaths.
 **`lab sim -addon` puts the folder into the copy under its own name.** Test builds named `x_DWM` lay unused beside the installed `DWM` for hours. It stops with an error now.
 
@@ -130,7 +133,8 @@ in every frame, so the whole sword is gone meanwhile. They are not from a lift: 
 
 - **The 501st stopped the game on the Temple** as soon as the bots came: the Saboteur's cloak and bombs are the recon clone's (`rep_inf_ep3_recon`), and the 501st has a Clone Assassin in
   that place. An army that borrows a weapon has to read the class that brings it itself. The build's simulated game does not see this; `lab sim` does within half a minute.
-- `bf2 lab sim` on Jabba's Palace stopped one of four copies with BFX's own armies, once with the old CIS and once with CIS Plus. So that is not from Death Watch. Cause unknown.
+- `lab sim` on Jabba's Palace once stopped one of four copies with BFX's own armies. Very likely no freeze: matches there end after 2 to 5 minutes because a team loses every
+  command post, which the lab could not tell apart until 2026-12-24. Eight matches since then: all ended that way, none froze.
 - **Galidraan crashed as the sixth map of a playlist** (the owner's, 2026-12-23): its terrain marks 141 spots for a fourth layer of plants that the map does not have, and the game then uses the one that an
   earlier map left behind (Nal Hutta has four). The build clears those spots now (`terrain` in `bf2/internal/assets`). The map alone never crashed.
 - **Jetpacks were nearly silent** (the owner, 2026-12-23): Vizsla had no jet sound at all and seven troop classes had no `EngineSound`. Every jetpack of the game and BFX sets four values: `EngineSound`
