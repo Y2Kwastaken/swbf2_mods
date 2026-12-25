@@ -159,8 +159,9 @@ class BfxCisPlus {
 			prop("InitialSalvoDelay", 0.3), prop("ShotDelay", 0.3), prop("ReloadTime", 0.2), prop("MaxPressedTime", 0.7),
 			prop("OrdnanceName", "com_weap_melee_ord"), prop("EnergyDrain", 15.0), prop("NEXTCHARGE", 0.5),
 			prop("OrdnanceName", "com_weap_melee_ord_high"), prop("EnergyDrain", 45.0)], "Knife");
+		// (`kylan` is the model of the other droids' SE-9. The HUD draws the model with the tag's name, and the stock `cis_weap_inf_pistol` is only there with Jango Fett)
 		mod.weapon(bx, "cis_weap_inf_bx_pistol", "cis_weap_SE-9_Blaster_Pistol", [
-			prop("GeometryName", "cis_weap_inf_rg4d"), prop("HighResGeometry", "cis_weap_inf_rg4d"), prop("HUDTag", "cis_weap_inf_pistol"), prop("ZoomMin", 2.0), prop("ZoomMax", 4.0), prop("ReloadTime", 1.25)], "RG-4D Blaster Pistol");
+			prop("GeometryName", "cis_weap_inf_rg4d"), prop("HighResGeometry", "cis_weap_inf_rg4d"), prop("HUDTag", "kylan"), prop("ZoomMin", 2.0), prop("ZoomMax", 4.0), prop("ReloadTime", 1.25)], "RG-4D Blaster Pistol");
 
 		mod.shot(bx, "cis_weap_inf_bx_carbine_ord", "cis_weap_inf_carbine_ord", [prop("MaxDamage", 130), prop("DamageFinalDamage", 110)]);
 		mod.weapon(bx, "cis_weap_inf_bx_carbine", "cis_weap_E-5_Blaster_Carbine", [
