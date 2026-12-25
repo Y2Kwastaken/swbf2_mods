@@ -1,0 +1,7 @@
+[WeaponClass]
+ClassParent = "dwt_weap_inf_wrist_grenade"
+
+// For the trooper, whose other movement is the blow with the rifle
+
+[Properties]
+FireAnim = "1"

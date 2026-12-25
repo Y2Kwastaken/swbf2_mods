@@ -191,7 +191,9 @@ are the globals `gSelectedTextColor`, `gUnselectedTextColor`, `gTitleTextColor` 
 - **A team's symbol** is in four places: the era's icon in the menus (a texture the menus have loaded: `assets/menu/textures` of an addon), `SetTeamIcon`
   (a texture, after `SetupTeams`), and one model for the command posts, the spawn screen and the end of the match, which the program finds by
   a fixed name (`com_icon_CIS`, `com_icon_republic`...). The first model loaded under a name wins, so read your own before `ingame.lvl` (`death_watch`).
-- **Floors that flicker** in a copied map are plates that overlap at one height: `addon.separateFloors("rhn_bldg")` moves them apart by a few centimeters.
+- **A copied map that flickers or looks flat**: `addon.bake(map, settings)` (`bf2/internal/bake`, example `death_watch/assets/plaza/plaza.json`). Of surfaces that lie in one plane it keeps one, puts the game's own
+  textures on, works light out ahead and stores it in new meshes, and adds or removes objects. Textures only from stock maps, untouched: recolored ones looked cheap. The bar is stock Coruscant.
+- Points of neighboring models have to be on one grid (`weld`): the game reads them as 65,535 steps across the model's box, and a millimeter apart shows as dots of background.
 - Locals (Wookiees, Gungans...) are a third and fourth team: `LandMission.locals`.
 - A repaint (a side layer that changes a unit) needs the original unit loaded first. The other way around most likely crashes the
   game while loading (BFX's Empire snow units on Fest and Mon Calamari). the build checks the order.
@@ -297,6 +299,7 @@ Seen working in a match for BFX's clone rifle: a new gun given with `WEAPONSECTI
 - **Which movement a second weapon plays**: grenades play `shoot_secondary2` (the overhand throw), and so does any weapon with `FireAnim` 1 or more. `FireAnim` 0, the default
   of a `cannon`, plays `shoot_secondary`. A bank with its own `shoot_secondary2` changes the grenade throw with it (Death Watch threw with a rifle swing). A movement that a
   bank leaves out is the human one. Do not copy the Mod Tools' human movements into a bank with other bones: the bodies bend over backward.
+  Film each class that gets a weapon: the same one was an arm raised, a rifle blow and a pistol swing on three of them.
 - **Firing in the lab**: a copy of `dinput8.dll` whose `GetDeviceState` for the mouse sets button 2 (byte 13) works; `xdotool` clicks do not. The same for the keyboard: key 47 (V) shows the player from behind. `SetClassProperty(class,
   "WEAPONSECTION", n)`, `WeaponName`, `WeaponAmmo`, `WeaponChannel` before each `SpawnCharacter` puts any loaded gun on a class, to try versions side by side.
 - Some values repeat, and all of them count: `WEAPONSECTION`, and `OrdnanceName` / `EnergyDrain` / `NEXTCHARGE` for the charges of a weapon such as BFX's knife
@@ -390,6 +393,8 @@ Lua state.
 
 ## Testing
 
+- **After moving or changing anything in a map, photograph that place up close** (`lab map -plain`, 3 m away) before calling it fixed. A walk over it and the flicker count do not see a floor that
+  shows through a step.
 - **After a crash**, copy the logs before the game starts again, it overwrites them: `swbf2_netfix.log`, `Vanilla_Plus_Menus_lua.log`, and `~/steam-6060.log`, which
   has the address if `PROTON_LOG=1` is in the launch options. The last "This map's code" in the Lua log is the map.
 
@@ -423,6 +428,10 @@ Lua state.
   Neither knows whether a sound is the *right* one, or icons on the spawn screen. `lab/README.md` has a table of what finds what.
 - **After every change to a model, texture or icon: `lab/bin/lab look`** and look at the sheets. `drill`, `look` and `try` list every texture, sound, model and effect that was named but not found.
 - **The game's source** is in `mods/swbf2decomp` (community decomp of the same Steam program, with addresses): search it for a property or a Lua function before experimenting. `research/decomp.md`.
+- **A map**: `lab/bin/lab map` takes pictures of it without bots and marks what flickers.
+- **Baked light is what makes a stock map look good**: Coruscant's buildings carry a color in each point (`VBUF` flags 0x322, material flag 0x200) that multiplies the texture; the Conversion-era maps have none.
+  For meshes of our own: a `modl`'s `INFO` holds the number of its segments (third number; a wrong one hangs the game) and its cost (the last), which counts against a shared budget: over it, props
+  drop to their low version. A `gmod` without `LOWD` is not drawn beyond the near scene; it may name the same model as `LOD0`.
 - **A freeze or crash**: `lab/bin/lab where <swbf2_netfix.log or address>` names the functions.
 - **When the owner names a move, ask or look up its key first**: "roll" is Alt with a direction (`roll left` in `lab try`). The lab has the game's default keys, not the owner's.
 - Judging a color: enlarge the picture (a bacta canister in front of a droid looked like green paint). BFX's own missions have plain names in the lab (`hot1a_con`, not `BFXhot1a_con`).

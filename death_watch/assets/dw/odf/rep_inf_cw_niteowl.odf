@@ -43,7 +43,7 @@ WeaponName = "dwt_weap_inf_pistols"
 WeaponAmmo = "10"
 
 WEAPONSECTION = "2"
-WeaponName = "rep_weap_grenade_B"
+WeaponName = "dwt_weap_inf_wrist_grenade"
 WeaponAmmo = "2"
 WeaponChannel = "1"
 

@@ -2,8 +2,8 @@
 ClassParent = "dwt_weap_wrist_flamethrower"
 
 [Properties]
-MaxRange = "8"
-OptimalRange = "6"
+MaxRange = "13"
+OptimalRange = "9"
 MinRange = "4"
 HeatThreshold = "0.0"
 HeatRecoverRate = "0.0"

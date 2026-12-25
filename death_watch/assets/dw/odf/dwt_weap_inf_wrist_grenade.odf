@@ -1,0 +1,22 @@
+[WeaponClass]
+ClassParent = "dwt_weap_inf_wrist_rocket"
+
+// The thermal detonator, fired from the wrist instead of thrown: the same shot, the same 1.8 seconds between two
+
+[Properties]
+HUDTag = "wok_weap_inf_thermaldetonator"
+OrdnanceName = "rep_weap_grenade_B_ord"
+MinRange = "12"
+OptimalRange = "18"
+MaxRange = "24"
+LockOnRange = "30.0"
+ShotElevate = "0.21"
+ReloadTime = "1.6"
+TargetNeutral = "1"
+TargetVehicle = "1"
+TargetBuilding = "1"
+AITargetPerson = "1"
+AITargetAnimal = "1"
+AITargetDroid = "1"
+AITargetVehicle = "1"
+AITargetBuilding = "1"

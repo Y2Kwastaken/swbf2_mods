@@ -58,7 +58,7 @@ WeaponName = "rep_weap_pistol_A"
 WeaponAmmo = "0"
 
 WEAPONSECTION = "3"
-WeaponName = "rep_weap_grenade_B"
+WeaponName = "dwt_weap_inf_trooper_grenade"
 WeaponAmmo = "3"
 WeaponChannel = "1"
 

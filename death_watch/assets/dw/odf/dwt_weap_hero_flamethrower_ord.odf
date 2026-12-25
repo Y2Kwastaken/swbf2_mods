@@ -1,7 +1,12 @@
 [OrdnanceClass]
 ClassParent = "dwt_weap_wrist_flamethrower_ord"
 
+// Reaches further than the others' flame, not harder: 13 m, in a narrower cone. Its fire flies 12 to 16 m in the effect's half second
+
 [Properties]
+ConeLength = "13"
+ConeAngle = "35"
+PlayEffectOnOwnerAimer = "dwt_sfx_flame_long"
 Damage = "25"
 MaxDamage = "25"
 SmolderDamageRate = "70.0"

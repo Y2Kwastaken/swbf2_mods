@@ -54,7 +54,7 @@ WeaponName = "rep_weap_rocketlauncher"
 WeaponAmmo = "0"
 
 WEAPONSECTION = "3"
-WeaponName = "rep_weap_grenade_B"
+WeaponName = "dwt_weap_inf_wrist_grenade"
 WeaponAmmo = "3"
 WeaponChannel = "1"
 

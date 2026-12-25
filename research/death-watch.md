@@ -46,7 +46,7 @@ Pre Vizsla, before and after, beside Jango:
 | --- | --- | --- | --- |
 | Health | 1,200 | 1,500 | 1,500 |
 | Wrist rockets | 5 | 3 (400) | 3 (650) |
-| Flame | 40 s | 6 s, 1,500 damage in all | 2.4 s, 1,500 damage in all |
+| Flame | 40 s | 6 s, 1,900 damage in all, 13 m far (8 until 2026-12-25) | 2.4 s, 1,500 damage in all |
 | Blade | as Obi-Wan's, swing for swing | the same | none |
 | Speed | 9.0 | 8.2 (Obi-Wan 9.0) | |
 
@@ -154,3 +154,43 @@ in every frame, so the whole sword is gone meanwhile. They are not from a lift: 
 - Sundari exists for Jedi Academy only: Sundari Palace on Mandalore (Alvar007, day, twilight, night) and Sundari Throne Room (Reepray, the one room), both on JKHub. Bringing one over
   means turning its `.bsp` into models, then collision, command posts, bots' paths and light by us. Not tried.
 - Already here and close in looks: Alderaan (white curved walls, teal glass) and Bespin: Cloud City from Conversion Lite.
+
+## The flamethrower, 2026-12-24
+
+The wrist flamethrower made no sound: it named `flame`, which no sound file has. It now uses `flame_on`, as Battlefront Extreme's own do, and does 18 damage a step instead of 12
+(Pre Vizsla's keeps 25). Measured with `lab try` at 4 m: the captain's tank did 518 damage, now 698, and the shot is 5 dB louder. The bot matches in the next section have it.
+
+## The Plaza's new look, 2026-12-24
+
+The owner found the Piazza hard to look at: 13,000 square meters of its blocks lie in one plane with another block and flicker, and nothing on it has light of its own. It is now baked by the build
+(`assets/plaza/plaza.json`): textures from Coruscant, Polis Massa, Utapau and Naboo, sun and shade in the points, Naboo's fountain, benches and lampposts with Death Watch banners. Only the
+picture changed: what stops feet and bullets is TK432's, plus the new objects. `lab map` from 8 places along the plaza: 0.01% flickers; what is left elsewhere is the fine pattern of rocks, bark and
+grass. Bots cope with it: 56 soldiers lost a minute before (40 minutes of matches), 57 after
+(34 minutes). Republic to Death Watch losses went from 1.41 to 1.06 to 1, but single matches differ far more than that, so it says little. The file grew from 10 to 31 MB.
+
+### Trees and banners, 2026-12-25
+
+- The trees were Naboo's own model with other leaves: a picture that is 95% solid instead of 34%, so each clump was a cube. `Props.Classes` now brings Naboo's tree and puts it in the place of the map's copy.
+- The banner's pole ran through the emblem. `Props.Apart` moves both sides of the cloth 13 cm out, in front of the pole. The cloth is the Jedi Temple's carpet (`cor1_bldg_carpet`), darker,
+  with the emblem from the owner's logo picture. The owner wants nothing generated or drawn by an AI: everything on the map comes from the game, from TK432's map, or from that logo.
+
+## More flame, 2026-12-25
+
+The owner: "nerfed it into the ground a little too heavy". A tank did 233 damage a second within 7 m, the Captain's rifle does 900. Now 36 a step (18), burning on 50 a second (30), reach 8 m (7);
+Measured at 4 m, all rounds: Captain 707 to 1,362.
+Pre Vizsla's went to 45 a step (3,135 in all): too much, the owner said, reach instead. Back to 25 (1,935 in all), but 13 m far in a narrower cone (35 degrees), the same damage at 4 and at 12.5 m.
+Its fire is the game's own effect with faster parts (`dwt_sfx_flame_long.fx`), or it would end at 10 m. Bots do use it. 40 minutes of matches each, Republic to Death Watch losses:
+Mustafar 1.10 to 1.06, Nal Hutta 1.14 to 1.22, the Plaza 1.06 to 1.41 before and 1.30 after. Kills a minute with it: Captain 0.46 to 0.83, Heavy 0.36 to 0.91 (Mustafar).
+
+## Grenades from the wrist, 2026-12-25
+
+The grenade is a red glowing shot with a trail, and it was thrown overhand: a hand full of fire. `dwt_weap_inf_wrist_grenade` fires the same shot (650, 1.8 s between two) with the arm raised, like the
+wrist rocket. It is called Wrist Grenade. The Trooper has a version with `FireAnim` 1, `dwt_weap_inf_trooper_grenade`: movement 0 is the blow with the rifle, so the arm is `shoot_secondary2` there, as for the
+Sniper's dart. Nite Owl and Bo-Katan had no such movement and swung a pistol, at the dart and the flame too: their bank (`jango`) now has the Captain's. Republic to Death Watch losses after all of this:
+the Plaza 1.27 to 1.18, Mustafar 1.06 to 1.09.
+
+## A staircase too high, 2026-12-25
+
+`rhn_ruin_interiorstairs6` on the Plaza stood 30 cm above the floor it leads to (its twin on the other side does not), so nobody got onto it from the top. `Move` in `plaza.json` lowers it by 20 cm, as its twin.
+27 cm was wrong and was in the game for an hour: the top step is tilted, and the floor showed through the middle of it. Walking over it and the flicker check found nothing, the owner did. The build now
+stops when a floor shows through another one that looks different (`walked` in `bf2/internal/bake/cross.go`). It found the same in the original at four more stairs, 2 to 4 cm: moved by 2 to 6 cm. Seen with `lab try -at=-112.5,0,-33,-130,-33`: stuck after 3.8 m before, 17 m now.
