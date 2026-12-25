@@ -28,10 +28,10 @@ type addon struct {
 	texts    []lvl.Text1
 	copyFrom []string // folders with files of other mods
 	vehicles map[assets.Vehicle]string
-	floors   []string // classes of floor plates to keep apart
-	later    []string // texts that the missions read themselves
-	script   string   // the name of its script
-	menu     bool     // it has a menuFile
+	baked    map[string]string // the settings file for the look of a copied map, by its path
+	later    []string          // texts that the missions read themselves
+	script   string            // the name of its script
+	menu     bool              // it has a menuFile
 }
 
 type gameMap struct {
@@ -124,7 +124,7 @@ func describe(scripts, script string) (*config, error) {
 	if err != nil {
 		return nil, fmt.Errorf("the project cannot be set up: %w", err)
 	}
-	c, a := &config{}, &addon{vehicles: map[assets.Vehicle]string{}}
+	c, a := &config{}, &addon{vehicles: map[assets.Vehicle]string{}, baked: map[string]string{}}
 	texts := map[string]string{}
 	for _, row := range rows {
 		v := append(row[1:len(row):len(row)], "", "", "", "", "", "")
@@ -242,8 +242,8 @@ func (c *config) row(a *addon, texts map[string]string, kind string, v []string)
 		a.copyFrom = append(a.copyFrom, v[0])
 	case "replace":
 		a.vehicles[assets.Vehicle{Side: v[0], Name: strings.ToLower(v[1])}] = v[2]
-	case "floors":
-		a.floors = append(a.floors, v[0])
+	case "bake":
+		a.baked[slashes(v[0])] = v[1]
 	case "later":
 		a.later = append(a.later, v[0])
 	}

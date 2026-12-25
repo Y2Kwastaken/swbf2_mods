@@ -262,6 +262,12 @@ Vehicle spots in a copied map can get another vehicle, for that side. The missio
 
 `../conversion_lite` works like this; its `Replacements.hx` has the whole table.
 
+A copied map can get the look of a stock one, with textures and objects from the game's own maps and light worked out ahead:
+
+    addon.bake("MNF/MNF.lvl", "assets/plaza/plaza.json");
+
+`../death_watch/assets/plaza/plaza.json` is the example, `../bf2/internal/bake` explains the words in it. It takes half a minute, only when something about it has changed.
+
 ## Kinds of project
 
 The build asks the compiled script what it is (it runs `main` once against a simulated game):

@@ -21,7 +21,7 @@ class DeathWatch {
 		// Death Watch has the place of the CIS in everything the game does for a team. An addon's text only counts on its own maps
 		addon.text("common.sides.cis.name", "Death Watch");
 		DeathWatchArmy.names(addon);
-		for (plates in ["rhn_bldg", "nab2_prop_rail"]) addon.separateFloors(plates); // the Piazza's ground, walls and railings
+		addon.bake(Piazza.map.file, "assets/plaza/plaza.json"); // textures, light and new things for the Piazza
 
 		add(addon, "MNP", "Mandalore: Piazza", "Death Watch has taken the capital, and Pre Vizsla wants all of Mandalore. The Republic is here to stop him.",
 			new DeathWatchMission(Piazza.map, BfxArmies.legion212ObiWan(), DeathWatchArmy.deathWatch()));

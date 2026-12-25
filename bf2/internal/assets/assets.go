@@ -4,7 +4,6 @@
 //   - Textures hold the same picture up to three times: compressed, and again in larger formats for graphics cards from before 2000 that
 //     cannot read that. Only the first stays, as in many textures of the game itself.
 //   - Vehicle spots of a map can name other vehicles than in the original (Addon.replaceVehicle).
-//   - Floor plates that overlap at the same height, and so flicker, are moved apart a little (Addon.separateFloors).
 //   - Terrain without a detail texture gets the game's plain one by name, or the ground can turn black (see terrain).
 //   - Spots for plants of a layer that the map does not define are cleared, or the game crashes there after another map (see terrain).
 //   - Textures that every layer of a file repeats are stored once.
@@ -29,10 +28,8 @@ type Vehicle struct{ Side, Name string }
 type Changes struct {
 	Layers   []string           // only these layers; nil: every layer
 	Vehicles map[Vehicle]string // other vehicles for a map's spots
-	Floors   []string           // classes of floor plates to keep apart, as the starts of their names
 
-	moves  map[string]float64 // what that moves
-	plants byte               // the layers of plants that the file defines, a bit for each
+	plants byte // the layers of plants that the file defines, a bit for each
 }
 
 func compressed(format string) bool { return format == "DXT1" || format == "DXT3" || format == "DXT5" }
@@ -183,9 +180,6 @@ func (c Changes) chunk(p lvl.Chunk) ([]byte, error) {
 	case p.Tag == "tern":
 		b, err = terrain(b, c.plants)
 	}
-	if err == nil && p.Tag == "wrld" && len(c.moves) > 0 {
-		b, err = moved(b, c.moves)
-	}
 	return lvl.Make(p.Tag, b), err
 }
 
@@ -202,7 +196,6 @@ func Trim(source string, file []byte, c Changes) ([]byte, error) {
 	if err != nil {
 		return fail(err)
 	}
-	c.moves = apart(top, c.Floors)
 	wanted := map[uint32]string{}
 	for _, l := range c.Layers {
 		wanted[lvl.FNV(l)] = l

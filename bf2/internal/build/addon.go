@@ -312,7 +312,7 @@ type ownFile struct {
 
 // copyFiles puts in the files of other mods, with only what the missions read. It gives the names of the units and weapons in them.
 func (j *job) copyFiles(a *addon, own ownFiles, data string) (lvl.Texts, error) {
-	var before, after int
+	var before, after, looks int
 	known := map[uint32]bool{}
 	for _, source := range slices.Sorted(maps.Keys(own)) {
 		f := own[source]
@@ -332,9 +332,13 @@ func (j *job) copyFiles(a *addon, own ownFiles, data string) (lvl.Texts, error) 
 				c.Layers = slices.Sorted(maps.Keys(f.layers))
 			}
 			if kind != "side" {
-				c.Vehicles, c.Floors = a.vehicles, a.floors
+				c.Vehicles = a.vehicles
 			}
 			b, err = assets.Trim(source, b, c)
+			if look := a.baked[slashes(path)]; err == nil && look != "" {
+				looks++
+				b, err = j.bake(b, look)
+			}
 		}
 		if err != nil {
 			return nil, err
@@ -354,6 +358,9 @@ func (j *job) copyFiles(a *addon, own ownFiles, data string) (lvl.Texts, error) 
 		if err := save(filepath.Join(data, filepath.FromSlash(path)), b); err != nil {
 			return nil, err
 		}
+	}
+	if looks < len(a.baked) {
+		return nil, fmt.Errorf("a map to bake is not one that a mission reads: %s", strings.Join(slices.Sorted(maps.Keys(a.baked)), ", "))
 	}
 	if len(own) > 0 {
 		j.say("copied %d files, %.0f MB of %.0f MB", len(own), float64(after)/1e6, float64(before)/1e6)

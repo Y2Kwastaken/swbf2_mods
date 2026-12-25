@@ -12,6 +12,7 @@ The program behind the Taskfile: it builds the mods, makes the releases, holds t
 | `lvl` | `.lvl` files: chunks, names as numbers (`FNV`), finding a file whatever its case, tables of text (`core.lvl`) |
 | `luac` | compiled Lua 5.0 scripts: reading, small changes (the names a call is given, one more file read), and the two listings |
 | `classes` | units, guns and shots of side files |
+| `bake` | gives a copied map the look of a stock one: the game's textures, baked light, objects from other maps, no surfaces that flicker |
 | `msh`, `assets`, `hud` | models and animations; copying files of other mods without what is not used; the smaller HUDs |
 | `install`, `installcmd` | the install rules (see `../modpack/README.md`), and their command line. `cmd/helper` is only these two, and goes into the installers |
 | `release` | the installers, patches and zips; `all.go` is `go-task release` |

@@ -20,7 +20,7 @@ class Addon {
 	final maps:Array<AddonMap> = [];
 	final texts:Array<{key:String, text:String}> = [];
 	final later:Array<String> = [];
-	final floors:Array<String> = [];
+	final baked:Array<{file:String, look:String}> = [];
 	final replaced:Array<{side:String, vehicle:String, by:String}> = [];
 
 	/** `folder` is the addon's name in GameData/addon. Folders load in alphabetical order:
@@ -57,9 +57,9 @@ class Addon {
 	public function replaceVehicle(side:Faction, vehicle:String, by:String):Void
 		replaced.push({side: side, vehicle: vehicle, by: by});
 
-	/** Floor plates that overlap at the same height flicker where they do. In copied maps the build moves objects of these classes
-		(`start` is how their names start) up or down by a few centimeters where that happens. **/
-	public function separateFloors(start:String):Void floors.push(start);
+	/** Gives a copied map (`file` as the mission reads it, such as "MNF/MNF.lvl") the look of a stock one: the game's textures, light worked
+		out ahead, objects from the game's maps, and no surfaces that flicker. `look` is a settings file of the project; see bf2/internal/bake. **/
+	public function bake(file:String, look:String):Void baked.push({file: file, look: look});
 
 	/** The game's own text for this key is not put in the addon's text, so a mission can read
 		another one first. **/
@@ -109,8 +109,8 @@ class Addon {
 			tell("text", t.key, t.text);
 		for (r in replaced)
 			tell("replace", r.side, r.vehicle, r.by);
-		for (start in floors)
-			tell("floors", start);
+		for (b in baked)
+			tell("bake", b.file, b.look);
 		for (key in later)
 			tell("later", key);
 	}
