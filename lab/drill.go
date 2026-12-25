@@ -1,6 +1,6 @@
 //go:build linux
 
-package lab
+package main
 
 import (
 	"errors"
@@ -10,14 +10,15 @@ import (
 	"math"
 	"slices"
 	"strings"
-	"sync"
 	"text/tabwriter"
 	"time"
 )
 
-// What every unit does in a drill. After each gadget it tries to shoot at once: a gadget that blocks the gun for long shows there.
-const drillSteps = "wait 300ms, fire empty 9s, ready 45s, " + drillGadget + drillGadget + drillGadget +
+// What every unit does in a drill: it shoots at an enemy who stands still (close up too, for blades), then it moves. The look from outside
+// makes the game draw its body, which is when it asks for the textures. After each gadget it tries to shoot at once: a gadget that blocks the gun for long shows there.
+const drillSteps = "see front, wait 200ms, see off, target 6, aim, fire empty 9s, ready 45s, " + drillGadget + drillGadget + drillGadget +
 	"switch, wait 600ms, fire empty 2s, ready 45s, switch, wait 600ms, " +
+	"target 2, aim, fire empty 2s, ready 45s, target 0, " +
 	"turn 180, forward 700ms, back 700ms, forward sprint 1s, wait 500ms, roll left, roll right, wait 500ms, jump, wait 1s, jetpack 1500ms, wait 2s"
 
 // (the gun is emptied while the gadget still cools down: some do not load again then)
@@ -39,6 +40,8 @@ type use struct {
 	free       int     // shots that took no round and no heat
 	dry        float64 // the longest time the main weapon stood empty after its use, without loading
 	loud       float64
+	melee      bool
+	hit        *harm // what it did to the target; nil: nothing
 }
 
 type moving struct {
@@ -79,23 +82,8 @@ func (l Lab) drill(args []string) error {
 	if len(o.units) == 0 {
 		o.units = []tryUnit{{"all", steps}}
 	}
-	dll, err := helperDLL()
-	if err != nil {
-		return err
-	}
 	began := time.Now()
-	trials, errs := make([]trial, *copies), make([]error, *copies)
-	var all sync.WaitGroup
-	for i := range *copies {
-		all.Add(1)
-		go func() {
-			defer all.Done()
-			c, p := l, o
-			c.Folder, p.share, p.shares = fmt.Sprintf("%s_try%d", l.Folder, i+1), i, *copies
-			trials[i], errs[i] = c.perform(p, dll, *fresh)
-		}()
-	}
-	all.Wait()
+	trials, problems := l.shared(o, *copies, *fresh)
 	var uses []use
 	var moves []moving
 	for _, t := range trials {
@@ -113,8 +101,13 @@ func (l Lab) drill(args []string) error {
 	for _, line := range found {
 		fmt.Fprintln(l.Out, "  "+line)
 	}
-	fmt.Fprintln(l.Out, "\nNot looked at: how it looks (lab try takes pictures), whether a sound is the right one, damage, and how bots use it (lab sim).")
-	return errors.Join(errs...)
+	var missed []lost
+	for _, t := range trials {
+		missed = append(missed, t.lost...)
+	}
+	reportLost(l.Out, "", missed, len(o.addons) > 0)
+	fmt.Fprintln(l.Out, "\nNot looked at: how it looks (lab try takes pictures), whether a sound is the right one, damage from far away and of what is thrown, and how bots use it (lab sim).")
+	return problems
 }
 
 // measure finds out what each weapon did, and how the unit moves.
@@ -127,7 +120,7 @@ func (u unitTrial) measure(heard sound) ([]use, moving) {
 	var order []string
 	get := func(g *gun) *use {
 		if byName[g.name] == nil {
-			byName[g.name] = &use{unit: u.class, name: g.name, slot: g.slot, size: g.size, clips: g.clips, first: -1, every: -1, loud: silent}
+			byName[g.name] = &use{unit: u.class, name: g.name, slot: g.slot, size: g.size, clips: g.clips, melee: g.melee, first: -1, every: -1, loud: silent}
 			order = append(order, g.name)
 		}
 		return byName[g.name]
@@ -256,8 +249,13 @@ func (u unitTrial) measure(heard sound) ([]use, moving) {
 		}
 	}
 	var uses []use
+	harms := u.harms()
 	for _, name := range order {
-		uses = append(uses, *byName[name])
+		w := byName[name]
+		if i := slices.IndexFunc(harms, func(h *harm) bool { return h.weapon == name }); i >= 0 {
+			w.hit = harms[i]
+		}
+		uses = append(uses, *w)
 	}
 	return uses, m
 }
@@ -270,6 +268,15 @@ func median(v []float64) float64 {
 	return v[len(v)/2]
 }
 
+// usual is the health that half of the units have at most: how much a weapon has to take away to kill.
+func usual(moves []moving) float64 {
+	var all []float64
+	for _, m := range moves {
+		all = append(all, m.health)
+	}
+	return median(all)
+}
+
 // flies is whether the unit has a jetpack: a Jedi jumps twice as high too, but makes no noise with it.
 func (m moving) flies() bool {
 	return m.jet > m.jump+1.5 && !strings.Contains(m.unit, "_hero_")
@@ -279,7 +286,16 @@ func (m moving) flies() bool {
 func judge(uses []use, moves []moving) []string {
 	var found []string
 	say := func(unit, format string, a ...any) { found = append(found, unit+": "+fmt.Sprintf(format, a...)) }
-	var loud, jets []float64
+	var loud, jets, kills []float64
+	health := usual(moves)
+	gun := func(w use) bool { return w.slot == 0 && w.size > 1 && !w.melee }
+	for _, w := range uses {
+		if gun(w) && w.hit != nil {
+			if s := w.hit.kills(health); s > 0 {
+				kills = append(kills, s)
+			}
+		}
+	}
 	for _, w := range uses {
 		if w.loud > silent {
 			loud = append(loud, w.loud)
@@ -294,7 +310,17 @@ func judge(uses []use, moves []moving) []string {
 		}
 	}
 	for _, w := range uses {
-		if w.free > 2 && w.shots == 0 && w.size > 0 {
+		if gun(w) && w.shots > 3 && w.hit == nil {
+			say(w.unit, "%s: %d shots, and none hurt an enemy 6 m away", w.name, w.shots)
+		}
+		if gun(w) && w.hit != nil && len(kills) > 4 {
+			if s, others := w.hit.kills(health), median(kills); s < 0 {
+				say(w.unit, "%s never does the %.0f damage that kills a usual unit", w.name, health)
+			} else if s > 0 && s < others/3 || s == 0 && w.every > 0 && w.every < 0.7 || s > others*3 { // (a sniper kills with one shot, but slowly)
+				say(w.unit, "%s kills a unit of %.0f health in %.1f s, the others' main weapons in %.1f", w.name, health, s, others)
+			}
+		}
+		if w.free > 2 && !strings.Contains(w.name, "sabre_throw") && w.shots == 0 && w.size > 0 {
 			say(w.unit, "%s shoots without using a round or getting hot (%d times)", w.name, w.free)
 		}
 		if w.dry > 2 {
@@ -305,7 +331,7 @@ func judge(uses []use, moves []moving) []string {
 		} else if w.reload > 8 {
 			say(w.unit, "%s takes %.1f s until it can be used again", w.name, w.reload)
 		}
-		if w.blocked {
+		if w.blocked && w.blocks > 1 { // (less: the main weapon was empty right away)
 			say(w.unit, "no shot from another weapon for %.1f s after %s", w.blocks, w.name)
 		} else if w.blocks > 2.2 {
 			say(w.unit, "the next shot comes only %.1f s after %s", w.blocks, w.name)
@@ -343,13 +369,18 @@ func table(w io.Writer, uses []use, moves []moving) {
 		}
 		return fmt.Sprintf("%.2f", v)
 	}
-	fmt.Fprint(t, "\nunit\tweapon\tclip\tshots\tfirst after s\ts between\treload s\tblocks s\tdB\t\n")
+	fmt.Fprint(t, "\nunit\tweapon\tclip\tshots\tfirst after s\ts between\treload s\tblocks s\tdB\ta hit\tkills in s\t\n")
+	health := usual(moves)
 	for _, u := range uses {
 		size := fmt.Sprint(u.size)
 		if u.size <= 0 || u.size == math.MaxInt32 {
 			size = "-"
 		}
-		fmt.Fprintf(t, "%s\t%s\t%s\t%d\t%s\t%s\t%s\t%s\t%.0f\t\n", u.unit, u.name, size, u.shots, number(u.first), number(u.every), number(u.reload), number(u.blocks), u.loud)
+		each, kills := "-", "-"
+		if u.hit != nil {
+			each, kills = fmt.Sprintf("%.0f", median(u.hit.each)), number(u.hit.kills(health))
+		}
+		fmt.Fprintf(t, "%s\t%s\t%s\t%d\t%s\t%s\t%s\t%s\t%.0f\t%s\t%s\t\n", u.unit, u.name, size, u.shots, number(u.first), number(u.every), number(u.reload), number(u.blocks), u.loud, each, kills)
 	}
 	fmt.Fprint(t, "\nunit\thealth\tm/s\tsprint\troll\tjump m\tjet m\tjet dB\t\n")
 	for _, m := range moves {

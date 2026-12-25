@@ -1,4 +1,4 @@
-/* The dsound.dll of the lab's copies of the game (bf2 lab sim, try and drill). Never for the installed game.
+/* The dsound.dll of the lab's copies of the game (lab sim, try and drill). Never for the installed game.
  *
  * lab.c: the clock. The program (BattlefrontII.exe) keeps time with QueryPerformanceCounter, GetTickCount, timeGetTime and Sleep. Those four are
  * replaced in its import table by a clock that moves one step per picture shown, so a match runs as fast as the processor can work it out, while every
@@ -10,6 +10,7 @@
  * BF2_SIM_DRAW   1: draw all the same
  * BF2_LAB_PLAYER 1: player.c
  * BF2_LAB_SOUND  1: sound.c
+ * BF2_LAB_MISSING 1: missing.c
  */
 #include "lab.h"
 
@@ -84,6 +85,7 @@ static HRESULT WINAPI no_clear(void *d, DWORD a, const void *b, DWORD c, DWORD e
 static HRESULT WINAPI sim_present(void *d, const void *a, const void *b, void *c, const void *e)
 {
 	static unsigned n;
+	stopped_frame();
 	HRESULT h = 0;
 	if (player) player_frame(d, step_us / 1000);
 	sound_frame(step_us / 1000, player && player_records());
@@ -173,6 +175,8 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved)
 	import("WINMM.dll", "timeGetTime", sim_ticks);
 	real_create9 = import("d3d9.dll", "Direct3DCreate9", sim_create9);
 	sound_start();
+	if (setting("BF2_LAB_MISSING", 0)) missing_start();
+	stopped_start();
 	if (player) player_start();
 	return TRUE;
 }

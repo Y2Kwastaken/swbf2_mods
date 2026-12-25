@@ -1,4 +1,4 @@
-package lab
+package main
 
 import (
 	"fmt"
@@ -23,7 +23,10 @@ const stepsHelp = `Steps, with commas between them:
   roll left, jump forward sprint                                     runs that way, does it, and goes on (alone: on the spot)
   jetpack 2s                                                         jumps, and holds the key for so long
   turn 90, look 20                                                   degrees to the right, degrees up
+  see front (side, back; or an angle: see 45)                        the camera looks at the unit from there; "see off" ends it
+  picture                                                            takes one
   ready                                                              waits until every weapon can be used again ("ready 60s": at most so long; 40 without)
+  target 6, aim                                                      an enemy stands still 6 meters away ("target 0": gone); the player looks at it. Shows the damage
   wait 1s`
 
 // Step is one thing the player does, as it was asked for, with the ops for dll/player.c.
@@ -83,6 +86,38 @@ func parseStep(words []string) ([]string, error) {
 			return []string{fmt.Sprintf("T %g 0", angle)}, nil
 		}
 		return []string{fmt.Sprintf("T 0 %g", angle)}, nil
+	}
+	if first == "aim" && len(words) == 1 {
+		return []string{"A"}, nil
+	}
+	if first == "target" {
+		if len(words) != 2 {
+			return nil, fmt.Errorf("it needs a distance: target 6")
+		}
+		away, err := strconv.ParseFloat(words[1], 64)
+		if err != nil {
+			return nil, err
+		}
+		return []string{fmt.Sprintf("D %g", away), hold(600 * time.Millisecond)}, nil
+	}
+	if first == "picture" && len(words) == 1 {
+		return []string{"P"}, nil
+	}
+	if first == "see" {
+		if len(words) != 2 {
+			return nil, fmt.Errorf("it needs a side: see front")
+		}
+		if words[1] == "off" {
+			return []string{"C 0 0 0", hold(gap)}, nil
+		}
+		angle, known := map[string]float64{"front": 0, "side": 90, "back": 180}[words[1]]
+		if !known {
+			var err error
+			if angle, err = strconv.ParseFloat(words[1], 64); err != nil {
+				return nil, err
+			}
+		}
+		return []string{fmt.Sprintf("C %g -0.1 2.6", angle), hold(gap)}, nil
 	}
 	for i, w := range words {
 		n, isNumber := strings.CutPrefix(w, "x")

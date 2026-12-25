@@ -24,7 +24,8 @@ what is only likely says so. The game is the Steam/GOG PC version with the unoff
 | `bfx_cis_plus` | `user_script_N.lvl`, BFX's `mission.lvl` | BFX's CIS rebalanced, two new BX droids with their own models (played) |
 | `last_stand` | `user_script_N.lvl` | a team is not beaten while a human on it is alive (see *How a match is lost*) |
 | `death_watch` | `DWM` | Death Watch against the Republic on eight maps, with its own units, voices and sounds, all built from sources; not in the pack (played) |
-| `research/` | | `bfx-cis.md`: BFX's droids, its line-ups and where the armies stand; `guns-and-units.md`: what a unit and a gun are made of; `bots-and-weapons.md`: how bots choose a weapon; `battlefront-exe-soldiers.md`: keys, slots and memory pools in the program |
+| `lab` | | the real game off screen, a Go program of its own for any mod: `drill`, `look`, `try`, `sim`, `play`, `where`; its `README.md` says which finds what |
+| `research/` | | `bfx-cis.md`: BFX's droids, its line-ups and where the armies stand; `guns-and-units.md`: what a unit and a gun are made of; `bots-and-weapons.md`: how bots choose a weapon; `battlefront-exe-soldiers.md`: keys, slots and memory pools in the program; `decomp.md`: the community's source of the game |
 | `dt_bfx_addon` | `BDX` | BFX eras on 13 Dark Times II maps (`BDT`) |
 | `vanilla_plus_menus` | `custom_gc_N.lvl`, `dinput8.dll` | menus |
 | `netfix` | `dsound.dll` | online fixes |
@@ -320,7 +321,7 @@ Seen in the game: BX Commando and BX Captain (`ScriptMod.pack`, `newUnit`, `patc
 - `SetClassProperty(unit, "WeaponName", ...)` with a name that is not loaded freezes the game.
 - **To feel like BFX, copy more than the damage.** All of its guns have `StandStillSpread` 0.2, `StandMoveSpread` 0.4, `CrouchMoveSpread` 0.2 (stock-like guns have 0), and its rocket
   launchers have `AITargetPerson` 0, so its bots do not fire rockets at soldiers.
-- **Balance is measured with bots, not guessed**: `bf2/bin/bf2 lab sim -addon <mod>/build/addon/XXX -minutes 10 -out before.json <mission>` plays 40 minutes of bots in about 40 seconds and says
+- **Balance is measured with bots, not guessed**: `lab/bin/lab sim -addon <mod>/build/addon/XXX -minutes 10 -out before.json <mission>` plays 40 minutes of bots in about 40 seconds and says
   who wins, how good each class is and what it does with each weapon; `-compare before.json` after a change, `-h` for the options (`bf2/README.md`). It plays four copies, half of them with the command posts swapped. **The side without the human wins about 1.4 to 1**, so play half of
   them with the player in the other team (`SelectCharacterTeam`) and add both up. `research/death-watch.md` has how it went.
 - **Bots ignore flamethrowers, wrist rockets and the like** unless their score beats the rifle's: `research/bots-and-weapons.md` says how they choose, and the harmless trick that makes them.
@@ -404,22 +405,25 @@ Lua state.
   Accept the profile first (`_accept` on `ifs_login`), then click tabs (`_tab_options`, `_tab_vpm`): a page opened before the profile is loaded gives errors
   that no player sees. The game's Career page logs an error each frame by itself, also without our mods. Compare that log between two builds. Fade-in times of text are random
   in a match, and so are bots' names.
-- **The real game, off screen**: `bf2/bin/bf2 lab setup` makes a throwaway copy of the installed game in `build/lab` with its own Wine folder, no network and no
-  Steam. `bf2 lab play pol1a_con CRAXa_con` plays missions one after another in one run and takes a picture of each, about 17 seconds a map. Play a
+- **The real game, off screen**: `lab/bin/lab setup` makes a throwaway copy of the installed game in `build/lab` with its own Wine folder, no network and no
+  Steam. `lab/bin/lab play pol1a_con CRAXa_con` plays missions one after another in one run and takes a picture of each, about 17 seconds a map. Play a
   map alone *and* after others: that shows what an earlier map does to a later one. Use it before calling something fixed: a guess was once released as
   a fix without it. It puts the player into the match as every class of both teams for a moment,
   heroes too, and logs each ("LAB: team 1 cis_inf_rifleman health 450"). To try a build: `bf2 pack install --game build/lab/GameData`. **Never `cp` over a
   file there**: the copy is made of hard links, so that writes into the real game (`cp --remove-destination` is safe). `BF2_LAB=<folder>` is another copy:
   six play at once on this PC. For online play somebody has to play.
-- **Matches of bots at 60 times the speed**: `bf2 lab sim`, see *New units* and `bf2/README.md`. For balance, bots and freezes; not for looks.
-- **How the lab works** (`bf2/internal/lab/`): `run.sh` starts the game with Proton's own Wine inside `gamescope --backend headless` (the graphics card
+- **Matches of bots at 60 times the speed**: `lab/bin/lab sim`, see *New units* and `lab/README.md`. For balance, bots and freezes; not for looks.
+- **How the lab works** (`lab/`): `run.sh` starts the game with Proton's own Wine inside `gamescope --backend headless` (the graphics card
   draws every frame, no window opens), in `unshare` spaces of its own: no network, its own `/tmp`, and all its processes end with it. `SteamAppId=6060` with no
   Steam there makes it start offline. `lab.go` puts two scripts into free slots of the 1.3 patch: `menu.lua` (`custom_gc_N`) starts the mission,
   `play.lua` (`user_script_N`) spawns the player as each class and quits to the menus for the next one. They `print` "LAB: shown" and "LAB: done"; `dinput8.dll` of
   Vanilla Plus Menus writes that to `Vanilla_Plus_Menus_lua.log`, `lab.go` waits for it there and then calls `gamescopectl screenshot`.
-- **After every change to a unit, gun, sound or movement: `bf2 lab drill -addon <mod>/build/addon/XXX <mission>`** (half a minute, all units). It finds 15-second reloads, a gadget that
-  keeps the gun from loading, endless clips, silent jetpacks and guns. Then `bf2 lab try` with the moves that changed, and **look at the strip of pictures**; `-against <older build>` shows both.
-  Neither knows whether a sound is the *right* one, or icons on the spawn screen. `bf2/README.md` has both.
+- **After every change to a unit, gun, sound or movement: `lab/bin/lab drill -addon <mod>/build/addon/XXX <mission>`** (half a minute, all units). It finds 15-second reloads, a gadget that
+  keeps the gun from loading, endless clips, silent jetpacks and guns, guns that kill far too fast or slowly. Then `lab/bin/lab try` with the moves that changed, and **look at the strip of pictures**; `-against <older build>` shows both.
+  Neither knows whether a sound is the *right* one, or icons on the spawn screen. `lab/README.md` has a table of what finds what.
+- **After every change to a model, texture or icon: `lab/bin/lab look`** and look at the sheets. `drill`, `look` and `try` list every texture, sound, model and effect that was named but not found.
+- **The game's source** is in `mods/swbf2decomp` (community decomp of the same Steam program, with addresses): search it for a property or a Lua function before experimenting. `research/decomp.md`.
+- **A freeze or crash**: `lab/bin/lab where <swbf2_netfix.log or address>` names the functions.
 - **When the owner names a move, ask or look up its key first**: "roll" is Alt with a direction (`roll left` in `lab try`). The lab has the game's default keys, not the owner's.
 - Judging a color: enlarge the picture (a bacta canister in front of a droid looked like green paint). BFX's own missions have plain names in the lab (`hot1a_con`, not `BFXhot1a_con`).
 - **An endless clip**: a weapon whose parent uses heat (`com_weap_rocketlauncher`) takes no round for a shot, even with `RoundsPerClip`. It needs `AmmoPerShot = "1"` too.

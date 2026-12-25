@@ -95,7 +95,7 @@ If it ever needs more: a better sidearm for the Engineer Droid, then the Shadow 
 
 ### CIS Plus against BFX's own CIS in bots' matches (2026-12-23)
 
-`bf2 lab sim`, all 18 Clone Wars maps, 16 minutes each and version (Jabba's Palace 12 to 13, one copy of four stopped each time, in both versions). Only to know, nothing was changed.
+`lab sim`, all 18 Clone Wars maps, 16 minutes each and version (Jabba's Palace 12 to 13, one copy of four stopped each time, in both versions: very likely a team that lost every command post, see `death-watch.md`). Only to know, nothing was changed.
 
 | | BFX's CIS | CIS Plus |
 | --- | --- | --- |

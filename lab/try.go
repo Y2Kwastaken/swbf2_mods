@@ -1,6 +1,6 @@
 //go:build linux
 
-package lab
+package main
 
 import (
 	_ "embed"
@@ -26,6 +26,7 @@ type tryOptions struct {
 	addons        pairs
 	against       string
 	bots, first   bool
+	draws         bool // although there is no time between pictures
 	quiet, safe   bool
 	fps           int
 	every         time.Duration
@@ -46,6 +47,7 @@ type trial struct {
 	name  string // of the build
 	units []unitTrial
 	sound sound
+	lost  []lost // looked for and not found
 }
 
 type unitTrial struct {
@@ -103,6 +105,9 @@ func (l Lab) try(args []string) error {
 			u.report(l.Out, t.name, t.sound)
 		}
 	}
+	for _, t := range trials {
+		reportLost(l.Out, t.name, t.lost, len(o.addons) > 0)
+	}
 	return l.strips(o, trials)
 }
 
@@ -153,6 +158,7 @@ func (l Lab) perform(o tryOptions, dll []byte, fresh bool) (trial, error) {
 	os.RemoveAll(l.data("lab_pictures"))
 	os.Remove(l.data("lab_trace.txt"))
 	os.Remove(l.data("lab_sound.raw"))
+	os.Remove(l.data("lab_missing.txt"))
 	var config strings.Builder
 	before := "-H 300"
 	if !o.first {
@@ -172,10 +178,10 @@ func (l Lab) perform(o tryOptions, dll []byte, fresh bool) (trial, error) {
 		hears = "0"
 	}
 	draws, size := "1", []string{"LAB_W=1280", "LAB_H=720"}
-	if o.every <= 0 {
+	if o.every <= 0 && !o.draws {
 		draws, size = "0", []string{"LAB_W=640", "LAB_H=480"}
 	}
-	r, err := l.start(config.String()+tryScript, o.mission, append(size, "BF2_LAB_PLAYER=1", "BF2_LAB_SOUND="+hears, "BF2_SIM_DRAW="+draws, fmt.Sprintf("BF2_SIM_STEP=%g", 1000/float64(o.fps)),
+	r, err := l.start(config.String()+tryScript, o.mission, append(size, "BF2_LAB_PLAYER=1", "BF2_LAB_MISSING=1", "BF2_LAB_SOUND="+hears, "BF2_SIM_DRAW="+draws, fmt.Sprintf("BF2_SIM_STEP=%g", 1000/float64(o.fps)),
 		fmt.Sprintf("BF2_LAB_PICTURE_MS=%d", o.every.Milliseconds()), fmt.Sprintf("BF2_LAB_PICTURE_W=%d", o.width), fmt.Sprintf("BF2_LAB_PICTURE_H=%d", o.height))...)
 	if err != nil {
 		return t, err
@@ -195,6 +201,7 @@ func (l Lab) perform(o tryOptions, dll []byte, fresh bool) (trial, error) {
 	if parseErr != nil {
 		return t, errors.Join(err, parseErr)
 	}
+	t.lost = readLost(l.data("lab_missing.txt"), l.data("addon"), o.addons)
 	t.sound = readSound(l.data("lab_sound.raw"), soundStart)
 	_, after, _ := strings.Cut(log, "LAB: unit ")
 	parts := strings.Split(after, "LAB: unit ")
@@ -241,11 +248,11 @@ func (l Lab) finish(r *running) (string, error) {
 		case strings.Contains(string(b), "LAB: done"):
 			return string(b), nil
 		case isDone(r.ended):
-			return string(b), fmt.Errorf("the game closed: %s", r.output)
+			return string(b), fmt.Errorf("the game closed%s: %s%s", lastUnit(string(b)), r.output, l.stopped())
 		case r.stop.Err() != nil:
 			return string(b), errors.New("stopped")
 		case time.Since(moved) > patience:
-			return string(b), fmt.Errorf("the game stands still%s: %s and %s", lastUnit(string(b)), r.output, r.log)
+			return string(b), fmt.Errorf("the game stands still%s: %s and %s%s", lastUnit(string(b)), r.output, r.log, l.stopped())
 		}
 	}
 }
@@ -362,6 +369,9 @@ func (u unitTrial) report(w io.Writer, build string, heard sound) {
 			}
 		}
 		fmt.Fprintln(w)
+	}
+	for _, h := range u.harms() {
+		fmt.Fprintf(w, "  %s: %.0f damage in %d hits, the first of %.0f\n", h.weapon, h.total, len(h.times), h.each[0])
 	}
 }
 

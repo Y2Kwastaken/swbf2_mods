@@ -1,8 +1,9 @@
-package lab
+package main
 
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -34,6 +35,14 @@ type moment struct {
 	guns    []gun
 }
 
+// hit is what is left of the target after something hit it.
+type hit struct {
+	ms     float64
+	op     int
+	weapon string // "": it has just been put there
+	left   float64
+}
+
 type shot struct {
 	ms     float64
 	op, no int
@@ -43,6 +52,7 @@ type shot struct {
 type tried struct {
 	moments  []moment
 	pictures []shot
+	hits     []hit
 }
 
 // The states of a weapon in the program (weapon + 0xb0).
@@ -84,6 +94,12 @@ func parseTrace(text string) (units []tried, soundStart float64, err error) {
 			u.pictures = append(u.pictures, shot{number(f[1]), op, no})
 			continue
 		}
+		if f[0] == "H" {
+			if len(f) > 5 {
+				u.hits = append(u.hits, hit{number(f[1]), op, f[4], number(f[5])})
+			}
+			continue
+		}
 		m := moment{ms: number(f[1]), op: op, dead: f[4] == "dead"}
 		if !m.dead {
 			if len(f) < 9 {
@@ -113,6 +129,44 @@ func (m moment) gun(slot int) *gun {
 		}
 	}
 	return nil
+}
+
+// harm is what a weapon did to the target: the damage, how often, and when.
+type harm struct {
+	weapon string
+	total  float64
+	times  []float64 // ms
+	each   []float64
+}
+
+func (t tried) harms() (all []*harm) {
+	left := 0.0
+	for _, h := range t.hits {
+		lost := left - h.left
+		left = h.left
+		if h.weapon == "" || lost <= 0 {
+			continue
+		}
+		i := slices.IndexFunc(all, func(o *harm) bool { return o.weapon == h.weapon })
+		if i < 0 {
+			i = len(all)
+			all = append(all, &harm{weapon: h.weapon})
+		}
+		all[i].total += lost
+		all[i].times, all[i].each = append(all[i].times, h.ms), append(all[i].each, lost)
+	}
+	return all
+}
+
+// kills is how long after its first hit it had done so much damage; -1 if it never did.
+func (h harm) kills(health float64) float64 {
+	sum := 0.0
+	for i, d := range h.each {
+		if sum += d; sum >= health {
+			return (h.times[i] - h.times[0]) / 1000
+		}
+	}
+	return -1
 }
 
 // free is a shot that took nothing: the weapon has fired, and nothing got less.

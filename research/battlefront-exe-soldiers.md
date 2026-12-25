@@ -53,7 +53,7 @@ gives nothing when full. A soldier's sword then has a combo without states, and 
 
 ## A soldier in memory
 
-Used by `bf2 lab try` and `lab drill` (`bf2/internal/lab/dll/player.c`). Steam program, base 0x400000. Seen to fit in every unit of the drills.
+Used by `lab try` and `lab drill` (`lab/dll/player.c`). Steam program, base 0x400000. Seen to fit in every unit of the drills.
 
 | Where | What |
 | --- | --- |

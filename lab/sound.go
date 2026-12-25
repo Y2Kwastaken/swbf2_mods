@@ -1,4 +1,4 @@
-package lab
+package main
 
 import (
 	"encoding/binary"

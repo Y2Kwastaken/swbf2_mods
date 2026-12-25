@@ -1,6 +1,6 @@
 //go:build linux
 
-package lab
+package main
 
 import (
 	"os"
@@ -41,13 +41,13 @@ func TestSteps(t *testing.T) {
 	}
 }
 
-const line = "F\t%\t1\t0\t1\t2\t3\t90\t400\t"
+const frameLine = "F\t%\t1\t0\t1\t2\t3\t90\t400\t"
 
 func moments(t *testing.T, guns ...string) []moment {
 	t.Helper()
 	text := "S\t100\n"
 	for i, g := range guns {
-		text += strings.Replace(line, "%", string(rune('1'+i))+"00", 1) + g + "\n"
+		text += strings.Replace(frameLine, "%", string(rune('1'+i))+"00", 1) + g + "\n"
 	}
 	units, start, err := parseTrace(text + "F\t9") // (and half a line)
 	if err != nil || len(units) != 1 || start != 100 {
@@ -80,16 +80,55 @@ func TestShots(t *testing.T) {
 	}
 }
 
+// hurt kills 300 health in so many seconds.
+func hurt(seconds float64) *harm {
+	return &harm{times: []float64{0, seconds * 500, seconds * 1000}, each: []float64{100, 100, 100}}
+}
+
+func TestHarms(t *testing.T) {
+	u := tried{hits: []hit{{left: 1000}, {ms: 100, weapon: "rifle", left: 900}, {ms: 200, weapon: "dart", left: 850}, {ms: 600, weapon: "rifle", left: 700},
+		{ms: 5000, left: 1000}, {ms: 5100, weapon: "sword", left: 600}}} // (a new target in between)
+	h := u.harms()
+	if len(h) != 3 || h[0].total != 250 || h[1].total != 50 || h[2].total != 400 {
+		t.Fatalf("%+v %+v %+v", h[0], h[1], h[2])
+	}
+	if s := h[0].kills(200); s != 0.5 {
+		t.Errorf("kills in %v", s)
+	}
+	if s := h[0].kills(2000); s != -1 {
+		t.Errorf("never kills, but: %v", s)
+	}
+}
+
+func TestMissing(t *testing.T) {
+	b := []byte("\xffABC\xfe\x80Z")
+	if string(lower(b)) != "\xffabc\xfe\x80z" || string(b) != "\xffABC\xfe\x80Z" {
+		t.Errorf("%q", lower(b))
+	}
+	var out strings.Builder
+	reportLost(&out, "", []lost{{"texture", "my_body", []string{"my.lvl"}}, {"texture", "my_body", nil}, {"sound", "theirs", nil}, {"texture", "loading", nil}}, true)
+	for _, want := range []string{"not found: 1\n", "  texture my_body: my.lvl\n", "(and 1 of lab/known.txt", "(and 1 that the addon does not name"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("no %q in %s", want, out.String())
+		}
+	}
+}
+
 func TestJudge(t *testing.T) {
 	uses := []use{
-		{unit: "a", name: "rifle", size: 50, shots: 50, reload: 1.5, asked: 1.5, loud: -33},
+		{unit: "a", name: "rifle", size: 50, shots: 50, reload: 1.5, asked: 1.5, loud: -33, hit: hurt(0.6)},
 		{unit: "b", name: "pistols", shots: 50, reload: 8.1, asked: 1.25, loud: -33},
 		{unit: "c", name: "launcher", size: 1, free: 9, loud: silent},
 		{unit: "d", name: "dart", slot: 2, shots: 1, blocks: 2.9, blocked: true, loud: -60},
+		{unit: "e", name: "cannon", size: 30, shots: 30, loud: -33, hit: hurt(6)},
+		{unit: "f", name: "blaster", size: 30, shots: 30, loud: -33},
 	}
-	moves := []moving{{unit: "a", sprint: 9, jump: 2, jet: 6, jetLoudness: -34}, {unit: "b", sprint: 9, jump: 2, jet: 6, jetLoudness: -34}, {unit: "c", sprint: 9, jump: 2, jet: 6, jetLoudness: -43}}
+	for range 5 {
+		uses = append(uses, use{unit: "a", name: "rifle", size: 50, shots: 50, loud: -33, hit: hurt(0.5)})
+	}
+	moves := []moving{{unit: "a", health: 300, sprint: 9, jump: 2, jet: 6, jetLoudness: -34}, {unit: "b", health: 300, sprint: 9, jump: 2, jet: 6, jetLoudness: -34}, {unit: "c", health: 300, sprint: 9, jump: 2, jet: 6, jetLoudness: -43}}
 	found := strings.Join(judge(uses, moves), "\n")
-	for _, want := range []string{"b: pistols took 8.1 s to load", "c: launcher shoots without", "d: no shot from another weapon", "d: dart is very quiet", "c: its jetpack is very quiet"} {
+	for _, want := range []string{"b: pistols took 8.1 s to load", "c: launcher shoots without", "d: no shot from another weapon", "d: dart is very quiet", "c: its jetpack is very quiet", "e: cannon kills a unit of 300 health in 6.0 s", "f: blaster: 30 shots, and none hurt"} {
 		if !strings.Contains(found, want) {
 			t.Errorf("no %q in\n%s", want, found)
 		}

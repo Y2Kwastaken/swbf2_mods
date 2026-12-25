@@ -14,6 +14,7 @@ My Star Wars Battlefront II (2005) mods. Each folder has a README.
 | `modpack/`            | Battlefront Plus Pack: one installer for all of the above plus BFX and Dark Times II                 | |
 | `bf2_haxe/`           | Write missions, match scripts and menus in Haxe instead of Lua, with types. Examples in `examples/` | `taris`, `weapon`, `unit` |
 | `bf2/`                | The program that builds all of this, reads the game's files, and holds the install rules             | `bf2` |
+| `lab/`                | The real game off screen, to try builds out: every unit and gun checked, photographed, and matches of bots. A program of its own | `lab -- <command>` |
 | `research/`           | What was read from the game and from BFX: units and guns, keys and memory pools, the numbers behind `bfx_cis_plus` and `death_watch` | |
 
 What was learned about the game is in `.claude/skills/swbf2-modding/SKILL.md`.
@@ -34,7 +35,7 @@ go-task zips                 the zip of every mod
 go-task release              a new version of everything that is handed out: tested, built, versions raised, tried, in modpack/dist
 go-task release:patch        the same without the big Setup, for a small update: under a minute instead of minutes
 go-task test                 the tests of the install rules and the tools
-go-task lab -- setup         a throwaway copy of the real game, then: go-task lab -- play pol1a_con
+go-task lab -- setup         a throwaway copy of the real game, then: go-task lab -- drill MNPm_con (lab/README.md)
 ```
 
 Needs Go, Haxe 4.3, luajit, Wine, `mingw32-gcc`, `innoextract` and the BF2 Mod Tools. Two paths go in `build.local` here at the root (not in git):

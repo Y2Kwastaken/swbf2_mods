@@ -1,6 +1,6 @@
 # How a bot chooses its weapon
 
-Read from `BattlefrontII.exe` (Steam, 1.3 patch) and tried out in hundreds of minutes of `bf2 lab sim`. The chooser is at 0x46ee00, the scores at 0x46e7c0, 0x46e660 and 0x46e510.
+Read from `BattlefrontII.exe` (Steam, 1.3 patch) and tried out in hundreds of minutes of `lab sim`. The chooser is at 0x46ee00, the scores at 0x46e7c0, 0x46e660 and 0x46e510.
 
 1. Of its weapons a bot looks at those that have ammo, may be used on the target (`AITargetPerson`, `AITargetVehicle`...) and fit the distance: `MinRange` < distance < `MaxRange`.
    A `MaxRange` that is not in the file counts twice.

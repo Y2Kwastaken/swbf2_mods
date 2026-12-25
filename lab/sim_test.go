@@ -1,6 +1,6 @@
 //go:build linux
 
-package lab
+package main
 
 import (
 	"os"
@@ -17,6 +17,16 @@ func TestSimCounts(t *testing.T) {
 	}
 	if n := counts["time"]["match"]; n != 60.5 {
 		t.Errorf("time %v", n)
+	}
+}
+
+func TestFirstMatch(t *testing.T) {
+	one := "LAB: starting a\nLAB: sim 120\ttime\tmatch\n"
+	if text, over := firstMatch(one); over || text != one {
+		t.Error("one match is not over")
+	}
+	if text, over := firstMatch(one + "LAB: starting a\nLAB: sim 60\ttime\tmatch\n"); !over || simCounts(text)["time"]["match"] != 120 {
+		t.Errorf("the second match counts too: %v %q", over, text)
 	}
 }
 

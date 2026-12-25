@@ -5,6 +5,10 @@
  *   U ms code...    press them again and again, as fast as the main weapon shoots, until its clip is empty or it is too hot, at most this long
  *   R ms            wait until every weapon that has rounds left can be used, at most this long
  *   T right up      turn by so many degrees
+ *   C round up far  look at the player from outside: so many degrees round from the front, at this height, from so many meters; far 0 ends it
+ *   P               take a picture
+ *   D meters        lab_busy() gives this number from now on: how far away try.lua keeps the target; 0 for none
+ *   A               aim at the target
  * A list that begins with "-" is done without being written down.
  * lab_trace.txt gets a line for each picture shown while there are steps: what the player and each weapon do. The game's memory is only read.
  *
@@ -29,7 +33,7 @@ static const char *(__fastcall *name_of)(DWORD id) = (void *)0x652030;
 
 static struct step {
 	char kind;
-	double ms, x, y;
+	double ms, x, y, away;
 	int codes[8], n;
 } steps[256];
 static int count, now = -1, who = -1, unit_no, quiet;
@@ -135,6 +139,46 @@ static int main_gun(struct gun *g)
 	return i < 8 && gun(b, i, g);
 }
 
+/* ---- the target: a bot of the other team that stands still. try.lua makes it, and says when something hits it. */
+static int target = -1;
+static double wanted; /* its distance */
+static BYTE *target_body(void) { BYTE *c = character(target); return c ? AT(BYTE *, c, 0x148) : NULL; }
+/* from here on no bot thinks: UnitController::UpdateHighLevel and UpdateLowLevel return at once */
+static void stop_bots(void)
+{
+	DWORD was;
+	BYTE *at[] = { (BYTE *)0x663970, (BYTE *)0x663af0 };
+	for (int i = 0; i < 2; i++) {
+		VirtualProtect(at[i], 1, PAGE_EXECUTE_READWRITE, &was);
+		*at[i] = 0xc3;
+		VirtualProtect(at[i], 1, was, &was);
+	}
+}
+static int __cdecl lab_target(lua_State *L)
+{
+	target = (int)lua_checknumber(L, 1);
+	stop_bots();
+	return 0;
+}
+static int __cdecl lab_hit(lua_State *L)
+{
+	const char *weapon = lua_checkstring(L, 1, NULL);
+	BYTE *b = target_body(), *e = b ? entity(b) : NULL;
+	if (e && trace && !quiet && now >= 0) fprintf(trace, "H\t%.1f\t%d\t%d\t%s\t%.3f\n", t, unit_no, now, weapon ? weapon : "?", AT(float, e, 0x144));
+	return 0;
+}
+/* how far to turn, right and up, to look at it */
+static int to_target(double *right, double *up)
+{
+	BYTE *b = body(), *o = target_body(), *e = b ? entity(b) : NULL, *f = o ? entity(o) : NULL;
+	if (!e || !f) return 0;
+	float *m = matrix(e), *n = matrix(f), *p = m ? m + 12 : &AT(float, e, 0x18), *q = n ? n + 12 : &AT(float, f, 0x18);
+	double x = q[0] - p[0], y = q[1] - p[1] - 1.0, z = q[2] - p[2]; /* (the eyes are above the middle) */
+	*right = around(-atan2(x, z) * 180 / 3.14159265 - yaw(b));
+	*up = atan2(y, sqrt(x * x + z * z)) * 180 / 3.14159265 - pitch(b);
+	return 1;
+}
+
 /* ---- the keys */
 typedef HRESULT(WINAPI *state_t)(void *, DWORD, BYTE *);
 typedef HRESULT(WINAPI *data_t)(void *, DWORD, DWORD *, DWORD *, DWORD);
@@ -209,6 +253,22 @@ static void hold(struct step *s)
 	for (int i = 0; s && i < s->n; i++) down[s->codes[i]] = 1;
 }
 
+/* ---- the camera: ChaseCamera::SetupCamera (slot 2 of the table at 0x797178) has the last word about where it is */
+static struct { double round, up, away; } seen_from;
+static void(__thiscall *real_setup)(BYTE *, BYTE *, float);
+static void(__thiscall *set_matrix)(BYTE *, const float *) = (void *)0x6cbef0; /* RedCamera::SetMatrix */
+static void __thiscall my_setup(BYTE *self, BYTE *camera, float dt)
+{
+	BYTE *b = body(), *e = b ? entity(b) : NULL;
+	real_setup(self, camera, dt);
+	if (seen_from.away <= 0 || !e) return;
+	float *m = matrix(e), *p = m ? m + 12 : &AT(float, e, 0x18);
+	double a = (seen_from.round - yaw(b)) * 3.14159265 / 180;
+	float x = (float)sin(a), z = (float)cos(a), away = (float)seen_from.away;
+	float to[16] = { z, 0, -x, 0, 0, 1, 0, 0, x, 0, z, 0, p[0] + x * away, p[1] + (float)seen_from.up, p[2] + z * away, 1 };
+	set_matrix(camera, to);
+}
+
 /* ---- the steps */
 static void begin(int i)
 {
@@ -218,7 +278,9 @@ static void begin(int i)
 	begun = t;
 	{ struct gun g; full = main_gun(&g) ? g.rounds + g.clips : 0; let_go = 0; }
 	hold(now >= 0 && (s->kind == 'H' || s->kind == 'U') ? s : NULL);
-	if (now < 0) { fflush(trace); sound_flush(); return; }
+	if (now < 0) { fflush(trace); sound_flush(); missing_report(); return; }
+	if (s->kind == 'D') wanted = s->ms;
+	if (s->kind == 'C') { seen_from.round = s->x; seen_from.up = s->y; seen_from.away = s->away; }
 	if (s->kind == 'T' && b) { last_yaw = yaw(b); begun_pitch = pitch(b); turned = 0; }
 }
 static int over(void)
@@ -226,7 +288,7 @@ static int over(void)
 	struct step *s = &steps[now];
 	double gone = t - begun;
 	BYTE *b = body();
-	if (!b) return 1;
+	if (!b || s->kind == 'C' || s->kind == 'P' || s->kind == 'D') return 1;
 	switch (s->kind) {
 	case 'U': {
 		struct gun g;
@@ -236,6 +298,12 @@ static int over(void)
 		if (g.state == 3 && g.time >= g.length * 0.99 && !let_go) { hold(NULL); let_go = 3; } /* (one that charges shoots when the key is let go) */
 		if (let_go) { if (!--let_go) hold(s); }
 		else if (gone > 100 && g.state == 0 && g.time > 0.1) { hold(NULL); let_go = 2; }
+		return 0;
+	}
+	case 'A': {
+		double right, up;
+		if (gone > 3000 || !to_target(&right, &up) || (fabs(right) < 0.5 && fabs(up) < 0.5)) return 1;
+		nudge(counts(right), -counts(up), 0);
 		return 0;
 	}
 	case 'R': return gone >= s->ms || (gone > 100 && ready());
@@ -269,6 +337,7 @@ static int __cdecl lab_do(lua_State *L)
 		if (!*p) break;
 		s->kind = *p++;
 		if (s->kind == 'T') { s->x = strtod(p, &end); s->y = strtod(end, &end); }
+		else if (s->kind == 'C') { s->x = strtod(p, &end); s->y = strtod(end, &end); s->away = strtod(end, &end); }
 		else {
 			s->ms = strtod(p, &end);
 			while (s->n < 8) {
@@ -284,12 +353,14 @@ static int __cdecl lab_do(lua_State *L)
 		while (*p && *p != ';') p++;
 	}
 	next_picture = t;
+	seen_from.away = 0;
+	wanted = 0;
 	begin(0);
 	return 0;
 }
 static int __cdecl lab_busy(lua_State *L)
 {
-	if (now >= 0) lua_pushnumber(L, 1);
+	if (now >= 0) lua_pushnumber(L, (float)wanted);
 	else lua_pushnil(L);
 	return 1;
 }
@@ -330,6 +401,12 @@ void player_frame(void *device, double step_ms)
 	lua_pushstring(L, "lab_do");
 	lua_pushcclosure(L, lab_do, 0);
 	lua_settable(L, -10001);
+	lua_pushstring(L, "lab_target");
+	lua_pushcclosure(L, lab_target, 0);
+	lua_settable(L, -10001);
+	lua_pushstring(L, "lab_hit");
+	lua_pushcclosure(L, lab_hit, 0);
+	lua_settable(L, -10001);
 	lua_pushstring(L, "lab_busy");
 	lua_pushcclosure(L, lab_busy, 0);
 	lua_settable(L, -10001);
@@ -337,7 +414,8 @@ void player_frame(void *device, double step_ms)
 	if (now < 0) return;
 	if (!quiet) write_state();
 	if (!quiet && picture_ms > 0 && t >= next_picture) { picture(device); next_picture += picture_ms; }
-	while (now >= 0 && over()) begin(now + 1);
+	if (steps[now].kind == 'P') picture(device);
+	while (now >= 0 && over()) { begin(now + 1); if (now >= 0 && steps[now].kind == 'P') break; }
 }
 
 int player_records(void) { return unit_no > 0; }
@@ -355,5 +433,6 @@ void player_start(void)
 	picture_h = (int)setting("BF2_LAB_PICTURE_H", 360);
 	CreateDirectoryA("lab_pictures", NULL);
 	trace = fopen("lab_trace.txt", "w");
+	real_setup = swap((void **)(0x797178 + 8), my_setup);
 	real_input = (input_t)import("DINPUT8.dll", "DirectInput8Create", my_input);
 }

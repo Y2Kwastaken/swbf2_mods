@@ -1,9 +1,10 @@
--- bf2 lab try and drill: the player is one unit after another and does its steps. try.go puts CONFIG in front:
+-- lab try and drill: the player is one unit after another and does its steps. try.go puts CONFIG in front:
 -- CONFIG = { units = { { "class", "steps for lab_do" }, ... }, bots = false, safe = true, before = "steps before the first" }
 -- The helper dll (dll/player.c) gives lab_do and lab_busy.
 local PERIOD = 0.1
 local t, begun, human, place, at, state, tries = 0, false, nil, {}, 0, "start", 0
 local names, todo, stood = { {}, {} }, {}, 0
+local dummy -- the unit that stands still and is shot at
 
 for _, give in ipairs({ "AddUnitClass", "SetHeroClass" }) do
 	local real = _G[give]
@@ -68,6 +69,39 @@ local function spawn(u)
 	return unit and GetEntityClass(unit) == FindEntityClass(u[3])
 end
 
+local function hit(object, by)
+	if dummy and object == GetEntityPtr(dummy) then lab_hit(tostring(GetObjectLastHitWeaponClass(object))) end
+end
+
+-- keeps the dummy so far in front of where the player began
+local function target(far)
+	if far <= 0 then
+		if dummy then KillObject(dummy) end
+		dummy = nil
+		return
+	end
+	local team = todo[at][1]
+	local where = CreateMatrix(0, 0, 1, 0, 0, 0.1, far, place[team])
+	if not dummy then
+		AllowAISpawn(3 - team, true)
+		for i = 0, GetTeamSize(3 - team) - 1 do
+			local bot = GetTeamMember(3 - team, i)
+			if bot and bot ~= human and not dummy then
+				lab_target(bot)
+				SelectCharacterClass(bot, 0)
+				SpawnCharacter(bot, where)
+				dummy = GetCharacterUnit(bot)
+			end
+		end
+		if not CONFIG.bots then AllowAISpawn(3 - team, false) end
+		if not dummy then return end
+		SetProperty(dummy, "MaxHealth", 1000000)
+		SetProperty(dummy, "CurHealth", 1000000)
+		lab_hit("")
+	end
+	SetEntityMatrix(dummy, where)
+end
+
 local function tick()
 	t = t + PERIOD
 	if state == "start" then
@@ -77,6 +111,7 @@ local function tick()
 		end
 		if human and t > 1 and start() then
 			print("LAB: shown")
+			OnObjectDamage(hit)
 			state, t = "next", 0
 		end
 	elseif state == "next" and t > 0.3 then
@@ -105,6 +140,7 @@ local function tick()
 		lab_do(human, u[4])
 		state = "busy"
 	elseif state == "busy" and lab_busy() then
+		target(lab_busy())
 		local unit = CONFIG.safe and GetCharacterUnit(human)
 		if unit then
 			SetProperty(unit, "MaxHealth", 1e+37)
@@ -116,6 +152,7 @@ local function tick()
 			end
 		end
 	elseif state == "busy" then
+		target(0)
 		state, t = "next", 0
 	end
 end

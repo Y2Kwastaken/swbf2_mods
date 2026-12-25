@@ -1,6 +1,6 @@
 //go:build linux
 
-package lab
+package main
 
 import (
 	"bytes"
@@ -324,15 +324,18 @@ func (l Lab) simulate(o simOptions, copy int, dll []byte, fresh bool) (map[strin
 		if len(b) != last {
 			last, moved = len(b), time.Now()
 		}
+		text, over := firstMatch(text)
 		switch counts := simCounts(text); {
+		case over:
+			return counts, fmt.Errorf("the match was over after %.0f to %.0f minutes: a team lost all of its command posts", counts["time"]["match"]/60, counts["time"]["match"]/60+1)
 		case strings.Contains(text, "LAB: done"):
 			return counts, nil
 		case isDone(r.ended):
-			return counts, fmt.Errorf("the game closed: %s", r.output)
+			return counts, fmt.Errorf("the game closed: %s%s", r.output, l.stopped())
 		case r.stop.Err() != nil:
 			return counts, errors.New("stopped")
 		case time.Since(moved) > 2*limit:
-			return counts, fmt.Errorf("nothing happened for %.0f seconds: %s and %s", 2*limit.Seconds(), r.output, r.log)
+			return counts, fmt.Errorf("nothing happened for %.0f seconds: %s and %s%s", 2*limit.Seconds(), r.output, r.log, l.stopped())
 		}
 	}
 }
@@ -344,6 +347,16 @@ func isDone(c chan struct{}) bool {
 	default:
 		return false
 	}
+}
+
+// firstMatch is the log up to where the mission starts for the second time: a match that is won early begins again, with new counts.
+func firstMatch(log string) (string, bool) {
+	const start = "LAB: starting"
+	parts := strings.SplitN(log, start, 3)
+	if len(parts) < 3 {
+		return log, false
+	}
+	return parts[0] + start + parts[1], true
 }
 
 // simCounts reads the log. Each number is there several times, and the last one counts.

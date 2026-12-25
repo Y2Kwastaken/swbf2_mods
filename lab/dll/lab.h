@@ -19,3 +19,9 @@ void sound_start(void); /* sound.c */
 void sound_frame(double ms, int record);
 int sound_sleep(void);
 void sound_flush(void);
+
+void stopped_start(void); /* stopped.c: where the game is when it hangs or crashes */
+void stopped_frame(void);
+
+void missing_report(void);
+void missing_start(void); /* missing.c: names that are not found */

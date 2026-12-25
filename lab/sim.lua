@@ -1,4 +1,4 @@
--- bf2 lab sim: a match of bots alone, and what every class did in it. sim.go puts CONFIG in front.
+-- lab sim: a match of bots alone, and what every class did in it. sim.go puts CONFIG in front.
 -- Lines for sim.go: "LAB: sim <kind> <n> <key>", all of them again each minute, so a match that ends early still says something.
 local PERIOD = 0.25
 local t, begun, over, human, said = 0, false, false, nil, 0

@@ -1,15 +1,16 @@
 //go:build linux
 
-// Package lab plays maps in a throwaway copy of the installed game, off screen, and takes a picture of each. The copy has its own Wine folder,
+// The lab plays maps in a throwaway copy of the installed game, off screen, and takes a picture of each. The copy has its own Wine folder,
 // settings and saves, no network and no Steam, so nothing of the player's is touched. For Linux, with gamescope and Proton.
 //
 // All maps of one call are played in one run of the game: some bugs only show in the second match (the black ground of Raxus Prime).
-package lab
+package main
 
 import (
 	"bytes"
 	"context"
 	_ "embed"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"io"
@@ -21,16 +22,13 @@ import (
 	"strings"
 	"syscall"
 	"time"
-
-	"bf2/internal/lvl"
-	"bf2/internal/modtools"
 )
 
 // Lab is the copy. Game is the installed GameData.
 type Lab struct {
-	Folder string
+	Root   string // the repo
+	Folder string // the copy of the game
 	Game   string
-	Tools  modtools.Tools
 	Out    io.Writer
 }
 
@@ -57,10 +55,14 @@ func (l Lab) Run(args []string) error {
 		return l.sim(args[1:])
 	case len(args) > 1 && args[0] == "try":
 		return l.try(args[1:])
+	case len(args) > 1 && args[0] == "look":
+		return l.look(args[1:])
+	case len(args) > 0 && args[0] == "where":
+		return l.where(args[1:])
 	case len(args) > 1 && args[0] == "drill":
 		return l.drill(args[1:])
 	}
-	return errors.New("lab setup, lab play <mission>..., lab try <mission> \"<unit>: <steps>\"..., lab drill <mission>, or lab sim <mission>")
+	return errors.New("lab setup, lab play <mission>..., lab try <mission> \"<unit>: <steps>\"..., lab drill <mission>, lab look <mission>, or lab sim <mission>")
 }
 
 func (l Lab) setup() error {
@@ -113,24 +115,15 @@ func (l Lab) slot(kind string) string {
 	}
 }
 
-// compile makes the .lvl of a script. It takes seconds, too long for the time between two maps.
-func (l Lab) compile(name, text string) ([]byte, error) {
-	dir := filepath.Join(l.Folder, "scripts")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return nil, err
-	}
-	if err := os.WriteFile(filepath.Join(dir, name+".lua"), []byte(text), 0o644); err != nil {
-		return nil, err
-	}
-	os.Remove(filepath.Join(dir, name+".luac"))
-	if err := l.Tools.Run(dir, "luac.exe", "-s", "-o", name+".luac", name+".lua"); err != nil {
-		return nil, err
-	}
-	body, err := os.ReadFile(filepath.Join(dir, name+".luac"))
-	if err != nil {
-		return nil, err
-	}
-	return lvl.Make("ucfb", lvl.Make("scr_", lvl.Make("NAME", lvl.Z(name)), lvl.Make("INFO", []byte{1}), lvl.Make("BODY", body))), nil
+// script makes the .lvl of a script. The game has the whole of Lua in it, so it reads the text itself: no luac.
+func script(name, text string) []byte {
+	return chunk("ucfb", chunk("scr_", chunk("NAME", []byte(name+"\x00")), chunk("INFO", []byte{1}), chunk("BODY", []byte(text))))
+}
+
+func chunk(tag string, body ...[]byte) []byte {
+	b := bytes.Join(body, nil)
+	out := binary.LittleEndian.AppendUint32([]byte(tag), uint32(len(b)))
+	return append(append(out, b...), make([]byte, -len(b)&3)...)
 }
 
 // put places a script in the copy. (The game may be reading the old one.)
@@ -158,7 +151,6 @@ const limit = 75 * time.Second
 // running is a game that was started, with the script that starts its missions.
 type running struct {
 	log, output string // what the scripts print, and what Wine and the game do
-	menu        []byte
 	inMenus     string
 	sockets     string // a folder with a short path, for gamescope
 	ended       chan struct{}
@@ -166,20 +158,13 @@ type running struct {
 	end         func()
 }
 
-// one script with a place for the mission's name: the same bytes for all but the name
-const place = "MISSION_________"
-
 // starts is what the menus do next.
 func (l Lab) starts(r *running, mission string) error {
-	if len(mission) > len(place) {
-		return fmt.Errorf("%s is too long for the name of a mission", mission)
-	}
-	padded := append([]byte(mission), make([]byte, len(place)-len(mission))...)
-	return l.put(r.inMenus, bytes.ReplaceAll(r.menu, []byte(place), padded))
+	return l.put(r.inMenus, script(r.inMenus, strings.ReplaceAll(menuScript, "MISSION", mission)))
 }
 
 // start starts the game with a script for its matches. Call end when done with it.
-func (l Lab) start(script, mission string, env ...string) (*running, error) {
+func (l Lab) start(text, mission string, env ...string) (*running, error) {
 	if _, err := os.Stat(l.data("BattlefrontII.exe")); err != nil {
 		return nil, errors.New("there is no copy of the game yet: lab setup")
 	}
@@ -187,18 +172,12 @@ func (l Lab) start(script, mission string, env ...string) (*running, error) {
 	if err != nil {
 		return nil, err
 	}
+	os.Remove(l.data("lab_stopped.txt"))
 	r := &running{log: l.data("Vanilla_Plus_Menus_lua.log"), output: filepath.Join(l.Folder, "run.log"), ended: make(chan struct{})}
 	inMatch := l.slot("user_script")
 	r.inMenus = l.slot("custom_gc")
-	match, err := l.compile(inMatch, script)
-	if err != nil {
-		return nil, err
-	}
-	if r.menu, err = l.compile(r.inMenus, strings.ReplaceAll(menuScript, "MISSION", place)); err != nil {
-		return nil, err
-	}
 	// (dinput8.dll of Vanilla Plus Menus writes what scripts print, when the log is there)
-	if err := errors.Join(l.put(inMatch, match), l.starts(r, mission), os.WriteFile(r.log, nil, 0o644)); err != nil {
+	if err := errors.Join(l.put(inMatch, script(inMatch, text)), l.starts(r, mission), os.WriteFile(r.log, nil, 0o644)); err != nil {
 		return nil, err
 	}
 	out, err := os.Create(r.output)
@@ -249,7 +228,7 @@ func (l Lab) play(missions []string) error {
 			case <-r.stop.Done():
 				return errors.New("stopped")
 			case <-r.ended:
-				return fmt.Errorf("the game closed while it loaded %s: %s", m, r.output)
+				return fmt.Errorf("the game closed while it loaded %s: %s%s", m, r.output, l.stopped())
 			default:
 			}
 			if time.Since(start) > limit {
@@ -283,7 +262,7 @@ func (l Lab) play(missions []string) error {
 		case <-r.stop.Done():
 			return errors.New("stopped")
 		case <-r.ended:
-			return fmt.Errorf("the game closed in %s: %s", missions[len(missions)-1], r.output)
+			return fmt.Errorf("the game closed in %s: %s%s", missions[len(missions)-1], r.output, l.stopped())
 		default:
 		}
 	}
