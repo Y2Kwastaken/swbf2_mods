@@ -10,7 +10,7 @@ import (
 
 // picture is the first and largest picture of a texture.
 type picture struct {
-	format string // DXT1, DXT3, DXT5 or A8L8
+	format string // DXT1, DXT3, DXT5, A8L8 or L8
 	mips   int
 	image  *image.NRGBA
 }
@@ -33,6 +33,16 @@ func readPicture(body []byte) (*picture, error) {
 		for i := 0; i < w*h; i++ {
 			l, a := pixels[2*i], pixels[2*i+1]
 			copy(p.image.Pix[4*i:], []byte{l, l, l, a})
+		}
+		return p, nil
+	}
+	if lvl.U32(info, 0) == 50 { // only how light
+		p.format, p.image = "L8", image.NewNRGBA(image.Rect(0, 0, w, h))
+		if len(pixels) < w*h {
+			return nil, errors.New("the texture is cut off")
+		}
+		for i, l := range pixels[:w*h] {
+			copy(p.image.Pix[4*i:], []byte{l, l, l, 255})
 		}
 		return p, nil
 	}
@@ -118,4 +128,13 @@ func alphas(a, b int) (out [8]int) {
 		out[i+1] = ((n-i)*a + i*b) / n
 	}
 	return out
+}
+
+// Picture is what a tex_ chunk shows.
+func Picture(body []byte) (*image.NRGBA, error) {
+	p, err := readPicture(body)
+	if err != nil {
+		return nil, err
+	}
+	return p.image, nil
 }

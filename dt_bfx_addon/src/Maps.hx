@@ -1,4 +1,5 @@
 import DarkTimesNames;
+import bf2lib.FallNet;
 import bf2lib.AddonFiles;
 import bf2lib.ConquestMission;
 import bf2lib.Game;
@@ -159,7 +160,7 @@ class Maps {
 			{file: SkyFile.ImdaarMidnight, layer: Layer.ImdaarMidnight},
 		],
 		planet: Kashyyyk,
-		alsoPlanet: Mygeeto,
+		also: {cloneWars: [Mygeeto], civilWar: [Mygeeto]},
 		camera: () -> {
 			Game.AddCameraShot(-0.06066, -0.00304, -0.996903, 0.049959, 140.942, 31.6035, 144.273);
 			Game.AddCameraShot(0.92703, 0.049998, 0.371101, -0.020015, 94.1407, 4.46621, 102.049);
@@ -183,7 +184,7 @@ class Maps {
 			{file: SkyFile.FestNight, layer: Layer.FestNight},
 		],
 		planet: Kashyyyk,
-		alsoPlanet: Mygeeto,
+		also: {cloneWars: [Mygeeto], civilWar: [Mygeeto]},
 		sounds: [
 			{file: SoundFile.FestAndBalmorra, bank: BankName.FestAndBalmorra},
 		],
@@ -199,6 +200,7 @@ class Maps {
 		files: darkTimes,
 		file: MapFile.NarShaddaa,
 		layer: Layer.NarShaddaaConquest,
+		pits: [{x: [-300, 300], z: [-300, 300], below: -20}], // the bottom between the docks
 		loadingScreen: LoadingScreen.NarShaddaa,
 		ceiling: 40,
 		posts: [Post.Cp1, Post.Cp2, Post.Cp3, Post.Cp4, Post.Cp5, Post.Cp6],
@@ -248,6 +250,7 @@ class Maps {
 		ceiling: 18,
 		posts: [Post.Cp1, Post.Cp2, Post.Cp3, Post.Cp4, Post.Cp5, Post.Cp6],
 		planet: Utapau,
+		also: {civilWar: [Mygeeto]}, // for the AT-ST
 		sounds: [
 			{file: SoundFile.Balmorra, bank: BankName.Balmorra},
 			{file: SoundFile.FestAndBalmorra, bank: BankName.FestAndBalmorra},
@@ -321,5 +324,6 @@ class Maps {
 		camera: () -> {
 			Game.AddCameraShot(0.963061, -0.022388, 0.268278, 0.006237, -53.0549, 2.40498, 90.9485);
 		},
+		start: () -> FallNet.start(), // (the floor under the transport at the north end is open)
 	};
 }

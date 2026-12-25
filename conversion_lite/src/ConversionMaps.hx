@@ -1,3 +1,4 @@
+import bf2lib.FallNet;
 import bf2lib.AddonFiles;
 import bf2lib.ConquestMission;
 import bf2lib.Game;
@@ -15,10 +16,12 @@ class ConversionMaps {
 		files: AddonFiles.own,
 		file: "AB1/AB1.lvl",
 		layer: "AB1_conquest",
+		pits: [{x: [-7, 10], z: [116, 176], below: 3}], // between the walls behind the building in the east
 		ceiling: 70,
 		posts: ["cp1", "cp2", "cp3", "cp4", "cp5"],
 		planet: Mygeeto,
 		civilWarPlanet: Hoth,
+		also: {cloneWars: [Yavin], civilWar: [Yavin]}, // (its small waterfall too)
 		sounds: [VEHICLES],
 		loadingScreen: "Load/alscreen.lvl",
 		camera: () -> {
@@ -81,6 +84,7 @@ class ConversionMaps {
 		ceiling: 40,
 		posts: ["CP1", "CP2", "CP3", "CP4", "CP5", "CP6"],
 		planet: Mygeeto,
+		also: {cloneWars: [Kashyyyk], civilWar: [Kashyyyk]},
 		sounds: [VEHICLES],
 		camera: () -> {
 			Game.AddCameraShot(-0.421137, 0.025737, -0.904943, -0.055304, 216.392, -19.4225, -249.232);
@@ -98,6 +102,7 @@ class ConversionMaps {
 		ceiling: 40,
 		posts: ["CP1", "CP2", "CP3", "CP4", "CP5", "CP6"],
 		planet: Naboo,
+		also: {cloneWars: [Yavin], civilWar: [Yavin]}, // its small waterfall
 		sounds: [VEHICLES],
 		load: () -> Sides.tur.load([tur_bldg_laser]),
 		camera: () -> {
@@ -158,6 +163,7 @@ class ConversionMaps {
 		ceiling: 160,
 		posts: ["CP1", "CP2", "CP3", "CP4", "CP5", "CP6"],
 		planet: Mygeeto,
+		also: {cloneWars: [Geonosis], civilWar: [Hoth]},
 		sounds: [VEHICLES],
 		units: 32,
 		reinforcements: 300,
@@ -192,6 +198,7 @@ class ConversionMaps {
 		posts: ["cp2", "cp3", "cp5", "cp6", "cp7", "cp10", "cp13", "cp14"],
 		planet: Geonosis,
 		civilWarPlanet: MosEisley,
+		also: {civilWar: [Mygeeto, Geonosis]},
 		sounds: [VEHICLES],
 		units: 28,
 		load: () -> Sides.tur.load([tur_bldg_geoturret]),
@@ -212,6 +219,7 @@ class ConversionMaps {
 		posts: ["cp1", "cp2", "cp3", "cp4", "cp5", "cp6", "cp7", "cp8"],
 		planet: Yavin,
 		civilWarPlanet: Mygeeto,
+		also: {cloneWars: [Geonosis]},
 		sounds: [VEHICLES],
 		units: 32,
 		reinforcements: 300,
@@ -289,6 +297,7 @@ class ConversionMaps {
 		ceiling: 40,
 		posts: ["LandingZone", "Ruins", "AirTerminal", "Orchard", "CentralBridge"],
 		planet: Mygeeto,
+		also: {cloneWars: [Geonosis]},
 		sounds: [VEHICLES],
 		camera: () -> {
 			Game.AddCameraShot(0.908386, -0.209095, -0.352873, -0.081226, -45.9225, -19.1141, 77.0226);
@@ -330,6 +339,7 @@ class ConversionMaps {
 		posts: ["CP1_con", "CP2_con", "CP3_con", "CP4_con", "CP5_con", "CP6_con"],
 		planet: Kashyyyk,
 		civilWarPlanet: Mygeeto,
+		also: {cloneWars: [Utapau]},
 		sounds: [VEHICLES],
 		units: 32,
 		reinforcements: 300,
@@ -352,12 +362,14 @@ class ConversionMaps {
 		posts: ["cp2", "cp3", "cp5", "cp6", "cp7"],
 		planet: Geonosis,
 		civilWarPlanet: Mygeeto,
+		also: {civilWar: [Hoth]},
 		sounds: [VEHICLES],
 		camera: () -> {
 			Game.AddCameraShot(0.237977, 0.038345, -0.958155, 0.154386, -231.233, 9.04029, 33.1241);
 			Game.AddCameraShot(0.931093, 0.004173, -0.364754, 0.001635, -111.029, 7.04915, 58.5976);
 			Game.AddCameraShot(0.912982, -0.196456, -0.349585, -0.075224, -152.504, 46.8031, 144.81);
 		},
+		start: () -> FallNet.start(), // (three gaps in the cliffs)
 	};
 
 	/** Rhen Var: Citadel (RNV) **/
@@ -365,6 +377,10 @@ class ConversionMaps {
 		files: AddonFiles.own,
 		file: "RNV/RNV.lvl",
 		layer: "RNV_conquest",
+		pits: [ // the chasm: the map's own death region begins below its floor
+			{x: [-326, -239], z: [-209.5, -115], below: -5},
+			{x: [-106, -93], z: [-228, -197], below: 4},
+		],
 		loadingScreen: "Load/RNV.lvl",
 		ceiling: 32,
 		posts: ["cp1", "cp2", "cp3", "cp4", "cp5", "cp6", "cp7"],
@@ -388,6 +404,7 @@ class ConversionMaps {
 		posts: ["cp1", "cp2", "cp3", "cp4", "cp7", "cp10"],
 		planet: Yavin,
 		civilWarPlanet: Mygeeto,
+		also: {cloneWars: [MosEisley], civilWar: [MosEisley]},
 		sounds: [VEHICLES],
 		load: () -> AddonFiles.own.readUnits("SIDE/tat_stuff.lvl", [UnitClass.named("tat1_bldg_sarlaccpit")]),
 		camera: () -> {

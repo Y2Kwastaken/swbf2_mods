@@ -32,6 +32,10 @@ abstract AddonFiles(String) {
 		if (layer == null) Game.ReadDataFile(path(file)) else Game.ReadDataFile(path(file), layer);
 	}
 
+	/** Several layers at once: a second `read` would bring all that is outside of the layers again. **/
+	public function readLayers(file:String, layers:Array<String>):Void
+		LuaTools.readLayers(path(file), layers);
+
 	/** Units from a side file of that addon. **/
 	public function readUnits(file:String, units:Array<UnitClass>):Void
 		LuaTools.readLayers(path(file), cast units);

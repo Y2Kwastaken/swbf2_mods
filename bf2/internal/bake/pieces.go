@@ -2,6 +2,7 @@ package bake
 
 import (
 	"fmt"
+	"image"
 	"math"
 	"slices"
 	"strings"
@@ -17,6 +18,7 @@ type tri struct {
 	tex   string
 	thin  bool // leaves: light comes through
 	baked bool
+	uv    *uvs
 	under []int // triangles of other objects in the same plane that are shown in its place
 }
 
@@ -25,6 +27,7 @@ func (l *Look) surfaces(top []lvl.Chunk) (tris []tri, hollow map[string]bool, er
 	type part struct {
 		tex  string
 		v    []v3
+		uv   [][2]float64
 		ix   []uint16
 		thin bool
 	}
@@ -55,6 +58,9 @@ func (l *Look) surfaces(top []lvl.Chunk) (tris []tri, hollow map[string]bool, er
 						for i := range int(lvl.U32(q.Body, 0)) {
 							o := 12 + i*int(lvl.U32(q.Body, 4))
 							g.v = append(g.v, v3{fl(q.Body, o), fl(q.Body, o+4), fl(q.Body, o+8)})
+							if size := int(lvl.U32(q.Body, 4)); lvl.U32(q.Body, 8)&0x200 != 0 { // (the last thing in a point)
+								g.uv = append(g.uv, [2]float64{fl(q.Body, o+size-8), fl(q.Body, o+size-4)})
+							}
 						}
 					}
 				}
@@ -115,7 +121,11 @@ func (l *Look) surfaces(top []lvl.Chunk) (tris []tri, hollow map[string]bool, er
 					if n.len() < 1e-4 {
 						continue
 					}
-					tris = append(tris, tri{p: [3]v3{w[a], w[b], w[d]}, n: n.unit(), inst: inst, tex: g.tex, thin: g.thin, baked: baked})
+					t := tri{p: [3]v3{w[a], w[b], w[d]}, n: n.unit(), inst: inst, tex: g.tex, thin: g.thin, baked: baked && !l.leaves(g.tex, g.thin)}
+					if len(g.uv) == len(g.v) {
+						t.uv = mapping(t.p, [3][2]float64{g.uv[a], g.uv[b], g.uv[d]})
+					}
+					tris = append(tris, t)
 				}
 			}
 		}
@@ -130,10 +140,13 @@ type poly struct {
 	n      v3
 	tex    string
 	size   [2]float64 // of the texture
+	uv     *uvs       // how it lies, if as in the map
+	self   float64    // how bright it is by itself
 	far    bool
 	least  float64 // it is not cut smaller than this
 	step   float64 // of the grid that its points are on
 	joined bool    // it has corners along its sides
+	ground bool    // of the terrain: it always stays, for soldiers get under a ramp that the check for the inside of a block takes for one
 }
 
 // inner: does this side of a triangle lie between it and another one of the same object?
@@ -272,7 +285,7 @@ func (k key) place() v3 { return v3{float64(k.p[0]), float64(k.p[1]), float64(k.
 func (k key) up() v3    { return v3{float64(k.n[0]), float64(k.n[1]), float64(k.n[2])}.unit() }
 
 // pieces cuts the baked surfaces: around what is shown in their place, and along a grid that is finer where the light changes. What is inside of blocks is left out.
-func (l *Look) pieces(tris []tri) []poly {
+func (l *Look) pieces(tris []tri, pictures map[string]*image.NRGBA) []poly {
 	scene := sorted(tris)
 	var polys []poly
 	for _, t := range tris {
@@ -289,6 +302,23 @@ func (l *Look) pieces(tris []tri) []poly {
 			if u.FloorSize[0] > 0 {
 				u.Size = u.FloorSize
 			}
+		}
+		var uv *uvs
+		self := 0.
+		if u.Keep && t.uv != nil {
+			uv = t.uv
+			if name == "" {
+				name = t.tex
+			}
+			if img := pictures[t.tex]; img != nil {
+				c := shows(img, uv, t.p[:])
+				self = min(1, max(c[0], c[1], c[2])*3)
+			}
+		} else if name == "" {
+			name = t.tex
+		}
+		if u.Size[0] <= 0 {
+			u.Size = [2]float64{8, 8}
 		}
 		least := l.Pieces.Else
 		lo, hi := v3{1e9, 1e9, 1e9}, v3{-1e9, -1e9, -1e9}
@@ -334,8 +364,12 @@ func (l *Look) pieces(tris []tri) []poly {
 			left = next
 		}
 		for _, r := range left {
-			for _, q := range cut(r, t.n, least*8) {
-				polys = append(polys, poly{p: q, n: t.n, tex: name, far: u.Far, size: u.Size, least: least})
+			step := least * 8
+			for uv != nil && step > least && slices.ContainsFunc(cut(r, t.n, step), func(p []v3) bool { return uv.wide(p) > 14 }) {
+				step /= 2 // (the game has room for 16 repeats)
+			}
+			for _, q := range cut(r, t.n, step) {
+				polys = append(polys, poly{p: q, n: t.n, tex: name, far: u.Far, size: u.Size, uv: uv, self: self, least: least, ground: t.tex == street})
 			}
 		}
 	}
@@ -345,7 +379,7 @@ func (l *Look) pieces(tris []tri) []poly {
 		if c, ok := known.Load(k); ok {
 			return c.(v3)
 		}
-		c := l.light(scene, k.place(), k.up()) // (the same whichever of two close points comes first)
+		c := l.light(scene, k.place(), k.up()).add(l.glow(scene, k.place(), k.up())) // (the same whichever of two close points comes first)
 		known.Store(k, c)
 		return c
 	}
@@ -364,12 +398,15 @@ func (l *Look) pieces(tris []tri) []poly {
 				}
 			}
 			if seen == 0 && step < 6 {
+				if p.ground {
+					parts[i] = append(parts[i], p)
+				}
 				return
 			}
 			split := false
 			if step > p.least*1.01 {
 				split = blind > 0
-				if !split {
+				if !split && p.self < 1 {
 					lo, hi := shine(c, p.n), shine(c, p.n)
 					for _, q := range p.p {
 						x := shine(q, p.n)
@@ -382,13 +419,13 @@ func (l *Look) pieces(tris []tri) []poly {
 				}
 			}
 			if !split {
-				if seen > 0 {
+				if seen > 0 || p.ground {
 					parts[i] = append(parts[i], p)
 				}
 				return
 			}
 			for _, q := range cut(p.p, p.n, step/2) {
-				refine(poly{p: q, n: p.n, tex: p.tex, far: p.far, size: p.size, least: p.least}, step/2)
+				refine(poly{p: q, n: p.n, tex: p.tex, far: p.far, size: p.size, uv: p.uv, self: p.self, least: p.least, ground: p.ground}, step/2)
 			}
 		}
 		refine(polys[i], polys[i].least*8)
@@ -466,8 +503,15 @@ func (l *Look) pieces(tris []tri) []poly {
 			p.p = append(append([]v3{middle(p.p)}, p.p...), p.p[0])
 		}
 		for _, q := range p.p {
-			p.light = append(p.light, shine(q, p.n))
+			c := shine(q, p.n)
+			for k := range 3 {
+				c[k] = max(c[k], p.self)
+			}
+			p.light = append(p.light, c)
 		}
 	})
 	return polys
 }
+
+// leaves: do surfaces with this texture stay as they are?
+func (l *Look) leaves(tex string, thin bool) bool { return thin && l.Clear || l.Textures[tex].Leave }

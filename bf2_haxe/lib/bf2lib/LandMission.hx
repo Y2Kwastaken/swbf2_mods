@@ -89,7 +89,8 @@ abstract class LandMission extends Mission {
 
 		final sounds = map.sounds ?? [];
 		for (sound in sounds) files.readSound(sound.file, sound.bank);
-		if (map.alsoPlanet != null) map.alsoPlanet.read(cloneWars);
+		final also = cloneWars ? map.also?.cloneWars : map.also?.civilWar;
+		if (also != null) for (more in also) more.read(cloneWars);
 		final planet = cloneWars ? map.planet : map.civilWarPlanet ?? map.planet;
 		planet.read(cloneWars);
 
@@ -110,8 +111,10 @@ abstract class LandMission extends Mission {
 		if (commandWalkers > 0) Game.SetMemoryPoolSize("CommandWalker", commandWalkers);
 		Game.SetSpawnDelay(10, 0.25);
 
-		files.read(map.file, layer());
-		readSky();
+		final sky = map.skies == null || map.skies.length == 0 ? null : map.skies[LuaTools.random(map.skies.length)];
+		final mode = layer();
+		if (sky?.mapLayer == null || mode == null) files.read(map.file, mode) else files.readLayers(map.file, [mode, sky.mapLayer]);
+		readSky(sky);
 		if (map.birdsAndFish) birdsAndFish();
 
 		Sounds.openVoices(first.faction, second.faction);
@@ -127,6 +130,7 @@ abstract class LandMission extends Mission {
 	public function postLoad():Void {
 		begin();
 		Game.EnableSPHeroRules();
+		if (map.pits != null) FallNet.start(map.pits);
 		if (map.start != null) map.start();
 		for (s in spots)
 			Game.SetProperty(s.spot, spotProperty(s.side, s.side == attackers.faction), (s.vehicle : String));
@@ -170,18 +174,15 @@ abstract class LandMission extends Mission {
 
 	function teamOf(army:Army):Team return army == attackers ? One : Two;
 
-	function readSky():Void {
-		var dense = false;
-		if (map.skies != null && map.skies.length > 0) {
-			final sky = map.skies[LuaTools.random(map.skies.length)];
+	function readSky(sky:Null<Sky>):Void {
+		if (sky != null) {
 			map.files.read(sky.file, sky.layer);
-			dense = sky.dense ?? false;
 			if (sky.wind) {
 				Game.SetClassProperty("leaves", "WindSpeed", 55);
 				Game.SetClassProperty("leaves", "WindDirection", "15, 25");
 			}
 		}
-		Game.SetDenseEnvironment(dense);
+		Game.SetDenseEnvironment(sky?.dense ?? false);
 	}
 }
 

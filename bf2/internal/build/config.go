@@ -28,10 +28,11 @@ type addon struct {
 	texts    []lvl.Text1
 	copyFrom []string // folders with files of other mods
 	vehicles map[assets.Vehicle]string
-	baked    map[string]string // the settings file for the look of a copied map, by its path
-	later    []string          // texts that the missions read themselves
-	script   string            // the name of its script
-	menu     bool              // it has a menuFile
+	moved    map[string]map[string]assets.Place // new places for objects, by the path of the map and the object's name
+	baked    map[string]string                  // the settings file for the look of a copied map, by its path
+	later    []string                           // texts that the missions read themselves
+	script   string                             // the name of its script
+	menu     bool                               // it has a menuFile
 }
 
 type gameMap struct {
@@ -124,7 +125,7 @@ func describe(scripts, script string) (*config, error) {
 	if err != nil {
 		return nil, fmt.Errorf("the project cannot be set up: %w", err)
 	}
-	c, a := &config{}, &addon{vehicles: map[assets.Vehicle]string{}, baked: map[string]string{}}
+	c, a := &config{}, &addon{vehicles: map[assets.Vehicle]string{}, baked: map[string]string{}, moved: map[string]map[string]assets.Place{}}
 	texts := map[string]string{}
 	for _, row := range rows {
 		v := append(row[1:len(row):len(row)], "", "", "", "", "", "")
@@ -242,6 +243,15 @@ func (c *config) row(a *addon, texts map[string]string, kind string, v []string)
 		a.copyFrom = append(a.copyFrom, v[0])
 	case "replace":
 		a.vehicles[assets.Vehicle{Side: v[0], Name: strings.ToLower(v[1])}] = v[2]
+	case "move":
+		var to assets.Place
+		if _, err := fmt.Sscan(v[2], &to[0], &to[1], &to[2]); err != nil {
+			return fmt.Errorf("the new place of %s: %w", v[1], err)
+		}
+		if a.moved[slashes(v[0])] == nil {
+			a.moved[slashes(v[0])] = map[string]assets.Place{}
+		}
+		a.moved[slashes(v[0])][strings.ToLower(v[1])] = to
 	case "bake":
 		a.baked[slashes(v[0])] = v[1]
 	case "later":

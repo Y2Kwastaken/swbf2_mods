@@ -19,8 +19,13 @@ import (
 // textures are the game's textures that the look names and the map does not have.
 func (l *Look) textures(top []lvl.Chunk, game string) (out []lvl.Chunk, err error) {
 	need := map[string]bool{}
+	for _, n := range slices.Concat(l.Add, slices.Collect(maps.Values(l.Swap)), []string{l.Terrain.Detail}, slices.Collect(maps.Values(l.Terrain.Textures))) {
+		if n != "" {
+			need[strings.ToLower(n)] = true
+		}
+	}
 	for _, p := range l.Textures {
-		for _, n := range []string{p.Wall, p.Floor} {
+		for _, n := range []string{p.Wall, p.Floor, l.Street.Wall} {
 			if n != "" {
 				need[strings.ToLower(n)] = true
 			}
@@ -336,12 +341,12 @@ func (l *Look) relight(b []byte) (out []byte) {
 	data := func(property string, v ...float64) []byte {
 		return lvl.Make("DATA", nums(lvl.FNV(property)), []byte{byte(len(v))}, floats(v...), nums(0))
 	}
-	const sun = "sun"
-	d := l.Sun.To.unit() // the turn from straight along z to it
+	const sun = "baked_sun" // (a name that no map has: most have a "sun", which stays without use)
+	d := l.Sun.To.unit()    // the turn from straight along z to it
 	w := 1 + d[2]
 	n := math.Sqrt(w*w + d[1]*d[1] + d[0]*d[0])
 	light := slices.Concat(
-		lvl.Make("DATA", nums(lvl.FNV("Light")), []byte{2}, nums(8, 0x4f222c66, 4), lvl.Z(sun)),
+		lvl.Make("DATA", nums(lvl.FNV("Light")), []byte{2}, nums(8, 0x4f222c66, uint32(len(sun)+1)), lvl.Z(sun)),
 		lvl.Make("SCOP", data("Rotation", w/n, -d[1]/n, d[0]/n, 0), data("Position", 0, 80, 0), data("Type", 1), data("Color", l.Units.Sun[:]...), data("CastShadow"),
 			data("Static"), data("CastSpecular", 1), data("PS2BlendMode", 0), data("TileUV", 1, 1), data("OffsetUV", 0, 0)))
 	for _, p := range kids(b) {
@@ -353,7 +358,7 @@ func (l *Look) relight(b []byte) (out []byte) {
 			for _, q := range kids(p.Body) {
 				switch lvl.U32(q.Body, 0) {
 				case lvl.FNV("Light1"):
-					q.Body = slices.Concat(nums(lvl.FNV("Light1")), []byte{1}, nums(4, 4), lvl.Z(sun))
+					q.Body = slices.Concat(nums(lvl.FNV("Light1")), []byte{1}, nums(4, uint32(len(sun)+1)), lvl.Z(sun))
 				case lvl.FNV("Top"):
 					s = append(s, data("Top", l.Units.Above[:]...)...)
 					continue

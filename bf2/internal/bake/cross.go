@@ -95,6 +95,7 @@ func (l *Look) walked(world []byte, tris []tri) error {
 			names = append(names, name(lvl.Get(p.Body, "INFO"), "NAME"))
 		}
 	}
+	names = append(names, "the terrain")
 	fine := map[string]bool{}
 	for _, n := range l.Fine {
 		fine[strings.ToLower(n)] = true

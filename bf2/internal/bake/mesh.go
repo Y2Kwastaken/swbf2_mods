@@ -7,6 +7,7 @@ import (
 	"runtime"
 	"slices"
 	"sort"
+	"strings"
 	"sync"
 
 	"bf2/internal/lvl"
@@ -57,13 +58,19 @@ func (l *Look) meshes(polys []poly) (models, objects []byte) {
 		}
 		m := ms[len(ms)-1]
 		a, b := axes(p.n)
-		u0, w0 := math.Floor(c.dot(a)/p.size[0]), math.Floor(-c.dot(b)/p.size[1])
+		lies := func(q v3) (float64, float64) { return q.dot(a) / p.size[0], -q.dot(b) / p.size[1] }
+		if p.uv != nil {
+			lies = p.uv.of
+		}
+		u0, w0 := lies(c)
+		u0, w0 = math.Floor(u0), math.Floor(w0)
 		var ix []uint16
 		for i, q := range p.p {
 			col := p.light[i]
 			v := floats(q[0], q[1], q[2], p.n[0], p.n[1], p.n[2])
 			v = append(v, dim(col[2]), dim(col[1]), dim(col[0]), 255)
-			v = append(v, floats(q.dot(a)/p.size[0]-u0, -q.dot(b)/p.size[1]-w0)...)
+			x, y := lies(q)
+			v = append(v, floats(x-u0, y-w0)...)
 			k, ok := m.at[string(v)]
 			if !ok {
 				k = uint16(m.n)
@@ -174,8 +181,8 @@ func packed(v []byte, half float64) (r []byte) {
 	return
 }
 
-// empty keeps a model as it is, but with all its points in one place: there is nothing to see, and what counts them still fits.
-func empty(b []byte) []byte {
+// empty keeps a model as it is, but with all its points in one place: there is nothing to see, and what counts them still fits. Parts that are left as they were stay.
+func empty(b []byte, leaves func(tex string, thin bool) bool) []byte {
 	var out []byte
 	for _, c := range kids(b) {
 		if c.Tag == "shdw" {
@@ -184,7 +191,7 @@ func empty(b []byte) []byte {
 		if c.Tag == "INFO" {
 			c.Body = append(slices.Clone(c.Body[:len(c.Body)-4]), nums(3)...)
 		}
-		if c.Tag == "segm" {
+		if c.Tag == "segm" && !leaves(look(c.Body)) {
 			var s []byte
 			for _, q := range kids(c.Body) {
 				if q.Tag == "VBUF" {
@@ -223,4 +230,17 @@ func each(n int, f func(int)) {
 		}()
 	}
 	all.Wait()
+}
+
+// look is the texture of a part of a model, and whether one can see through it.
+func look(segm []byte) (tex string, thin bool) {
+	for _, q := range kids(segm) {
+		switch {
+		case q.Tag == "TNAM" && lvl.U32(q.Body, 0) == 0:
+			tex = strings.ToLower(lvl.Text(q.Body[4:]))
+		case q.Tag == "MTRL":
+			thin = q.Body[0]&4 != 0 || q.Body[2] != 0
+		}
+	}
+	return tex, thin
 }

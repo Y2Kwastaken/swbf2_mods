@@ -267,7 +267,7 @@ func TestNarrow(t *testing.T) {
 	quad(2, v3{1, 0, 0}, v3{2, -2, -1}, v3{2, .04, -1}, v3{2, .04, 1}, v3{2, -2, 1}) // 4 cm of 2 m
 	l := &Look{Pieces: Pieces{Zone: [4]float64{-9, -9, 9, 9}, Near: 1.5, Else: 6, Far: 30, Change: .2}}
 	shown := 0.
-	for _, p := range l.pieces(tris) {
+	for _, p := range l.pieces(tris, nil) {
 		if p.n[0] > .9 && p.p[0][0] < 3 {
 			for _, q := range p.p {
 				shown = max(shown, q[1])
@@ -276,6 +276,36 @@ func TestNarrow(t *testing.T) {
 	}
 	if shown < .035 {
 		t.Errorf("the side reaches up to %.3f, not 0.04", shown)
+	}
+}
+
+// The street under a roof that has only an upper side stays, also where all that is above it is seen from behind. An object's floor there does not.
+func TestGround(t *testing.T) {
+	var tris []tri
+	quad := func(tex string, y, size float64) {
+		a, b, c, d := v3{-size, y, -size}, v3{-size, y, size}, v3{size, y, size}, v3{size, y, -size}
+		for _, p := range [][3]v3{{a, b, c}, {a, c, d}} {
+			tris = append(tris, tri{p: p, n: v3{0, 1, 0}, inst: len(tris)/2 + 1, tex: tex, baked: true})
+		}
+	}
+	l := &Look{Pieces: Pieces{Zone: [4]float64{-9, -9, 9, 9}, Near: 1.5, Else: 6, Far: 30, Change: .2}}
+	quad("roof", 1, 90)
+	for tex, want := range map[string]float64{street: 324, "floor": 0} {
+		tris = tris[:2]
+		quad(tex, 0, 9)
+		got := 0.
+		for _, p := range l.pieces(tris, nil) {
+			if p.p[0][1] < .5 {
+				q := p.p
+				if p.joined { // (its first point is the middle)
+					q = q[1 : len(q)-1]
+				}
+				got += area(q)
+			}
+		}
+		if math.Abs(got-want) > 1 {
+			t.Errorf("%s: %.1f square meters are left, not %.1f", tex, got, want)
+		}
 	}
 }
 

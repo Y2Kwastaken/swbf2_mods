@@ -10,6 +10,7 @@ type node struct {
 	lo, hi v3
 	a, b   int32 // children, or the first triangle and the one after the last
 	leaf   bool
+	axis   int8 // that the children are sorted along
 }
 
 // world is every surface of a map, sorted into boxes in boxes.
@@ -55,7 +56,7 @@ func sorted(all []tri) *world {
 		m := (a + b) / 2
 		l := make_(a, m)
 		r := make_(m, b)
-		w.n[i].a, w.n[i].b, w.n[i].leaf = l, r, false
+		w.n[i].a, w.n[i].b, w.n[i].leaf, w.n[i].axis = l, r, false, int8(k)
 		return int32(i)
 	}
 	make_(0, len(all))
@@ -88,7 +89,11 @@ func (w *world) ray(o, d v3, far float64, seed uint32) (float64, bool, bool) {
 			continue
 		}
 		if !e.leaf {
-			stack[n], stack[n+1] = e.a, e.b
+			if d[e.axis] > 0 { // (the nearer one first)
+				stack[n], stack[n+1] = e.b, e.a
+			} else {
+				stack[n], stack[n+1] = e.a, e.b
+			}
 			n += 2
 			continue
 		}
@@ -152,9 +157,11 @@ func (w *world) inside(p, n v3) bool {
 		d := a.mul(h[0]).add(n.mul(h[1])).add(b.mul(h[2]))
 		if _, back, hit := w.ray(p, d, 2000, 0); hit && back {
 			backs++
+		} else if i-backs == 2 { // (the third that does not: it is not)
+			return false
 		}
 	}
-	return backs >= 10
+	return true
 }
 
 // light is the light at a point of a surface: the average of four places around it, without those inside other blocks.

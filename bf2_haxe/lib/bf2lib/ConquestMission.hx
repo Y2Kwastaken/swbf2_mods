@@ -53,8 +53,9 @@ typedef ConquestMap = {
 	/** The map's own sounds. **/
 	var ?sounds:Array<SoundBank>;
 
-	/** A second planet's unit sounds. **/
-	var ?alsoPlanet:Planet;
+	/** More planets' sounds, for vehicles and natives that the map's own planet does not have: without them those make no sound.
+		`lab drill` names what is missing. Only small tables: the sounds themselves are in one file for all. **/
+	var ?also:{?cloneWars:Array<Planet>, ?civilWar:Array<Planet>};
 
 	/** How high one can fly. **/
 	var ?ceiling:Float;
@@ -70,6 +71,9 @@ typedef ConquestMap = {
 
 	/** Reads more side files, such as the map's turrets. **/
 	var ?load:() -> Void;
+
+	/** Places that one can fall into and never leave. Whoever is there for ten seconds dies; see `FallNet`. **/
+	var ?pits:Array<bf2lib.FallNet.Pit>;
 
 	/** Runs once the battle starts: doors, teleporters, ... **/
 	var ?start:() -> Void;
@@ -87,6 +91,9 @@ typedef Sky = {
 
 	/** Makes leaves blow. **/
 	var ?wind:Bool;
+
+	/** A layer of the map that goes with this sky, such as its light and rain. **/
+	var ?mapLayer:String;
 }
 
 typedef SoundBank = {
@@ -129,7 +136,14 @@ enum abstract Planet(String) {
 
 	public inline function file():String return "sound\\" + code() + ".lvl";
 
-	public function read(cloneWars:Bool):Void Game.ReadDataFile(file() + ";" + this + (cloneWars ? "cw" : "gcw"));
+	public function read(cloneWars:Bool):Void {
+		final only:Null<Bool> = switch (cast this : Planet) {
+			case Geonosis: true;
+			case Bespin | Endor | Hoth: false;
+			case _: null;
+		}
+		Game.ReadDataFile(file() + ";" + this + ((only == null ? cloneWars : only) ? "cw" : "gcw"));
+	}
 
 	/** The ambience stream; most are named after the planet. **/
 	public function stream():String return switch (cast this : Planet) {

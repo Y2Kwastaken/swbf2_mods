@@ -332,7 +332,7 @@ func (j *job) copyFiles(a *addon, own ownFiles, data string) (lvl.Texts, error) 
 				c.Layers = slices.Sorted(maps.Keys(f.layers))
 			}
 			if kind != "side" {
-				c.Vehicles = a.vehicles
+				c.Vehicles, c.Moved = a.vehicles, a.moved[slashes(path)]
 			}
 			b, err = assets.Trim(source, b, c)
 			if look := a.baked[slashes(path)]; err == nil && look != "" {

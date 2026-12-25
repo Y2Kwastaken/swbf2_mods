@@ -21,6 +21,7 @@ class Addon {
 	final texts:Array<{key:String, text:String}> = [];
 	final later:Array<String> = [];
 	final baked:Array<{file:String, look:String}> = [];
+	final moved:Array<{file:String, object:String, to:String}> = [];
 	final replaced:Array<{side:String, vehicle:String, by:String}> = [];
 
 	/** `folder` is the addon's name in GameData/addon. Folders load in alphabetical order:
@@ -56,6 +57,11 @@ class Addon {
 	/** Where a copied map (`copyFrom`) names this vehicle for that side, the build writes another one. **/
 	public function replaceVehicle(side:Faction, vehicle:String, by:String):Void
 		replaced.push({side: side, vehicle: vehicle, by: by});
+
+	/** The build puts an object of a copied map (`file` as the mission reads it) in another place; it faces the way it did. For a command post
+		it has to be this: one moved by `Game.SetEntityMatrix` leaves its hologram behind. **/
+	public function moveObject(file:String, object:String, x:Float, y:Float, z:Float):Void
+		moved.push({file: file, object: object, to: '$x $y $z'});
 
 	/** Gives a copied map (`file` as the mission reads it, such as "MNF/MNF.lvl") the look of a stock one: the game's textures, light worked
 		out ahead, objects from the game's maps, and no surfaces that flicker. `look` is a settings file of the project; see bf2/internal/bake. **/
@@ -109,6 +115,8 @@ class Addon {
 			tell("text", t.key, t.text);
 		for (r in replaced)
 			tell("replace", r.side, r.vehicle, r.by);
+		for (m in moved)
+			tell("move", m.file, m.object, m.to);
 		for (b in baked)
 			tell("bake", b.file, b.look);
 		for (key in later)

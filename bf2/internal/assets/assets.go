@@ -4,6 +4,7 @@
 //   - Textures hold the same picture up to three times: compressed, and again in larger formats for graphics cards from before 2000 that
 //     cannot read that. Only the first stays, as in many textures of the game itself.
 //   - Vehicle spots of a map can name other vehicles than in the original (Addon.replaceVehicle).
+//   - Objects of a map can stand in another place (Addon.moveObject).
 //   - Terrain without a detail texture gets the game's plain one by name, or the ground can turn black (see terrain).
 //   - Spots for plants of a layer that the map does not define are cleared, or the game crashes there after another map (see terrain).
 //   - Textures that every layer of a file repeats are stored once.
@@ -11,6 +12,7 @@ package assets
 
 import (
 	"bytes"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"math"
@@ -24,12 +26,17 @@ import (
 // Vehicle is a vehicle spot's side ("Rep") and vehicle, in lower case.
 type Vehicle struct{ Side, Name string }
 
+// Place is where an object stands: x, y, z. The way it faces stays.
+type Place [3]float32
+
 // Changes says what to change in a copied file.
 type Changes struct {
 	Layers   []string           // only these layers; nil: every layer
 	Vehicles map[Vehicle]string // other vehicles for a map's spots
+	Moved    map[string]Place   // other places for a map's objects, by their names in lower case
 
-	plants byte // the layers of plants that the file defines, a bit for each
+	found  map[string]bool // the objects of Moved that the file has
+	plants byte            // the layers of plants that the file defines, a bit for each
 }
 
 func compressed(format string) bool { return format == "DXT1" || format == "DXT3" || format == "DXT5" }
@@ -79,8 +86,35 @@ func Texture(body []byte, name string) ([]byte, error) {
 	return out, nil
 }
 
-// world is the body of a wrld chunk where vehicle spots name other vehicles.
-func world(body []byte, vehicles map[Vehicle]string) ([]byte, error) {
+// moved is the INFO of an object (its class, name and matrix) in its new place, if it has one.
+func moved(info []byte, places map[string]Place, found map[string]bool) ([]byte, error) {
+	parts, err := lvl.Chunks(info)
+	if err != nil {
+		return nil, err
+	}
+	var out []byte
+	var to *Place
+	for _, p := range parts {
+		b := p.Body
+		if p.Tag == "NAME" {
+			name := strings.ToLower(lvl.Text(b))
+			if place, ok := places[name]; ok {
+				to, found[name] = &place, true
+			}
+		}
+		if p.Tag == "XFRM" && to != nil && len(b) == 48 {
+			b = bytes.Clone(b)
+			for i, v := range to {
+				binary.LittleEndian.PutUint32(b[36+4*i:], math.Float32bits(v))
+			}
+		}
+		out = append(out, lvl.Make(p.Tag, b)...)
+	}
+	return out, nil
+}
+
+// world is the body of a wrld chunk where vehicle spots name other vehicles, and objects stand in other places.
+func world(body []byte, vehicles map[Vehicle]string, places map[string]Place, found map[string]bool) ([]byte, error) {
 	spots := map[uint32]string{}
 	for v := range vehicles {
 		for _, a := range []string{"ATK", "DEF"} {
@@ -102,6 +136,11 @@ func world(body []byte, vehicles map[Vehicle]string) ([]byte, error) {
 			b = nil
 			for _, q := range props {
 				v := q.Body
+				if q.Tag == "INFO" && len(places) > 0 {
+					if v, err = moved(v, places, found); err != nil {
+						return nil, err
+					}
+				}
 				if q.Tag == "PROP" {
 					if side, ok := spots[lvl.U32(v, 0)]; ok {
 						if other := vehicles[Vehicle{side, strings.ToLower(lvl.Text(v[4:]))}]; other != "" {
@@ -175,8 +214,8 @@ func (c Changes) chunk(p lvl.Chunk) ([]byte, error) {
 	switch {
 	case p.Tag == "tex_":
 		b, err = Texture(b, "")
-	case p.Tag == "wrld" && len(c.Vehicles) > 0:
-		b, err = world(b, c.Vehicles)
+	case p.Tag == "wrld" && len(c.Vehicles)+len(c.Moved) > 0:
+		b, err = world(b, c.Vehicles, c.Moved, c.found)
 	case p.Tag == "tern":
 		b, err = terrain(b, c.plants)
 	}
@@ -196,6 +235,7 @@ func Trim(source string, file []byte, c Changes) ([]byte, error) {
 	if err != nil {
 		return fail(err)
 	}
+	c.found = map[string]bool{}
 	wanted := map[uint32]string{}
 	for _, l := range c.Layers {
 		wanted[lvl.FNV(l)] = l
@@ -247,11 +287,16 @@ func Trim(source string, file []byte, c Changes) ([]byte, error) {
 	for _, l := range layers {
 		delete(wanted, l.name)
 	}
-	if len(wanted) > 0 {
-		var missing []string
-		for _, n := range wanted {
-			missing = append(missing, n)
+	var missing []string
+	for _, n := range wanted {
+		missing = append(missing, n)
+	}
+	for n := range c.Moved {
+		if !c.found[n] {
+			missing = append(missing, "object "+n)
 		}
+	}
+	if len(missing) > 0 {
 		sort.Strings(missing)
 		return fail(errors.New("no " + strings.Join(missing, ", ")))
 	}

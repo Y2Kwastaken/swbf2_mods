@@ -48,7 +48,7 @@ func (j *job) bake(file []byte, settings string) ([]byte, error) {
 	}
 	old, _ := filepath.Glob(filepath.Join(filepath.Dir(kept), "*.lvl"))
 	slices.SortFunc(old, func(a, b string) int { return modified(b).Compare(modified(a)) })
-	for _, f := range old[min(3, len(old)):] { // (30 MB each)
+	for _, f := range old[min(8, len(old)):] { // (30 MB each)
 		os.Remove(f)
 	}
 	return b, os.Rename(kept+".part", kept)

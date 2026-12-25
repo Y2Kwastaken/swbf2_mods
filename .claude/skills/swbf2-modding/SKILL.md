@@ -23,7 +23,7 @@ what is only likely says so. The game is the Steam/GOG PC version with the unoff
 | `bf2_haxe/examples/weapon` | `user_script_N.lvl` | test mod: a new gun for the clone rifleman, stock and BFX (seen working for BFX clones) |
 | `bfx_cis_plus` | `user_script_N.lvl`, BFX's `mission.lvl` | BFX's CIS rebalanced, two new BX droids with their own models (played) |
 | `last_stand` | `user_script_N.lvl` | a team is not beaten while a human on it is alive (see *How a match is lost*) |
-| `death_watch` | `DWM` | Death Watch against the Republic on eight maps, with its own units, voices and sounds, all built from sources; not in the pack (played) |
+| `death_watch` | `DWM` | Death Watch against the Republic on nine maps, with its own units, voices and sounds, all built from sources; not in the pack (played) |
 | `lab` | | the real game off screen, a Go program of its own for any mod: `drill`, `look`, `try`, `sim`, `play`, `where`; its `README.md` says which finds what |
 | `research/` | | `bfx-cis.md`: BFX's droids, its line-ups and where the armies stand; `guns-and-units.md`: what a unit and a gun are made of; `bots-and-weapons.md`: how bots choose a weapon; `battlefront-exe-soldiers.md`: keys, slots and memory pools in the program; `decomp.md`: the community's source of the game |
 | `dt_bfx_addon` | `BDX` | BFX eras on 13 Dark Times II maps (`BDT`) |
@@ -193,6 +193,11 @@ are the globals `gSelectedTextColor`, `gUnselectedTextColor`, `gTitleTextColor` 
   a fixed name (`com_icon_CIS`, `com_icon_republic`...). The first model loaded under a name wins, so read your own before `ingame.lvl` (`death_watch`).
 - **A copied map that flickers or looks flat**: `addon.bake(map, settings)` (`bf2/internal/bake`, example `death_watch/assets/plaza/plaza.json`). Of surfaces that lie in one plane it keeps one, puts the game's own
   textures on, works light out ahead and stores it in new meshes, and adds or removes objects. Textures only from stock maps, untouched: recolored ones looked cheap. The bar is stock Coruscant.
+  `streets/streets.json` is the one for a night map: `Glow` makes signs bright and lets them light the street in their own colors, `Keep` leaves a picture as it lies, `Clear` leaves see-through parts alone, and
+  `Street` turns flat terrain into a floor that takes light (terrain itself has a point every 8 m, too few). Not for terrain with hills.
+  A map whose textures are good and whose light is not needs no baking: leave out `Bake` and give `Units`, `Sun`, `Terrain` (`Detail`, `Least`, `Gray`), `Add`, `Swap`, `Fog`
+  (`galidraan/galidraan.json`, `nal_hutta/nal_hutta.json`). **An object that is pitch black** mostly wants a detail or bump texture that the map does not have: `lab drill` lists some,
+  the models' `TNAM` all of them, and `Add` takes them from the game's file (Nal Hutta's crashed ship wanted `tat2_bldg_common_detail`).
 - Points of neighboring models have to be on one grid (`weld`): the game reads them as 65,535 steps across the model's box, and a millimeter apart shows as dots of background.
 - Locals (Wookiees, Gungans...) are a third and fourth team: `LandMission.locals`.
 - A repaint (a side layer that changes a unit) needs the original unit loaded first. The other way around most likely crashes the
@@ -423,11 +428,17 @@ Lua state.
   Steam there makes it start offline. `lab.go` puts two scripts into free slots of the 1.3 patch: `menu.lua` (`custom_gc_N`) starts the mission,
   `play.lua` (`user_script_N`) spawns the player as each class and quits to the menus for the next one. They `print` "LAB: shown" and "LAB: done"; `dinput8.dll` of
   Vanilla Plus Menus writes that to `Vanilla_Plus_Menus_lua.log`, `lab.go` waits for it there and then calls `gamescopectl screenshot`.
+- **A silent vehicle or native** on a map ("sound ... not found" in `lab drill`): the map's planet does not have that sound. Name another planet in the map's
+  `also: {cloneWars: [Geonosis], civilWar: [Hoth]}`. Banks are only tables of under a megabyte; the sounds are in `common.bnk`.
+- **A command post that nobody sees** can be under the ground, or far from its capture region: `addon.moveObject(file, "cp1", x, y, z)` moves it in the map file.
+  `SetEntityMatrix` in a match leaves its hologram behind.
 - **After every change to a unit, gun, sound or movement: `lab/bin/lab drill -addon <mod>/build/addon/XXX <mission>`** (half a minute, all units). It finds 15-second reloads, a gadget that
   keeps the gun from loading, endless clips, silent jetpacks and guns, guns that kill far too fast or slowly. Then `lab/bin/lab try` with the moves that changed, and **look at the strip of pictures**; `-against <older build>` shows both.
   Neither knows whether a sound is the *right* one, or icons on the spawn screen. `lab/README.md` has a table of what finds what.
 - **After every change to a model, texture or icon: `lab/bin/lab look`** and look at the sheets. `drill`, `look` and `try` list every texture, sound, model and effect that was named but not found.
 - **The game's source** is in `mods/swbf2decomp` (community decomp of the same Steam program, with addresses): search it for a property or a Lua function before experimenting. `research/decomp.md`.
+- **Every new or changed map: `lab/bin/lab walk`** (soldiers feel out the whole ground: endless falls, pits, spawn points without a way out). `FallNet.start()` in the map's `start` ends endless falls; pits without a way out go in the map's `pits` (whoever is in one for ten seconds dies); not on maps
+  with aircraft, for a dive looks the same.
 - **A map**: `lab/bin/lab map` takes pictures of it without bots and marks what flickers.
 - **Baked light is what makes a stock map look good**: Coruscant's buildings carry a color in each point (`VBUF` flags 0x322, material flag 0x200) that multiplies the texture; the Conversion-era maps have none.
   For meshes of our own: a `modl`'s `INFO` holds the number of its segments (third number; a wrong one hangs the game) and its cost (the last), which counts against a shared budget: over it, props

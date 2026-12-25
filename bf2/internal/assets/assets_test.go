@@ -48,6 +48,25 @@ func TestVehicles(t *testing.T) {
 	}
 }
 
+func TestMoved(t *testing.T) {
+	object := func(name string, x, y, z float32) []byte {
+		xfrm := make([]byte, 36)
+		for _, v := range []float32{x, y, z} {
+			xfrm = append(xfrm, lvl.Num(math.Float32bits(v))...)
+		}
+		return lvl.Make("inst", lvl.Make("INFO", lvl.Make("TYPE", lvl.Z("post")), lvl.Make("NAME", lvl.Z(name)), lvl.Make("XFRM", xfrm)))
+	}
+	file := func(objects ...[]byte) []byte { return lvl.Make("ucfb", lvl.Make("wrld", objects...)) }
+	old := file(object("CP1", -290, -5, 167), object("cp2", 1, 2, 3))
+	got, err := Trim("map.lvl", old, Changes{Moved: map[string]Place{"cp1": {-212, -3.5, 134}}})
+	if want := file(object("CP1", -212, -3.5, 134), object("cp2", 1, 2, 3)); err != nil || !bytes.Equal(got, want) {
+		t.Errorf("%q\nnot %q %v", got, want, err)
+	}
+	if _, err := Trim("map.lvl", old, Changes{Moved: map[string]Place{"cp9": {}}}); err == nil || !strings.Contains(err.Error(), "cp9") {
+		t.Error("an object that is missing:", err)
+	}
+}
+
 // Terrain that names no detail texture gets the plain one; one that has its own keeps it.
 func TestTerrainDetail(t *testing.T) {
 	file := func(detail string) []byte {
