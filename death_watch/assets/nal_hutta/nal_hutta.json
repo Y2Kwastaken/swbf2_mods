@@ -1,0 +1,13 @@
+{
+	"About": [
+		"How Nal Hutta (by EraOfDesann) gets its look: more light and less yellow in it, no black ground or debris (one picture was pure black), and the textures that the map names and does not have. bf2/internal/bake explains the words.",
+		"To see it: lab/bin/lab map -plain -addon death_watch/build/addon/DWM DWHm_con"
+	],
+	"Terrain": {"Least": 0.42, "Gray": 0.4},
+	"Add": ["tat2_bldg_common_detail", "crawler_tread_bump", "crawler_tread_lowrez", "sandcrawler_bump", "sandcrawler_lowrez", "tat2_bump", "tat_barge_bump", "hoth_prop_console_fx"],
+	"Swap": {"rax_bldg_trash_b": "rax_bldg_trash_a"},
+	"Fog": [172, 160, 104],
+	"From": ["tat/tat2.lvl", "hot/hot1.lvl"],
+	"Sun": {"To": [-0.4, -0.91, -0.1]},
+	"Units": {"Sun": [1.0, 0.92, 0.72], "Above": [205, 195, 168], "Below": [162, 153, 130]}
+}

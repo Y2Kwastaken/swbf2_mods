@@ -12,6 +12,10 @@ class Carlac {
 		files: new AddonFiles(FROM),
 		file: "RNV/RNV.lvl",
 		layer: "RNV_conquest",
+		pits: [ // the chasm: the map's own death region begins below its floor
+			{x: [-326, -239], z: [-209.5, -115], below: -5},
+			{x: [-106, -93], z: [-228, -197], below: 4},
+		],
 		loadingScreen: "Load/RNV.lvl",
 		ceiling: 32,
 		units: 32,

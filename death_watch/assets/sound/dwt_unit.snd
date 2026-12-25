@@ -139,6 +139,110 @@ SoundProperties()
         Sample("dks_double", 1.0);
     }
 }
+SoundProperties()
+{
+    Name("dwh_man_hurt");
+    Group("rep_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(0.8);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.05);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(10.0);
+    MuteDistance(60.0);
+    MaxDistance(60.0);
+    RollOff(1.0);
+    PlayProbability(0.85);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    SampleList()
+    {
+        Sample("dwh_man1", 0.33);
+        Sample("dwh_man2", 0.33);
+        Sample("dwh_man3", 0.33);
+    }
+}
+SoundProperties()
+{
+    Name("dwh_man_dies");
+    Group("rep_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(0.8);
+    Pan(0.0);
+    Pitch(1.0);
+    PitchDev(0.05);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(10.0);
+    MuteDistance(60.0);
+    MaxDistance(60.0);
+    RollOff(1.0);
+    PlayProbability(1.00);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    SampleList()
+    {
+        Sample("dwh_man4", 0.33);
+        Sample("dwh_man5", 0.33);
+        Sample("dwh_man6", 0.33);
+    }
+}
+SoundProperties()
+{
+    Name("dwh_woman_hurt");
+    Group("rep_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(0.8);
+    Pan(0.0);
+    Pitch(1.3);
+    PitchDev(0.05);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(10.0);
+    MuteDistance(60.0);
+    MaxDistance(60.0);
+    RollOff(1.0);
+    PlayProbability(0.85);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    SampleList()
+    {
+        Sample("dwh_woman1", 0.33);
+        Sample("dwh_woman2", 0.33);
+        Sample("dwh_woman3", 0.33);
+    }
+}
+SoundProperties()
+{
+    Name("dwh_woman_dies");
+    Group("rep_vo");
+    Bus("battlechatter");
+    Priority(0.7);
+    Gain(0.8);
+    Pan(0.0);
+    Pitch(1.3);
+    PitchDev(0.05);
+    Looping(0);
+    Mode3D(1);
+    MinDistance(10.0);
+    MuteDistance(60.0);
+    MaxDistance(60.0);
+    RollOff(1.0);
+    PlayProbability(1.00);
+    PlayInterval(0.0);
+    PlayIntervalDev(0.0);
+    SampleList()
+    {
+        Sample("dwh_woman1", 0.33);
+        Sample("dwh_woman2", 0.33);
+        Sample("dwh_woman3", 0.33);
+    }
+}
 SoundStreamProperties()
 {
     Name("dwvo_v_clone");

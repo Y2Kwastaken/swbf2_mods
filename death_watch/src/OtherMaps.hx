@@ -18,6 +18,7 @@ class OtherMaps {
 		reinforcements: 250,
 		posts: ["cp1", "cp2", "cp3", "cp4", "cp5", "cp6", "cp7", "cp8"],
 		planet: Yavin,
+		also: {cloneWars: [Hoth]}, // for the turret
 		load: () -> BfxSides.tur.load([tur_bldg_laser, tur_bldg_chaingun_tripod]),
 		start: () -> {
 			Game.BlockPlanningGraphArcs("balance");
@@ -64,6 +65,11 @@ class OtherMaps {
 		files: AddonFiles.own,
 		file: "CO2/CO2.lvl",
 		layer: "CO2_conquest",
+		pits: [ // the alleys behind the houses: one can drop in from the walkway, and nothing leads out
+			{x: [185, 199], z: [30, 87], below: 3},
+			{x: [185, 199], z: [114, 157], below: 3},
+			{x: [50, 185], z: [150.5, 157], below: 3},
+		],
 		ceiling: 30,
 		units: 32,
 		reinforcements: 250,

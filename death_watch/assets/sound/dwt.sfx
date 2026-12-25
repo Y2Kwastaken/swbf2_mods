@@ -5,3 +5,12 @@ dks_on.wav   dks_on   -resample ps2 16000 xbox 22050 pc 44100
 dks_swing1.wav   dks_swing1   -resample ps2 16000 xbox 22050 pc 44100
 dks_swing2.wav   dks_swing2   -resample ps2 16000 xbox 22050 pc 44100
 dks_swing3.wav   dks_swing3   -resample ps2 16000 xbox 22050 pc 44100
+dwh_man1.wav   dwh_man1   -resample ps2 16000 xbox 22050 pc 44100
+dwh_man2.wav   dwh_man2   -resample ps2 16000 xbox 22050 pc 44100
+dwh_man3.wav   dwh_man3   -resample ps2 16000 xbox 22050 pc 44100
+dwh_man4.wav   dwh_man4   -resample ps2 16000 xbox 22050 pc 44100
+dwh_man5.wav   dwh_man5   -resample ps2 16000 xbox 22050 pc 44100
+dwh_man6.wav   dwh_man6   -resample ps2 16000 xbox 22050 pc 44100
+dwh_woman1.wav   dwh_woman1   -resample ps2 16000 xbox 22050 pc 44100
+dwh_woman2.wav   dwh_woman2   -resample ps2 16000 xbox 22050 pc 44100
+dwh_woman3.wav   dwh_woman3   -resample ps2 16000 xbox 22050 pc 44100

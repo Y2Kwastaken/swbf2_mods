@@ -1,7 +1,7 @@
 Death Watch
 ===========
 
-Death Watch against the Republic on eight maps from its story. Conquest, Instant Action or online.
+Death Watch against the Republic on nine maps from its story. Conquest, Instant Action or online.
 
 The era Death Watch is on these maps, and this is who they fight there. The game's own maps have it next to their other eras; the rest are
 new in the map list, in blue.
@@ -14,6 +14,7 @@ new in the map list, in blue.
   Coruscant: Streets              shock troopers, Anakin
   Nal Hutta: Slums                327th, Aayla Secura
   Galidraan: Snowcapped Forest    Galactic Marines, Plo Koon
+  Endor: Death Watch Bunker       41st, a base under the forest
   Carlac                          Galactic Marines, Ki-Adi-Mundi (Rhen Var: Citadel, only in the list with Conversion Lite installed)
 
 Death Watch, nine classes and a hero:
@@ -37,7 +38,8 @@ Needs the unofficial 1.3 patch and Battlefront Extreme 2.2; Carlac also needs Co
 
 Online, everyone in the match needs it.
 
-Maps: Mandalore: Piazza by TK432, Galidraan: Snowcapped Forest by bobfinkl, Nal Hutta: Slums by EraOfDesann, Coruscant: Streets by Rends.
+Maps: Mandalore: Piazza by TK432, Galidraan: Snowcapped Forest by bobfinkl, Nal Hutta: Slums by EraOfDesann, Coruscant: Streets by Rends,
+Endor: Death Watch Bunker by AQT.
 
 DEVELOPMENT
 
@@ -49,10 +51,12 @@ assets has only sources, the build makes the game's files from them:
   assets/logo       the logo as a model, for the command posts and the spawn screen; assets/menu has it as a picture
   assets/icons      the weapons' icons at the bottom left, under names that the game's HUD knows (HUDTag)
   assets/sound      the darksaber's sounds and the voice lines: .wav, and which one is played when (dwt_unit.snd)
+  assets/plaza, assets/streets, assets/galidraan, assets/nal_hutta   how these maps get their textures and light (bf2/internal/bake)
   assets/dw.json    how assets/dw was once taken out of a finished file (bf2 lift)
 
-Four maps are other people's finished files, so they are not in git. The build takes from them what is needed (the Conquest layer):
-  mods/MandalorePiazza/MNF/MNF.lvl, and the unpacked downloads mods/Galidraan-Snowcapped-Forest, mods/NalHuttaSlums, mods/rends_coruscantstreets2
+Five maps are other people's finished files, so they are not in git. The build takes from them what is needed (the Conquest layer):
+  mods/MandalorePiazza/MNF/MNF.lvl, and the unpacked downloads mods/Galidraan-Snowcapped-Forest, mods/NalHuttaSlums, mods/rends_coruscantstreets2,
+  mods/DeathWatchBunker
 The others are read where they are, in the game (src/StockMaps.hx) and in Conversion Lite (src/Carlac.hx).
 
 How the numbers were chosen, and how the bots' matches went: research/death-watch.md. The Saboteur's cloak and bombs and the Engineer's supply packs

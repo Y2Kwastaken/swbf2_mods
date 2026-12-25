@@ -1,0 +1,10 @@
+{
+	"About": [
+		"How Galidraan (by bobfinkl) gets its look: the light and the fine snow texture of the game's own Hoth. The map had a yellow-green sun and the fine texture of a jungle. bf2/internal/bake explains the words.",
+		"To see it: lab/bin/lab map -plain -addon death_watch/build/addon/DWM DWGm_con"
+	],
+	"Terrain": {"Detail": "hoth_detail"},
+	"From": ["hot/hot1.lvl"],
+	"Sun": {"To": [-0.83, -0.56, 0.08]},
+	"Units": {"Sun": [0.9, 0.9, 0.88], "Above": [178, 182, 190], "Below": [150, 152, 160]}
+}
