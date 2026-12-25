@@ -52,7 +52,9 @@ else drops. Online it can no longer pause. Nothing found in the program opens it
 - The frame step goes on when every player's input is there, and fills in for a player up to 3 frames late. It does not wait for a missing one.
 - A normal map change shows the host sending 17 byte packets 2 to 3 times a second, and "QUIET" in the log.
 
-## Open
+## Closed unless they come back
+
+The owner closed both on 2026-12-24: neither happened again. What is known, in case one does:
 
 - **A freeze on Bespin: Platforms** (2026-12-21, Conversion Lite, BFX Clone Wars, sixth match of the session, online). The host's whole program hung 60 s into the match, with
   nothing odd in the log before it. Not a network fault. Neither bots alone nor the lab brought it back. Since 1.4 a thread of its own writes down where the game

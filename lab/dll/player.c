@@ -6,6 +6,7 @@
  *   R ms            wait until every weapon that has rounds left can be used, at most this long
  *   T right up      turn by so many degrees
  *   C round up far  look at the player from outside: so many degrees round from the front, at this height, from so many meters; far 0 ends it
+ *   K x y z x y z   look from the first place to the second; the same place twice ends it
  *   P               take a picture
  *   D meters        lab_busy() gives this number from now on: how far away try.lua keeps the target; 0 for none
  *   A               aim at the target
@@ -34,8 +35,9 @@ static const char *(__fastcall *name_of)(DWORD id) = (void *)0x652030;
 static struct step {
 	char kind;
 	double ms, x, y, away;
+	float from[3], to[3];
 	int codes[8], n;
-} steps[256];
+} steps[8192];
 static int count, now = -1, who = -1, unit_no, quiet;
 static double t, begun, next_picture; /* milliseconds */
 static double picture_ms;
@@ -255,18 +257,33 @@ static void hold(struct step *s)
 
 /* ---- the camera: ChaseCamera::SetupCamera (slot 2 of the table at 0x797178) has the last word about where it is */
 static struct { double round, up, away; } seen_from;
+static struct { int on; float at[16]; } fixed;
 static void(__thiscall *real_setup)(BYTE *, BYTE *, float);
 static void(__thiscall *set_matrix)(BYTE *, const float *) = (void *)0x6cbef0; /* RedCamera::SetMatrix */
 static void __thiscall my_setup(BYTE *self, BYTE *camera, float dt)
 {
 	BYTE *b = body(), *e = b ? entity(b) : NULL;
 	real_setup(self, camera, dt);
+	if (fixed.on) { set_matrix(camera, fixed.at); return; }
 	if (seen_from.away <= 0 || !e) return;
 	float *m = matrix(e), *p = m ? m + 12 : &AT(float, e, 0x18);
 	double a = (seen_from.round - yaw(b)) * 3.14159265 / 180;
 	float x = (float)sin(a), z = (float)cos(a), away = (float)seen_from.away;
 	float to[16] = { z, 0, -x, 0, 0, 1, 0, 0, x, 0, z, 0, p[0] + x * away, p[1] + (float)seen_from.up, p[2] + z * away, 1 };
 	set_matrix(camera, to);
+}
+
+static void look(const float *from, const float *to)
+{
+	float b[3], flat, size, *m = fixed.at;
+	for (int i = 0; i < 3; i++) b[i] = from[i] - to[i];
+	flat = sqrtf(b[0] * b[0] + b[2] * b[2]);
+	size = sqrtf(flat * flat + b[1] * b[1]);
+	fixed.on = size > 0;
+	if (!fixed.on) return;
+	float x = flat > 0 ? b[0] / flat : 0, z = flat > 0 ? b[2] / flat : 1, c = flat / size, s = b[1] / size;
+	float to_world[16] = { z, 0, -x, 0, -s * x, c, -s * z, 0, c * x, s, c * z, 0, from[0], from[1], from[2], 1 };
+	memcpy(m, to_world, sizeof to_world);
 }
 
 /* ---- the steps */
@@ -280,6 +297,7 @@ static void begin(int i)
 	hold(now >= 0 && (s->kind == 'H' || s->kind == 'U') ? s : NULL);
 	if (now < 0) { fflush(trace); sound_flush(); missing_report(); return; }
 	if (s->kind == 'D') wanted = s->ms;
+	if (s->kind == 'K') look(s->from, s->to);
 	if (s->kind == 'C') { seen_from.round = s->x; seen_from.up = s->y; seen_from.away = s->away; }
 	if (s->kind == 'T' && b) { last_yaw = yaw(b); begun_pitch = pitch(b); turned = 0; }
 }
@@ -288,7 +306,7 @@ static int over(void)
 	struct step *s = &steps[now];
 	double gone = t - begun;
 	BYTE *b = body();
-	if (!b || s->kind == 'C' || s->kind == 'P' || s->kind == 'D') return 1;
+	if (!b || s->kind == 'C' || s->kind == 'P' || s->kind == 'D' || s->kind == 'K') return 1;
 	switch (s->kind) {
 	case 'U': {
 		struct gun g;
@@ -329,7 +347,7 @@ static int __cdecl lab_do(lua_State *L)
 	quiet = p && *p == '-';
 	if (quiet) p++;
 	else if (!unit_no++) fprintf(trace, "S\t%.1f\n", t);
-	while (p && *p && count < 256) {
+	while (p && *p && count < 8192) {
 		struct step *s = &steps[count];
 		char *end;
 		ZeroMemory(s, sizeof *s);
@@ -337,6 +355,7 @@ static int __cdecl lab_do(lua_State *L)
 		if (!*p) break;
 		s->kind = *p++;
 		if (s->kind == 'T') { s->x = strtod(p, &end); s->y = strtod(end, &end); }
+		else if (s->kind == 'K') { for (int i = 0; i < 6; i++) { (i < 3 ? s->from : s->to)[i % 3] = (float)strtod(p, &end); p = end; } }
 		else if (s->kind == 'C') { s->x = strtod(p, &end); s->y = strtod(end, &end); s->away = strtod(end, &end); }
 		else {
 			s->ms = strtod(p, &end);
@@ -354,6 +373,7 @@ static int __cdecl lab_do(lua_State *L)
 	}
 	next_picture = t;
 	seen_from.away = 0;
+	fixed.on = 0;
 	wanted = 0;
 	begin(0);
 	return 0;

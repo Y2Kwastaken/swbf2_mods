@@ -17,6 +17,10 @@ const usage = `The real game in a throwaway copy, off screen. For Linux, with ga
                               lab drill -addon death_watch/build/addon/DWM MNPm_con
   lab look [options] <mission> [unit]...
                               a sheet of pictures for each team: every unit from three sides, and with each weapon
+  lab map [options] <mission> [x,y,z,x,y,z]...
+                              the map itself, without bots: from every command post, or from the first place of each view to the second, with the
+                              pixels that flicker in red. Before a view that starts with a minus: --
+                              lab map -addon death_watch/build/addon/DWM -- MNPm_con -168,5,-60,-120,3,-60
   lab sim [options] <mission> matches of bots alone, many times faster than real time (no picture, no sound), in copies of their own: who wins,
                               how good each class is, and how much it does with each weapon. lab sim -h lists the options:
                               lab sim -addon death_watch/build/addon/DWM -minutes 10 -out before.json MNPm_con

@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -26,13 +27,15 @@ type tryOptions struct {
 	addons        pairs
 	against       string
 	bots, first   bool
-	draws         bool // although there is no time between pictures
+	draws         bool     // although there is no time between pictures
+	views         []string // lab map: "x,y,z,x,y,z"; not nil: a tour of the map
 	quiet, safe   bool
 	fps           int
 	every         time.Duration
 	most          int
 	width, height int
 	folder        string
+	at            []float64 // x, y, z, x, z: where the player stands, and where it looks
 	units         []tryUnit
 	share, shares int // which part of "all" this copy does
 }
@@ -47,7 +50,8 @@ type trial struct {
 	name  string // of the build
 	units []unitTrial
 	sound sound
-	lost  []lost // looked for and not found
+	views []string // their names, for lab map
+	lost  []lost   // looked for and not found
 }
 
 type unitTrial struct {
@@ -73,6 +77,19 @@ func (l Lab) try(args []string) error {
 	f.IntVar(&o.most, "most", 8, "pictures of one step: a long one gets them further apart")
 	f.IntVar(&o.width, "width", 480, "of a picture, in pixels")
 	f.StringVar(&o.folder, "out", "", "the `folder` for the pictures and the trace (else: try, in the lab's folder)")
+	f.Func("at", "where the player starts, and what it looks at, in the map: `x,y,z,x,z` (lab map prints places). Else beside a bot of its team", func(v string) error {
+		for _, n := range strings.Split(v, ",") {
+			x, err := strconv.ParseFloat(strings.TrimSpace(n), 64)
+			if err != nil {
+				return err
+			}
+			o.at = append(o.at, x)
+		}
+		if len(o.at) != 5 {
+			return errors.New("it takes five numbers")
+		}
+		return nil
+	})
 	fresh := f.Bool("fresh", false, "make the copy again, after the installed game has changed")
 	f.Usage = func() {
 		fmt.Fprintf(l.Out, "lab try [options] <mission> \"<unit>: <steps>\"...\nThe player is that unit (all: each of both teams) and does the steps, on a clock of the game's own. Shows how it moves and what its weapons do.\n\n%s\n\nOptions:\n", stepsHelp)
@@ -172,7 +189,14 @@ func (l Lab) perform(o tryOptions, dll []byte, fresh bool) (trial, error) {
 		}
 		fmt.Fprintf(&config, "{ %q, %q }, ", u.class, strings.Join(ops, ";"))
 	}
-	config.WriteString("} }\n")
+	config.WriteString("}")
+	if len(o.at) == 5 {
+		fmt.Fprintf(&config, ", at = { %g, %g, %g, %g }", math.Atan2(o.at[3]-o.at[0], o.at[4]-o.at[2]), o.at[0], o.at[1], o.at[2])
+	}
+	if o.views != nil {
+		fmt.Fprintf(&config, ", views = { %s }", strings.Join(o.views, ", "))
+	}
+	config.WriteString(" }\n")
 	hears := "1"
 	if o.quiet {
 		hears = "0"
@@ -192,6 +216,9 @@ func (l Lab) perform(o tryOptions, dll []byte, fresh bool) (trial, error) {
 		if strings.Contains(line, "LAB: no unit") || strings.Contains(line, "LAB: refused") || strings.Contains(line, "LAB: error") {
 			err = errors.Join(err, errors.New(strings.TrimSpace(line)))
 		}
+	}
+	for _, m := range regexp.MustCompile(`LAB: view (.*): (\S+)`).FindAllStringSubmatch(log, -1) {
+		t.views = append(t.views, m[1]+" "+m[2])
 	}
 	trace, readErr := os.ReadFile(l.data("lab_trace.txt"))
 	if readErr != nil {

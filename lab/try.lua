@@ -27,12 +27,57 @@ local function bots(f)
 	end
 end
 
+-- lab map: the camera at every command post, then at the views that were asked for. Each view is photographed twice from the same spot, then
+-- from 1, 2 and 3 cm further back: what changes there flickers.
+local posts = {}
+if CommandPost then -- (the mission's script has been read by now, but its ScriptPostLoad comes later)
+	local new = CommandPost.New
+	CommandPost.New = function(self, post)
+		if type(post) == "table" and type(post.name) == "string" then table.insert(posts, post.name) end
+		return new(self, post)
+	end
+end
+local function tour()
+	local views = {}
+	local function view(name, x, y, z, a, b, c) table.insert(views, { name, x, y, z, a, b, c }) end
+	for _, post in ipairs(CONFIG.views[1] and {} or posts) do
+		local x, y, z = GetWorldPosition(post)
+		if x then
+			for n, d in ipairs({ { 0, 1 }, { 1, 0 }, { 0, -1 }, { -1, 0 } }) do
+				local dx, dz = d[1], d[2]
+				view(post .. " " .. n, x + 3 * dx, y + 2, z + 3 * dz, x + 25 * dx, y + 0.5, z + 25 * dz) -- (its light is behind the camera)
+			end
+			view(post .. " above", x - 25, y + 22, z - 25, x, y, z)
+		end
+	end
+	for n, v in ipairs(CONFIG.views) do view("view " .. n, unpack(v)) end
+	local steps = {}
+	for _, v in ipairs(views) do
+		local name, x, y, z, a, b, c = unpack(v)
+		print(string.format("LAB: view %s: %.1f,%.1f,%.1f,%.1f,%.1f,%.1f", name, x, y, z, a, b, c))
+		local dx, dy, dz = x - a, y - b, z - c
+		local far = math.sqrt(dx * dx + dy * dy + dz * dz)
+		for n = -1, 3 do
+			local s = 0.01 * math.max(n, 0) / far
+			table.insert(steps, string.format("K %f %f %f %f %f %f", x + dx * s, y + dy * s, z + dz * s, a, b, c))
+			if n == -1 then table.insert(steps, "H 200") end
+			table.insert(steps, "P")
+		end
+	end
+	return table.concat(steps, ";")
+end
+
 local function start()
 	SetReinforcementCount(1, 9000)
 	SetReinforcementCount(2, 9000)
 	-- (where the first bot of a team stands is a good place: on the ground, and its own side's)
 	bots(function(team, unit) place[team] = place[team] or GetEntityMatrix(unit) end)
 	if not place[1] or not place[2] then return end
+	if CONFIG.at then
+		local turn, x, y, z = unpack(CONFIG.at)
+		place[1] = CreateMatrix(turn, 0, 1, 0, x, y, z)
+		place[2] = place[1]
+	end
 	if not CONFIG.bots then
 		AllowAISpawn(1, false)
 		AllowAISpawn(2, false)
@@ -137,7 +182,7 @@ local function tick()
 		local _, y = GetWorldPosition(GetCharacterUnit(human))
 		stood = y
 		print("LAB: unit " .. u[1] .. " " .. u[3])
-		lab_do(human, u[4])
+		lab_do(human, CONFIG.views and tour() or u[4])
 		state = "busy"
 	elseif state == "busy" and lab_busy() then
 		target(lab_busy())

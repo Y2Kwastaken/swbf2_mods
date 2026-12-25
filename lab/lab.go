@@ -55,6 +55,8 @@ func (l Lab) Run(args []string) error {
 		return l.sim(args[1:])
 	case len(args) > 1 && args[0] == "try":
 		return l.try(args[1:])
+	case len(args) > 1 && args[0] == "map":
+		return l.tour(args[1:])
 	case len(args) > 1 && args[0] == "look":
 		return l.look(args[1:])
 	case len(args) > 0 && args[0] == "where":
@@ -62,7 +64,7 @@ func (l Lab) Run(args []string) error {
 	case len(args) > 1 && args[0] == "drill":
 		return l.drill(args[1:])
 	}
-	return errors.New("lab setup, lab play <mission>..., lab try <mission> \"<unit>: <steps>\"..., lab drill <mission>, lab look <mission>, or lab sim <mission>")
+	return errors.New("lab setup, lab play <mission>..., lab try <mission> \"<unit>: <steps>\"..., lab drill <mission>, lab look <mission>, lab map <mission>, or lab sim <mission>")
 }
 
 func (l Lab) setup() error {
