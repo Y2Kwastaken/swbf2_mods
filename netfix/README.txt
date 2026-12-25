@@ -21,6 +21,9 @@ WHAT IT DOES
   - (1.3) The game's built-in HUD editor (a green list on the left) pauses the
     match when it opens, even online. If it opened on the host, everyone else
     dropped. It can't pause an online match anymore; logged as "PAUSE".
+  - (1.5) With a lot of sea in view, such as on Mon Calamari from the air,
+    the game could crash, online or not. Its list of water in view was too
+    short; it now has room for all of it.
   Logs (GameData/swbf2_netfix.log; the previous run is kept as .log.old):
   - every script (Lua) error, e.g. a mod's end-of-match script failing
   - every time the host drops a player, and why (timeout, boot, map load...)

@@ -42,6 +42,11 @@
  *     online match stands still for 8 s, it writes down five times, a second apart,
  *     where the game is (registers and the calls on its stack). Access violations
  *     are logged with their address.
+ * 11. (1.5) Water crash, online or not. Each frame the game lists the pieces of water
+ *     in view, up to 1024 for the far scenery and up to 1024 for the near, in one
+ *     list with room for 1024 altogether. With a lot of sea in view (Mon Calamari
+ *     from the air) it writes past the end and crashes. The list now has room for
+ *     both. Seen in the lab 2026-12-25: a crash at 1057, none up to 1016.
  *
  * Addresses are for BattlefrontII.exe as shipped on Steam (PE32, base 0x400000).
  * See NOTES.md.
@@ -141,6 +146,28 @@ static void patch_packets(void)
 		write_code(0x617f7c, "\xB8\xFF\xFF\xFF\x7F", 5);
 		log_line("packet fix: LAN receive limit lifted");
 	} else log_line("packet fix: LAN receive code not as expected, left alone");
+}
+
+/* ---------- 11. water crash ---------- */
+
+static void patch_water(void)
+{
+	/* the size of the list in bytes (1024 entries of 12): where it is made (push, twice), cleaned up and reset (cmp esi) */
+	static const struct { uintptr_t at; const char *want; size_t n, number; } places[] = {
+		{0x71f8a8, "\x68\x00\x30\x00\x00", 5, 1},
+		{0x71f8b2, "\x68\x00\x30\x00\x00", 5, 1},
+		{0x71f2a6, "\x81\xFE\x00\x30\x00\x00", 6, 2},
+		{0x721f38, "\x81\xFE\x00\x30\x00\x00", 6, 2},
+	};
+	static const uint32_t size = 4 * 1024 * 12;
+	size_t i;
+	for (i = 0; i < 4; i++)
+		if (!bytes_are(places[i].at, places[i].want, places[i].n)) {
+			log_line("water fix: code not as expected, left alone");
+			return;
+		}
+	for (i = 0; i < 4; i++) write_code(places[i].at + places[i].number, &size, 4);
+	log_line("water fix: room for all the water in view");
 }
 
 /* ---------- 2. Lua errors ---------- */
@@ -894,6 +921,7 @@ static void install(void)
 		return;
 	}
 	patch_packets();
+	patch_water();
 	patch_lobby();
 	if (bytes_are(0x6a1c50, "\x55\x8B\xEC\x56\x8B\x75\x08", 7) &&
 		bytes_are(0x69c5b0, "\x55\x8B\xEC\x56\x57\xFF\x75\x0C", 8)) {

@@ -1,8 +1,8 @@
 {
 	"id": "netfix",
 	"title": "Net fix",
-	"version": "1.4.1",
-	"about": "Fixes dropped connections and stalls in online games, and keeps a log that helps find the cause of problems.",
+	"version": "1.5.0",
+	"about": "Fixes dropped connections and stalls in online games, and a crash on maps with a lot of sea, and keeps a log that helps find the cause of problems.",
 	"kind": "dll",
 	"output": "build",
 	"dll": "dsound.dll",

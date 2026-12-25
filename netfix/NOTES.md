@@ -29,6 +29,11 @@ player. Seen in a real match on 2026-12-17, with the clock about 24 hours off; i
 drops logged before it look the same (the host plays on, the joiner is gone after 15 s), but the clock was not in the log yet.
 What moves it is not known: a bad reading of Windows' timer, or a stray write to the game's memory (see *Open*).
 
+**Water.** Not the network, but a crash that anyone can get. `RedWater` keeps a list of the pieces of water in view (0x9cae28, 12 bytes each, how many at
+0x9cae2c) with room for 1024. The far scenery and the near one each add up to 1024 to it in one frame (0x6ce410), so with much sea in view it writes past the
+end and takes what lies there for a Direct3D query: a crash in 0x720b80. Measured with the pack's maps: Mon Calamari up to 1057, Tibrin 965, all others far
+below. The four places with the list's size (0x71f8a8, 0x71f8b2, 0x71f2a6, 0x721f38) now say 4096.
+
 **The HUD editor.** The game has one built in (0x546d30, mode at 0x7e6900: 1 is off). When it opens, it pauses the match (0x5334d0 sets 0x1e5605e), online too, and everyone
 else drops. Online it can no longer pause. Nothing found in the program opens it.
 
