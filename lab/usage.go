@@ -21,6 +21,11 @@ const usage = `The real game in a throwaway copy, off screen. For Linux, with ga
                               the map itself, without bots: from every command post, or from the first place of each view to the second, with the
                               pixels that flicker in red. Before a view that starts with a minus: --
                               lab map -addon death_watch/build/addon/DWM -- MNPm_con -168,5,-60,-120,3,-60
+                              -fps instead: how long the game needs for each view. -spread 20: from places all over the ground (after lab walk)
+  lab walk [options] <mission>...
+                              soldiers feel out the whole map, step by step: where does nobody get over a step, fall forever, or not get out again,
+                              and which paths of the bots cannot be walked?
+                              lab walk -addon death_watch/build/addon/DWM MNPm_con
   lab sim [options] <mission> matches of bots alone, many times faster than real time (no picture, no sound), in copies of their own: who wins,
                               how good each class is, and how much it does with each weapon. lab sim -h lists the options:
                               lab sim -addon death_watch/build/addon/DWM -minutes 10 -out before.json MNPm_con

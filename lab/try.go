@@ -28,6 +28,8 @@ type tryOptions struct {
 	against       string
 	bots, first   bool
 	draws         bool     // although there is no time between pictures
+	by            float64  // lab map: how far the camera moves between two pictures
+	hold          int      // lab map -fps: look at each view for so many ms, and take no pictures
 	views         []string // lab map: "x,y,z,x,y,z"; not nil: a tour of the map
 	quiet, safe   bool
 	fps           int
@@ -194,7 +196,7 @@ func (l Lab) perform(o tryOptions, dll []byte, fresh bool) (trial, error) {
 		fmt.Fprintf(&config, ", at = { %g, %g, %g, %g }", math.Atan2(o.at[3]-o.at[0], o.at[4]-o.at[2]), o.at[0], o.at[1], o.at[2])
 	}
 	if o.views != nil {
-		fmt.Fprintf(&config, ", views = { %s }", strings.Join(o.views, ", "))
+		fmt.Fprintf(&config, ", views = { %s }, hold = %d, by = %g", strings.Join(o.views, ", "), o.hold, o.by)
 	}
 	config.WriteString(" }\n")
 	hears := "1"
@@ -202,6 +204,9 @@ func (l Lab) perform(o tryOptions, dll []byte, fresh bool) (trial, error) {
 		hears = "0"
 	}
 	draws, size := "1", []string{"LAB_W=1280", "LAB_H=720"}
+	if o.hold > 0 {
+		size = []string{"LAB_W=1920", "LAB_H=1080"}
+	}
 	if o.every <= 0 && !o.draws {
 		draws, size = "0", []string{"LAB_W=640", "LAB_H=480"}
 	}

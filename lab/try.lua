@@ -5,6 +5,8 @@ local PERIOD = 0.1
 local t, begun, human, place, at, state, tries = 0, false, nil, {}, 0, "start", 0
 local names, todo, stood = { {}, {} }, {}, 0
 local dummy -- the unit that stands still and is shot at
+local falls -- how often the unit was gone before it began
+local victim -- and the character that it is
 
 for _, give in ipairs({ "AddUnitClass", "SetHeroClass" }) do
 	local real = _G[give]
@@ -28,7 +30,7 @@ local function bots(f)
 end
 
 -- lab map: the camera at every command post, then at the views that were asked for. Each view is photographed twice from the same spot, then
--- from 1, 2 and 3 cm further back: what changes there flickers.
+-- from 1, 2 and 3 mm further back, and once more from the first: what changes only in between flickers.
 local posts = {}
 if CommandPost then -- (the mission's script has been read by now, but its ScriptPostLoad comes later)
 	local new = CommandPost.New
@@ -57,8 +59,13 @@ local function tour()
 		print(string.format("LAB: view %s: %.1f,%.1f,%.1f,%.1f,%.1f,%.1f", name, x, y, z, a, b, c))
 		local dx, dy, dz = x - a, y - b, z - c
 		local far = math.sqrt(dx * dx + dy * dy + dz * dz)
-		for n = -1, 3 do
-			local s = 0.01 * math.max(n, 0) / far
+		if CONFIG.hold > 0 then -- (how long do its pictures take? the first half second loads textures)
+			table.insert(steps, string.format("K %f %f %f %f %f %f", x, y, z, a, b, c))
+			table.insert(steps, "H 500")
+			table.insert(steps, "H " .. CONFIG.hold)
+		end
+		for n = CONFIG.hold > 0 and 5 or -1, 4 do
+			local s = CONFIG.by * math.mod(math.max(n, 0), 4) / far
 			table.insert(steps, string.format("K %f %f %f %f %f %f", x + dx * s, y + dy * s, z + dz * s, a, b, c))
 			if n == -1 then table.insert(steps, "H 200") end
 			table.insert(steps, "P")
@@ -115,11 +122,13 @@ local function spawn(u)
 end
 
 local function hit(object, by)
-	if dummy and object == GetEntityPtr(dummy) then lab_hit(tostring(GetObjectLastHitWeaponClass(object))) end
+	if dummy and GetCharacterUnit(victim) == dummy and object == GetEntityPtr(dummy) then lab_hit(tostring(GetObjectLastHitWeaponClass(object))) end
 end
 
 -- keeps the dummy so far in front of where the player began
 local function target(far)
+	-- (some weapons make their victim vanish, such as Battlefront Extreme's disruptor: what is left of it in here is an address that crashes the game)
+	if dummy and GetCharacterUnit(victim) ~= dummy then dummy = nil end
 	if far <= 0 then
 		if dummy then KillObject(dummy) end
 		dummy = nil
@@ -135,7 +144,7 @@ local function target(far)
 				lab_target(bot)
 				SelectCharacterClass(bot, 0)
 				SpawnCharacter(bot, where)
-				dummy = GetCharacterUnit(bot)
+				dummy, victim = GetCharacterUnit(bot), bot
 			end
 		end
 		if not CONFIG.bots then AllowAISpawn(3 - team, false) end
@@ -158,6 +167,11 @@ local function tick()
 			print("LAB: shown")
 			OnObjectDamage(hit)
 			state, t = "next", 0
+		elseif t > 30 then
+			state = "over"
+			print("LAB: error: no soldier spawns. Is the build complete?")
+			print("LAB: done")
+			ScriptCB_QuitToShell()
 		end
 	elseif state == "next" and t > 0.3 then
 		local u = todo[at + 1]
@@ -174,6 +188,15 @@ local function tick()
 				at, tries = at + 1, 0
 			end
 		end
+	elseif state == "stands" and not GetCharacterUnit(human) then
+		-- (it fell off the map where a bot had been, or was shot: again, beside another one)
+		state, t, falls = "next", 0, (falls or 0) + 1
+		if falls < 10 then
+			at = at - 1
+		else
+			falls = 0
+			print("LAB: refused " .. todo[at][3])
+		end
 	elseif state == "stands" and t > 0.5 and not CONFIG.ready then
 		CONFIG.ready, t = true, 0
 		lab_do(human, CONFIG.before)
@@ -181,6 +204,7 @@ local function tick()
 		local u = todo[at]
 		local _, y = GetWorldPosition(GetCharacterUnit(human))
 		stood = y
+		falls = 0
 		print("LAB: unit " .. u[1] .. " " .. u[3])
 		lab_do(human, CONFIG.views and tour() or u[4])
 		state = "busy"

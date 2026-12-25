@@ -64,6 +64,8 @@ static float *matrix(BYTE *e)
 	BYTE *all = AT(BYTE *, e, 0x10);
 	return all ? (float *)(all + (AT(int, e, 0x14) + 1) * 16) : NULL;
 }
+BYTE *body_of(int i) { BYTE *c = character(i); return c ? AT(BYTE *, c, 0x148) : NULL; }
+BYTE *body_entity(BYTE *b) { return entity(b); }
 /* where a body aims, in degrees: right and up are more */
 static double yaw(BYTE *b) { return -atan2(AT(float, b, 0xe8), AT(float, b, 0xf0)) * 180 / 3.14159265; }
 static double pitch(BYTE *b) { return asin(AT(float, b, 0xec) > 1 ? 1 : AT(float, b, 0xec) < -1 ? -1 : AT(float, b, 0xec)) * 180 / 3.14159265; }
@@ -293,6 +295,7 @@ static void begin(int i)
 	BYTE *b = body();
 	now = i < count ? i : -1;
 	begun = t;
+	if (!quiet) fprintf(trace, "R\t%.1f\t%d\t%d\t%.0f\n", t, unit_no, i, real_us()); /* (how long the pictures really took) */
 	{ struct gun g; full = main_gun(&g) ? g.rounds + g.clips : 0; let_go = 0; }
 	hold(now >= 0 && (s->kind == 'H' || s->kind == 'U') ? s : NULL);
 	if (now < 0) { fflush(trace); sound_flush(); missing_report(); return; }
@@ -378,8 +381,20 @@ static int __cdecl lab_do(lua_State *L)
 	begin(0);
 	return 0;
 }
+static int __cdecl lab_walk(lua_State *L)
+{
+	stop_bots();
+	walk_start((float)lua_checknumber(L, 1), (int)lua_checknumber(L, 2));
+	return 0;
+}
+static int __cdecl lab_seed(lua_State *L)
+{
+	walk_seed((float)lua_checknumber(L, 1), (float)lua_checknumber(L, 2), (float)lua_checknumber(L, 3), (int)lua_checknumber(L, 4));
+	return 0;
+}
 static int __cdecl lab_busy(lua_State *L)
 {
+	if (walk_busy()) { lua_pushnumber(L, 0); return 1; }
 	if (now >= 0) lua_pushnumber(L, (float)wanted);
 	else lua_pushnil(L);
 	return 1;
@@ -430,7 +445,14 @@ void player_frame(void *device, double step_ms)
 	lua_pushstring(L, "lab_busy");
 	lua_pushcclosure(L, lab_busy, 0);
 	lua_settable(L, -10001);
+	lua_pushstring(L, "lab_walk");
+	lua_pushcclosure(L, lab_walk, 0);
+	lua_settable(L, -10001);
+	lua_pushstring(L, "lab_seed");
+	lua_pushcclosure(L, lab_seed, 0);
+	lua_settable(L, -10001);
 	t += step_ms;
+	walk_frame(trace);
 	if (now < 0) return;
 	if (!quiet) write_state();
 	if (!quiet && picture_ms > 0 && t >= next_picture) { picture(device); next_picture += picture_ms; }

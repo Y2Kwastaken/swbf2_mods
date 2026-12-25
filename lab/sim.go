@@ -282,6 +282,9 @@ func (l Lab) prepare(addons, missions []string, dll []byte, fresh bool) error {
 			return err
 		}
 	}
+	if err := l.restore(addons); err != nil {
+		return err
+	}
 	for _, from := range addons {
 		for _, m := range missions {
 			if err := l.hidden(from, m); err != nil {
@@ -295,6 +298,30 @@ func (l Lab) prepare(addons, missions []string, dll []byte, fresh bool) error {
 	// (a copy only for this: its dsound.dll is ours from now on)
 	os.Remove(l.data("dsound.dll"))
 	return os.WriteFile(l.data("dsound.dll"), dll, 0o755)
+}
+
+// restore puts back the installed addons in the place of the builds that were tried here before.
+func (l Lab) restore(addons []string) error {
+	note := filepath.Join(l.Folder, "tried.txt")
+	old, _ := os.ReadFile(note)
+	var names []string
+	for _, a := range addons {
+		names = append(names, filepath.Base(a))
+	}
+	for _, name := range strings.Fields(string(old)) {
+		if slices.Contains(names, name) {
+			continue
+		}
+		installed := filepath.Join(l.Game, "addon", name)
+		if _, err := os.Stat(installed); err != nil {
+			if err := os.RemoveAll(l.data("addon", name)); err != nil {
+				return err
+			}
+		} else if err := l.replace(installed, l.data("addon", name)); err != nil {
+			return err
+		}
+	}
+	return os.WriteFile(note, []byte(strings.Join(names, "\n")), 0o644)
 }
 
 func (l Lab) simulate(o simOptions, copy int, dll []byte, fresh bool) (map[string]map[string]float64, error) {

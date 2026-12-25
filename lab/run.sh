@@ -11,6 +11,9 @@ mkdir -p "$HOME"
 cd "$lab/GameData" || exit 1
 echo 6060 > steam_appid.txt
 mkdir -p "$lab/tmp"
+# (when the lab program is gone, however it ended, the game goes too: a game left behind keeps its files open, and the next run reads old ones)
+owner=$PPID
+(while kill -0 "$owner" 2>/dev/null; do sleep 1; done; kill -9 -- "-$$") &
 exec unshare -rnm --pid --fork --kill-child --mount-proc bash -c '
 # (a /tmp of its own, with the folder for sockets in it: the X server leaves a lock file behind each time, and after 33 none starts)
 mount -t tmpfs tmpfs "$0/tmp" && mkdir -p "$0/tmp/.X11-unix" "$0$1" && chmod 1777 "$0/tmp/.X11-unix" && mount --bind "$1" "$0$1" && mount --rbind "$0/tmp" /tmp || exit 1

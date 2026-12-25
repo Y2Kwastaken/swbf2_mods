@@ -22,7 +22,7 @@ DWORD main_thread;
 static volatile LONGLONG last_frame_real; /* microseconds */
 static CRITICAL_SECTION lock;
 
-static LONGLONG real_us(void)
+static LONGLONG real_time(void)
 {
 	LARGE_INTEGER n;
 	QueryPerformanceCounter(&n);
@@ -33,7 +33,7 @@ static LONGLONG real_us(void)
  * goes on with real time. */
 static LONGLONG clock_us(void)
 {
-	LONGLONG r = real_us(), v;
+	LONGLONG r = real_time(), v;
 	EnterCriticalSection(&lock);
 	now_us += 2;
 	if (r - last_frame_real > 250000) { now_us += r - last_frame_real - 250000; last_frame_real = r - 250000; }
@@ -42,6 +42,7 @@ static LONGLONG clock_us(void)
 	return v + 100000000;
 }
 
+double real_us(void) { return (double)real_time(); }
 LONGLONG game_us(void) { return now_us; }
 
 static BOOL WINAPI sim_counter(LARGE_INTEGER *n) { n->QuadPart = clock_us() * 10; return TRUE; }
@@ -60,7 +61,7 @@ static void WINAPI sim_sleep(DWORD ms)
 static void frame(void)
 {
 	static LONGLONG began = -1, sim;
-	LONGLONG r = real_us();
+	LONGLONG r = real_time();
 	EnterCriticalSection(&lock);
 	now_us += (LONGLONG)step_us;
 	last_frame_real = r;

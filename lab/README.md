@@ -7,6 +7,7 @@ the rest of this repo but the path of the game in `build.local`. `go-task lab --
 lab setup                                                     a copy of the installed game in build/lab, with no network and no Steam
 lab drill -addon death_watch/build/addon/DWM MNPm_con         does everything work? every unit, every weapon: 30 seconds
 lab map   -addon death_watch/build/addon/DWM MNPm_con          how does the map look, and does it flicker? 15 seconds
+lab walk  -addon death_watch/build/addon/DWM MNPm_con         can one get everywhere, and out again? half a minute to two minutes
 lab look  -addon death_watch/build/addon/DWM MNPm_con         how does it look? every unit from three sides, with each weapon: 15 seconds
 lab try   geo1c_con "rep_inf_ep2_rifleman: roll left, fire"   one unit, move by move, with pictures and sound
 lab sim   -addon death_watch/build/addon/DWM MNPm_con         who wins? 40 minutes of bots in 40 seconds
@@ -20,7 +21,8 @@ lab where 0x663970 swbf2_netfix.log                           which function of 
 | damage: a hit, the time to kill, a gun that hurts nobody | `drill`, `try` with `target 6, aim` |
 | textures, sounds, models and effects that are named but do not exist | `drill`, `look`, `try` (all three list them) |
 | a silent jetpack or gun | `drill`, and listen to the `.wav` of `try` |
-| a step or an edge that nobody gets over | `try -at x,y,z,x,z`: the player starts there and walks (`map` prints places) |
+| a step or an edge that nobody gets over, a pit without a way out, a fall without an end | `walk`, then `map` with the place it names; `try -at x,y,z,x,z` walks there |
+| a map that is slow to draw | `map -fps` |
 | surfaces that flicker, and how a map looks | `map`: red patches, and **look at** the pictures |
 | a wrong skin, a missing second gun, a wrong icon | **look at** the sheets of `look` |
 | a wrong animation, a blade that stays lit | **look at** the strips of `try`, best with `-against` an older build |
@@ -48,8 +50,24 @@ One sheet for each team in `build/lab/look` (`-out`): a row for each unit, from 
 ## `lab map`
 
 Pictures of the map itself, in `build/lab/map` (`-out`): from every command post in four directions and from above, or from places you name (`x,y,z,x,y,z`, where the camera is and
-where it looks; the numbers of each view are printed). Each view is taken again from 1, 2 and 3 cm further back. Where two surfaces lie in one plane, those pictures differ in
-patches: they are red, with their share of the picture. `-plain` leaves the red out. Fine textures (bark, leaves, rocks) are a little red too.
+where it looks; the numbers of each view are printed). `-spread 20` takes 20 places all over the ground that `lab walk` found, in two directions each. Each view is taken again from
+1, 2 and 3 mm further back. Where two surfaces lie in one plane, those pictures differ in patches: they are red, with their share of the picture. What also differs between
+pictures from the same spot (a ship that flies by) does not count. `-plain` leaves the red out. `-fps` takes no pictures and says how many milliseconds the game needs for each view.
+
+Walls are one-sided: a camera inside a house sees through them, and it looks as if the street outside had a hole. Take places that `lab walk` stood on.
+
+## `lab walk`
+
+All soldiers of the match become walkers: each is put on a known place, takes one step and says where it ends, starting from the spawn points, until nothing new is found (`-most` places). Steps are 1.2 m, and
+up to 2.4 m on a large map (`-size`). Doors that are not locked are held open. It leaves a picture of the ground from above in `build/lab/walk` (`-out`), and lists the worst first:
+
+- **falls forever**: nothing below ends it. `FallNet` in `bf2lib` is the cure, on maps without aircraft
+- **no way out of a spawn point**, or of a command post
+- **no way back out**: a pit that one gets into. A lake is one too; soldiers drown in deep water after about 14 seconds, which this does not wait for
+- **bots cannot walk their path**: the straight line between two of their path points is blocked. Stock maps have some as well
+- steps that only a jump gets over
+
+`-again` judges the last run once more without the game. Look at a place with `lab map` before believing a line: it does not know what the map's author meant.
 
 ## `lab try`
 
@@ -95,7 +113,8 @@ A freeze is written down four times. The same place each time is a wait, changin
 - `dll/` is a `dsound.dll` for these copies only (built by the program itself, with `i686-w64-mingw32-gcc`): `lab.c` gives the game a clock of its own, `player.c` presses keys, moves the camera, takes
   pictures and reads soldiers and weapons from memory (`research/battlefront-exe-soldiers.md`), `sound.c` is the sound card, `missing.c` notes names that are not found, `stopped.c` where it hangs.
   It uses the addresses of the Steam program, and does nothing with another one.
-- `drill`, `look`, `map` and `try` play in `build/lab_try1` to `3`, `sim` in `build/lab_sim1` to `4`. They are made when missing; `-fresh` makes them again after the installed game has changed.
+- `walk.c` in there moves the walkers, `ground.go` judges what they found (its test has small maps made up for each kind of finding).
+- `drill`, `look`, `map`, `walk` and `try` play in `build/lab_try1` to `3`, `sim` in `build/lab_sim1` to `4`. They are made when missing; `-fresh` makes them again after the installed game has changed.
   `BF2_LAB=<folder>` is another set, to play in several at once.
 - **Do not `cp` over a file in a copy**: most are hard links to the installed game (`cp --remove-destination` is safe). `bf2 pack install --game build/lab/GameData` puts a build there.
 - To add a check: a step in `drill.go`, a line in `judge`, a case in `try_test.go`. Try it with a mod that is broken on purpose: a check that has never found anything proves nothing.

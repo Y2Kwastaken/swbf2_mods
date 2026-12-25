@@ -51,6 +51,7 @@ type shot struct {
 // tried is what one unit did.
 type tried struct {
 	moments  []moment
+	begins   []float64 // when each op began, on the real clock, in ms
 	pictures []shot
 	hits     []hit
 }
@@ -92,6 +93,13 @@ func parseTrace(text string) (units []tried, soundStart float64, err error) {
 		if f[0] == "P" {
 			no, _ := strconv.Atoi(f[4])
 			u.pictures = append(u.pictures, shot{number(f[1]), op, no})
+			continue
+		}
+		if f[0] == "R" {
+			for op >= len(u.begins) {
+				u.begins = append(u.begins, 0)
+			}
+			u.begins[op] = number(f[4]) / 1000
 			continue
 		}
 		if f[0] == "H" {

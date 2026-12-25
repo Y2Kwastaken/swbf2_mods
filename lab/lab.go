@@ -57,6 +57,8 @@ func (l Lab) Run(args []string) error {
 		return l.try(args[1:])
 	case len(args) > 1 && args[0] == "map":
 		return l.tour(args[1:])
+	case len(args) > 1 && args[0] == "walk":
+		return l.walk(args[1:])
 	case len(args) > 1 && args[0] == "look":
 		return l.look(args[1:])
 	case len(args) > 0 && args[0] == "where":
