@@ -14,7 +14,7 @@ new in the map list, in blue.
   Coruscant: Streets              shock troopers, Anakin
   Nal Hutta: Slums                327th, Aayla Secura
   Galidraan: Snowcapped Forest    Galactic Marines, Plo Koon
-  Endor: Death Watch Bunker       41st, a base under the forest
+  Death Watch Bunker              41st, a base under a forest (its own map, not the game's Endor)
   Carlac                          Galactic Marines, Ki-Adi-Mundi (Rhen Var: Citadel, only in the list with Conversion Lite installed)
 
 Death Watch, nine classes and a hero:
@@ -39,7 +39,7 @@ Needs the unofficial 1.3 patch and Battlefront Extreme 2.2; Carlac also needs Co
 Online, everyone in the match needs it.
 
 Maps: Mandalore: Piazza by TK432, Galidraan: Snowcapped Forest by bobfinkl, Nal Hutta: Slums by EraOfDesann, Coruscant: Streets by Rends,
-Endor: Death Watch Bunker by AQT.
+Death Watch Bunker by AQT.
 
 DEVELOPMENT
 

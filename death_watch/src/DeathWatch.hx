@@ -44,7 +44,7 @@ class DeathWatch {
 			new DeathWatchMission(OtherMaps.nalHutta, BfxArmies.legion327(), DeathWatchArmy.deathWatch()));
 		add(addon, "DWS", "Coruscant: Streets", "Death Watch strikes in the lower levels of Coruscant, and the shock troopers have to win the streets back.",
 			new DeathWatchMission(OtherMaps.coruscant, BfxArmies.shockTroopers(), DeathWatchArmy.deathWatch()));
-		add(addon, "DWE", "Endor: Death Watch Bunker", "Death Watch has dug in under the forests of Endor. The clones hold a clearing outside, and have to fight their way down.",
+		add(addon, "DWE", "Death Watch Bunker", "Death Watch has dug in under a forest moon. The clones hold a clearing outside, and have to fight their way down.",
 			new DeathWatchMission(Bunker.map, BfxArmies.legion41(), DeathWatchArmy.deathWatch()));
 	}
 

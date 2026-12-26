@@ -1,7 +1,7 @@
 {
 	"id": "deathwatch",
 	"title": "Death Watch",
-	"version": "0.1",
+	"version": "0.2",
 	"about": "Death Watch against the Republic on Mandalore, Mustafar, Galidraan and more, with Pre Vizsla and the darksaber.",
 	"needs": [
 		"patch13",

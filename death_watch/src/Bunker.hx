@@ -5,7 +5,7 @@ import bf2lib.Regions;
 import bf2lib.Types;
 import bfxlib.names.BfxSides;
 
-/** Endor: Death Watch Bunker by AQT: a forest at night, in the rain or in the sun, and a bunker under it. The values are from its own mission.
+/** Death Watch Bunker by AQT (in the list without "Endor": the game has an "Endor: Bunker", another map): a forest at night, in the rain or in the sun, and a bunker under it. The values are from its own mission.
 	Its armies, Ewoks and campaign stay out. **/
 class Bunker {
 	public static final map:ConquestMap = {
